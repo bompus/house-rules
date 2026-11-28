@@ -13,7 +13,12 @@ const IMAGE_EXT = /\.(?:jpe?g|png|webp|gif)(?:\?|$)/i;
 const VIDEO_EXT = /\.(?:mp4|m3u8|webm)(?:\?|$)/i;
 export const MAX_CONVERSATION_PAGES = 5;
 
-type Facet = { type?: string; original?: string; replacement?: string; indices: [number, number] };
+export type Facet = {
+  type?: string;
+  original?: string;
+  replacement?: string;
+  indices: [number, number];
+};
 type ArticleMedia = { media_id?: string; media_info?: { original_img_url?: string } };
 type Block = { type?: string; text?: string; entityRanges?: { key?: number | string }[] };
 type Entity = { type?: string; data?: { mediaItems?: { mediaId?: string }[] } };
@@ -164,6 +169,43 @@ function mergeVideos(primary: VideoAttachment[], secondary: VideoAttachment[]): 
   return out;
 }
 
+/** URL facets from `raw` whose `raw.text` (if set) and `original` slice match `text`. */
+export function compatibleUrlFacets(text: string, raw: Tweet["raw_text"]): Facet[] {
+  if (!text || !raw?.facets?.length) {
+    return [];
+  }
+  if (raw.text && raw.text !== text) {
+    return [];
+  }
+  return raw.facets.filter(
+    (f) =>
+      f.type === "url" &&
+      Boolean(f.original) &&
+      Boolean(f.replacement) &&
+      text.slice(f.indices[0], f.indices[1]) === f.original,
+  );
+}
+
+/** Deduplicate unclassified attachment URLs and drop any URL already classified as photo or video. */
+export function finalizeAttachments(
+  attachments: string[],
+  photos: { url: string }[],
+  videos: VideoAttachment[],
+): string[] {
+  const classified = new Set<string>([
+    ...photos.map((p) => p.url),
+    ...videos.flatMap((v) => [v.url, v.thumbnail_url].filter((u): u is string => Boolean(u))),
+  ]);
+  const seen = new Set<string>();
+  return attachments.filter((a) => {
+    if (!a || classified.has(a) || seen.has(a)) {
+      return false;
+    }
+    seen.add(a);
+    return true;
+  });
+}
+
 /**
  * Reconcile two verified copies of the same post, preferring `primary` while preserving
  * text/facets, articles, quotes and distinct media that only `secondary` carries.
@@ -178,17 +220,11 @@ export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet 
     }
   }
   const videos = mergeVideos(primary.media?.videos ?? [], secondary.media?.videos ?? []);
-  const attachUrls = new Set<string>();
-  const attachments: string[] = [];
-  for (const a of [
-    ...(primary.media?.attachments ?? []),
-    ...(secondary.media?.attachments ?? []),
-  ]) {
-    if (a && !attachUrls.has(a)) {
-      attachUrls.add(a);
-      attachments.push(a);
-    }
-  }
+  const attachments = finalizeAttachments(
+    [...(primary.media?.attachments ?? []), ...(secondary.media?.attachments ?? [])],
+    photos,
+    videos,
+  );
   let quote = primary.quote ?? secondary.quote;
   if (depth === 0 && primary.quote && secondary.quote) {
     const pId = validStatusId(primary.quote.id);
@@ -197,12 +233,19 @@ export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet 
       quote = mergeTweets(primary.quote, secondary.quote, 1);
     }
   }
-  const primaryRaw = primary.raw_text?.text ? primary.raw_text : undefined;
-  const secondaryRaw = secondary.raw_text?.text ? secondary.raw_text : undefined;
-  const primaryText = primaryRaw?.text ?? primary.text ?? "";
-  const secondaryText = secondaryRaw?.text ?? secondary.text ?? "";
-  const raw_text = primaryRaw ?? (primaryText ? undefined : secondaryRaw);
+  const primaryText = primary.raw_text?.text || primary.text || "";
+  const secondaryText = secondary.raw_text?.text || secondary.text || "";
   const text = primaryText || secondaryText || undefined;
+  let raw_text: Tweet["raw_text"];
+  if (text) {
+    const primaryFacets = compatibleUrlFacets(text, primary.raw_text);
+    const secondaryFacets =
+      primaryFacets.length > 0 ? [] : compatibleUrlFacets(text, secondary.raw_text);
+    const facets = primaryFacets.length > 0 ? primaryFacets : secondaryFacets;
+    if (facets.length > 0) {
+      raw_text = { text, facets };
+    }
+  }
   return {
     ...secondary,
     ...primary,
@@ -316,6 +359,7 @@ export function fromVxTwitter(raw: unknown, expectedId: string): Tweet {
       }
     }
   }
+  const cleanAttachments = finalizeAttachments(attachments, photos, videos);
   const safeId = validStatusId(d.tweetID)!;
   return {
     id: safeId,
@@ -329,8 +373,8 @@ export function fromVxTwitter(raw: unknown, expectedId: string): Tweet {
     replying_to: d.replyingTo ?? null,
     replying_to_status: validStatusId(d.replyingToID),
     media:
-      photos.length || videos.length || attachments.length
-        ? { photos, videos, attachments }
+      photos.length || videos.length || cleanAttachments.length
+        ? { photos, videos, attachments: cleanAttachments }
         : undefined,
   };
 }
@@ -417,11 +461,7 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
               : undefined,
         });
       }
-    } else if (
-      m.media_url_https &&
-      !photoUrls.has(m.media_url_https) &&
-      !attachments.includes(m.media_url_https)
-    ) {
+    } else if (m.media_url_https) {
       attachments.push(m.media_url_https);
     }
   }
@@ -439,6 +479,7 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
     }
   }
   const videos = mergeVideos(detailVideos, topVideos);
+  const cleanAttachments = finalizeAttachments(attachments, photos, videos);
   return {
     id: d.id_str,
     url: `https://x.com/${d.user?.screen_name ?? "i"}/status/${d.id_str}`,
@@ -448,8 +489,8 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
     replying_to: d.in_reply_to_screen_name ?? null,
     replying_to_status: validStatusId(d.in_reply_to_status_id_str),
     media:
-      photos.length || videos.length || attachments.length
-        ? { photos, videos, attachments }
+      photos.length || videos.length || cleanAttachments.length
+        ? { photos, videos, attachments: cleanAttachments }
         : undefined,
   };
 }

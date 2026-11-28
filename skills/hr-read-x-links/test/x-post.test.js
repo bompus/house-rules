@@ -96,7 +96,43 @@ test("t.co links expand in place, later links first so earlier indices stay vali
   expect(expandedText(tweet)).toBe("see https://github.com/a/b and https://example.com/c pic");
 });
 
-test("mergeTweets does not re-attach a secondary or empty raw_text over the merged text", () => {
+test("mergeTweets and expandedText preserve compatible URL facets and drop mismatched or empty raw_text", () => {
+  /** @type {import("../scripts/x-post.ts").Tweet} */
+  const directNoRawText = {
+    id: "1",
+    text: "go https://t.co/A",
+    raw_text: {
+      facets: [
+        {
+          type: "url",
+          indices: [3, 17],
+          original: "https://t.co/A",
+          replacement: "https://example.org",
+        },
+      ],
+    },
+  };
+  expect(expandedText(directNoRawText)).toBe("go https://example.org");
+
+  const matchingSecondaryFacets = mergeTweets(
+    { id: "1", text: "go https://t.co/A" },
+    {
+      id: "1",
+      raw_text: {
+        text: "go https://t.co/A",
+        facets: [
+          {
+            type: "url",
+            indices: [3, 17],
+            original: "https://t.co/A",
+            replacement: "https://example.org",
+          },
+        ],
+      },
+    },
+  );
+  expect(expandedText(matchingSecondaryFacets)).toBe("go https://example.org");
+
   const fromPrimaryText = mergeTweets(
     { id: "1", text: "primary text" },
     { id: "1", raw_text: { text: "secondary raw" } },
@@ -129,6 +165,21 @@ test("mergeTweets does not re-attach a secondary or empty raw_text over the merg
     },
   );
   expect(expandedText(keepSecondaryRawWhenPrimaryEmpty)).toBe("go https://example.org");
+
+  const mergedPhotosVsAttachments = mergeTweets(
+    { id: "1", media: { photos: [{ url: "https://pbs.twimg.com/p.jpg" }] } },
+    {
+      id: "1",
+      media: {
+        attachments: ["https://pbs.twimg.com/p.jpg", "https://example.org/other"],
+      },
+    },
+  );
+  expect(mediaOf(mergedPhotosVsAttachments)).toEqual({
+    photos: [{ url: "https://pbs.twimg.com/p.jpg", id: null }],
+    videos: [],
+    attachments: ["https://example.org/other"],
+  });
 });
 
 test("article blocks render headings, lists, quotes and image markers numbered like the downloads", () => {
@@ -283,6 +334,24 @@ describe("fallback normalizers", () => {
       text: "hi",
       author: { screen_name: "bob", name: "Bob" },
       media: { photos: [{ url: "https://pbs.twimg.com/p.jpg" }], videos: [], attachments: [] },
+    });
+    const reversedOrder = fromSyndication(
+      {
+        id_str: "77",
+        text: "hi",
+        user: { screen_name: "bob" },
+        mediaDetails: [
+          { media_url_https: "https://pbs.twimg.com/p.jpg" },
+          { type: "photo", media_url_https: "https://pbs.twimg.com/p.jpg" },
+          { media_url_https: "https://example.org/other" },
+        ],
+      },
+      "77",
+    );
+    expect(mediaOf(reversedOrder)).toEqual({
+      photos: [{ url: "https://pbs.twimg.com/p.jpg", id: null }],
+      videos: [],
+      attachments: ["https://example.org/other"],
     });
     const videoOnly = fromSyndication(
       {
