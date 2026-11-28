@@ -1,18 +1,24 @@
 import { describe, expect, test } from "bun:test";
+import { linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   articleText,
   buildConversation,
   decodeEntities,
+  downloadMedia,
   expandedText,
   fetchConversation,
   fetchPost,
   fromOembed,
   fromSyndication,
   fromVxTwitter,
+  isAllowedMediaUrl,
   mediaDownloadPath,
   mediaOf,
   parseArgs,
   parseStatusUrl,
+  readStatus,
   replyParent,
 } from "../scripts/x-post.ts";
 
@@ -103,7 +109,7 @@ test("article blocks render headings, lists, quotes and image markers numbered l
   );
 });
 
-test("media collects post photos, article cover and inline images, and videos", () => {
+test("media collects post photos, article cover and inline images, videos and unclassified attachments", () => {
   const tweet = {
     id: "1",
     media: {
@@ -115,6 +121,7 @@ test("media collects post photos, article cover and inline images, and videos", 
           duration: 24,
         },
       ],
+      attachments: ["https://example.org/unknown-media"],
     },
     article: {
       cover_media: {
@@ -140,11 +147,12 @@ test("media collects post photos, article cover and inline images, and videos", 
         duration: 24,
       },
     ],
+    attachments: ["https://example.org/unknown-media"],
   });
 });
 
 describe("fallback normalizers", () => {
-  test("fromVxTwitter parses post and media and rejects ID mismatches", () => {
+  test("fromVxTwitter parses post and media, classifies video/unclassified mediaURLs, and rejects ID mismatches", () => {
     expect(
       fromVxTwitter(
         {
@@ -183,10 +191,26 @@ describe("fallback normalizers", () => {
         ],
       },
     });
+    const mediaUrlsOnly = fromVxTwitter(
+      {
+        tweetID: "43",
+        text: "clip",
+        mediaURLs: [
+          "https://video.twimg.com/ext_tw_video/1/pu/vid/clip.mp4",
+          "https://cdn.example/unclassified",
+        ],
+      },
+      "43",
+    );
+    expect(mediaOf(mediaUrlsOnly)).toEqual({
+      photos: [],
+      videos: [{ url: "https://video.twimg.com/ext_tw_video/1/pu/vid/clip.mp4" }],
+      attachments: ["https://cdn.example/unclassified"],
+    });
     expect(() => fromVxTwitter({ tweetID: "99" }, "42")).toThrow("instead of 42");
   });
 
-  test("fromSyndication parses post, rejects tombstones and ID mismatches", () => {
+  test("fromSyndication parses photos and videos, rejects tombstones and ID mismatches", () => {
     expect(
       fromSyndication(
         {
@@ -205,6 +229,46 @@ describe("fallback normalizers", () => {
       author: { screen_name: "bob", name: "Bob" },
       media: { photos: [{ url: "https://pbs.twimg.com/p.jpg" }] },
     });
+    const videoOnly = fromSyndication(
+      {
+        id_str: "78",
+        text: "demo",
+        user: { screen_name: "bob" },
+        mediaDetails: [
+          {
+            type: "video",
+            media_url_https: "https://pbs.twimg.com/poster.jpg",
+            video_info: {
+              duration_millis: 15200,
+              variants: [
+                {
+                  content_type: "video/mp4",
+                  bitrate: 256000,
+                  url: "https://video.twimg.com/lo.mp4",
+                },
+                {
+                  content_type: "video/mp4",
+                  bitrate: 2176000,
+                  url: "https://video.twimg.com/hi.mp4",
+                },
+              ],
+            },
+          },
+        ],
+      },
+      "78",
+    );
+    expect(mediaOf(videoOnly)).toEqual({
+      photos: [],
+      videos: [
+        {
+          url: "https://video.twimg.com/hi.mp4",
+          thumbnail: "https://pbs.twimg.com/poster.jpg",
+          duration: 15,
+        },
+      ],
+      attachments: [],
+    });
     expect(() =>
       fromSyndication(
         { __typename: "TweetTombstone", tombstone: { text: { text: "deleted" } } },
@@ -214,7 +278,7 @@ describe("fallback normalizers", () => {
     expect(() => fromSyndication({ id_str: "88" }, "77")).toThrow("instead of 77");
   });
 
-  test("fromOembed extracts decoded text and rejects ID mismatches", () => {
+  test("fromOembed extracts decoded text and rejects missing or mismatched status URLs", () => {
     expect(
       fromOembed(
         {
@@ -244,13 +308,80 @@ describe("fallback normalizers", () => {
   });
 });
 
-test("mediaDownloadPath rejects non-decimal status IDs that could escape mediaDir", () => {
-  expect(mediaDownloadPath("/tmp/m", "12345", 1, "https://pbs.twimg.com/a.png?name=orig")).toBe(
-    "/tmp/m/12345-1.png",
-  );
-  expect(mediaDownloadPath("/tmp/m", "../escape", 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
-  expect(mediaDownloadPath("/tmp/m", "12/34", 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
-  expect(mediaDownloadPath("/tmp/m", undefined, 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
+describe("media download safety", () => {
+  test("mediaDownloadPath rejects non-decimal status IDs that could escape mediaDir", () => {
+    const dir = join("scratch", "media");
+    expect(mediaDownloadPath(dir, "12345", 1, "https://pbs.twimg.com/a.png?name=orig")).toBe(
+      join(dir, "12345-1.png"),
+    );
+    expect(mediaDownloadPath(dir, "../escape", 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
+    expect(mediaDownloadPath(dir, "12/34", 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
+    expect(mediaDownloadPath(dir, undefined, 1, "https://pbs.twimg.com/a.jpg")).toBeNull();
+  });
+
+  test("isAllowedMediaUrl restricts downloads to HTTPS X media CDN origins", () => {
+    expect(isAllowedMediaUrl("https://pbs.twimg.com/media/abc.jpg")).toBe(true);
+    expect(isAllowedMediaUrl("https://ton.twimg.com/a.png")).toBe(true);
+    expect(isAllowedMediaUrl("http://pbs.twimg.com/media/abc.jpg")).toBe(false);
+    expect(isAllowedMediaUrl("https://pbs.twimg.com:8443/media/abc.jpg")).toBe(false);
+    expect(isAllowedMediaUrl("http://127.0.0.1/secret")).toBe(false);
+    expect(isAllowedMediaUrl("file:///etc/passwd")).toBe(false);
+    expect(isAllowedMediaUrl("https://evil.example/a.jpg")).toBe(false);
+  });
+
+  test("downloadMedia blocks disallowed URLs and redirects and replaces symlinks/hard links atomically", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "x-post-media-"));
+    const real = globalThis.fetch;
+    /** @type {string[]} */
+    const seen = [];
+    globalThis.fetch = Object.assign(
+      async (/** @type {string | URL | Request} */ input) => {
+        const url = String(input);
+        seen.push(url);
+        if (url.includes("redirect-bad")) {
+          return new Response("", {
+            status: 302,
+            headers: { location: "http://169.254.169.254/latest/meta-data/" },
+          });
+        }
+        return new Response("NEW_IMAGE_BYTES", { status: 200 });
+      },
+      { preconnect: real.preconnect },
+    );
+    try {
+      const target = join(dir, "outside.txt");
+      writeFileSync(target, "KEEP_ME");
+      const hardEntry = join(dir, "10-1.jpg");
+      linkSync(target, hardEntry);
+      await downloadMedia("https://pbs.twimg.com/media/ok.jpg", hardEntry);
+      expect(readFileSync(hardEntry, "utf8")).toBe("NEW_IMAGE_BYTES");
+      expect(readFileSync(target, "utf8")).toBe("KEEP_ME");
+
+      if (process.platform !== "win32") {
+        const symEntry = join(dir, "11-1.jpg");
+        symlinkSync(target, symEntry);
+        await downloadMedia("https://pbs.twimg.com/media/ok2.jpg", symEntry);
+        expect(readFileSync(symEntry, "utf8")).toBe("NEW_IMAGE_BYTES");
+        expect(readFileSync(target, "utf8")).toBe("KEEP_ME");
+      }
+
+      const badInitial = await downloadMedia("http://127.0.0.1/local", join(dir, "12-1.jpg")).catch(
+        (/** @type {unknown} */ e) => e,
+      );
+      expect(String(badInitial)).toContain("disallowed media URL");
+      expect(seen.some((u) => u.includes("127.0.0.1"))).toBe(false);
+
+      const badRedirect = await downloadMedia(
+        "https://pbs.twimg.com/media/redirect-bad.jpg",
+        join(dir, "13-1.jpg"),
+      ).catch((/** @type {unknown} */ e) => e);
+      expect(String(badRedirect)).toContain("disallowed media URL");
+      expect(seen.some((u) => u.includes("169.254.169.254"))).toBe(false);
+    } finally {
+      globalThis.fetch = real;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("fetchPost fallback chain", () => {
@@ -269,7 +400,11 @@ describe("fetchPost fallback chain", () => {
         }
         if (url.includes("cdn.syndication.twimg.com")) {
           return new Response(
-            JSON.stringify({ id_str: "123", text: "from syndication", user: { screen_name: "u" } }),
+            JSON.stringify({
+              id_str: "123",
+              text: "from syndication",
+              user: { screen_name: "u" },
+            }),
             { status: 200 },
           );
         }
@@ -288,8 +423,8 @@ describe("fetchPost fallback chain", () => {
   });
 });
 
-describe("conversation building and paging", () => {
-  test("buildConversation separates ancestors, author self-thread, tombstones and nested replies", () => {
+describe("conversation building, paging and rendering", () => {
+  test("buildConversation classifies ancestors, continuations, author replies to others, and direct/nested counts", () => {
     const ancestor = { id: "0", author: { screen_name: "orig" }, created_timestamp: 50 };
     const tombstone = /** @type {import("../scripts/x-post.ts").Tweet} */ (
       /** @type {unknown} */ ({ type: "tombstone", text: "unavailable" })
@@ -317,9 +452,10 @@ describe("conversation building and paging", () => {
       author: { screen_name: "bob" },
       replying_to: { screen_name: "alice", status: "1" },
     };
-    const r1Child = {
+    // Author replying to another participant stays an ordinary nested reply, not a self-continuation.
+    const authorToBob = {
       id: "11",
-      author: { screen_name: "carol" },
+      author: { screen_name: "alice" },
       replying_to: { screen_name: "bob", status: "10" },
     };
     const r2 = {
@@ -327,23 +463,42 @@ describe("conversation building and paging", () => {
       author: { screen_name: "dave" },
       replying_to: { screen_name: "alice", status: "1" },
     };
-    const built = buildConversation(
+
+    const withFocal = buildConversation(
       "1",
       root,
-      [ancestor, tombstone, root, self2],
-      [tombstone, self3, r1, r2, r1Child],
+      [ancestor, tombstone, root, self2, authorToBob],
+      [tombstone, self3, r1, r2],
       2,
     );
-    expect(built.ancestors.map((t) => t.id)).toEqual(["0"]);
-    expect(built.thread.map((t) => t.id)).toEqual(["2", "3"]);
-    expect(built.replies.map((r) => [r.tweet.id, r.depth])).toEqual([
-      ["10", 1],
-      ["11", 2],
-    ]);
-    expect(built.omitted).toBe(1);
+    const withoutFocal = buildConversation(
+      "1",
+      root,
+      [ancestor, self2, authorToBob],
+      [self3, r1, r2],
+      2,
+    );
+    for (const built of [withFocal, withoutFocal]) {
+      expect(built.ancestors.map((t) => t.id)).toEqual(["0"]);
+      expect(built.thread.map((t) => t.id)).toEqual(["2", "3"]);
+      expect(built.replies.map((r) => [r.tweet.id, r.depth])).toEqual([
+        ["10", 1],
+        ["11", 2],
+      ]);
+      expect(built.omitted).toBe(1);
+      // Direct to root: self2 (continuation) + r1 = 2; authorToBob is nested (parent=10).
+      expect(built.directToRoot).toBe(2);
+      expect(built.nestedOrOther).toBe(1);
+    }
+
+    // Root whose only reply is a fully loaded self-continuation counts 1 direct to root.
+    const soloCont = buildConversation("1", root, [root, self2], [], 10);
+    expect(soloCont.replies).toEqual([]);
+    expect(soloCont.directToRoot).toBe(1);
+    expect(soloCont.nestedOrOther).toBe(0);
   });
 
-  test("fetchConversation continues past self-thread replies and accepts replies-only cursor pages", async () => {
+  test("fetchConversation continues across empty or continuation-only pages up to 5 pages", async () => {
     const real = globalThis.fetch;
     let calls = 0;
     globalThis.fetch = Object.assign(
@@ -353,8 +508,19 @@ describe("conversation building and paging", () => {
         if (!url.includes("cursor=")) {
           return new Response(
             JSON.stringify({
-              status: { id: "50", author: { screen_name: "a" }, replies: 2 },
+              status: { id: "50", author: { screen_name: "a" }, replies: 3 },
               thread: [{ id: "50", author: { screen_name: "a" } }],
+              replies: [],
+              cursor: { bottom: "P2" },
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("cursor=P2")) {
+          return new Response(
+            JSON.stringify({
+              code: 200,
+              status: null,
               replies: [
                 {
                   id: "51",
@@ -362,7 +528,7 @@ describe("conversation building and paging", () => {
                   replying_to: { screen_name: "a", status: "50" },
                 },
               ],
-              cursor: { bottom: "PAGE2" },
+              cursor: { bottom: "P3" },
             }),
             { status: 200 },
           );
@@ -378,7 +544,7 @@ describe("conversation building and paging", () => {
                 replying_to: { screen_name: "a", status: "50" },
               },
             ],
-            cursor: { bottom: null },
+            cursor: { bottom: "P4" },
           }),
           { status: 200 },
         );
@@ -387,27 +553,30 @@ describe("conversation building and paging", () => {
     );
     try {
       const conv = await fetchConversation("50", 1);
-      expect(calls).toBe(2);
+      expect(calls).toBe(3);
       expect(conv.thread.map((t) => t.id)).toEqual(["51"]);
       expect(conv.replies.map((r) => r.tweet.id)).toEqual(["52"]);
+      expect(conv.directToRoot).toBe(2);
       expect(conv.partialError).toBeUndefined();
     } finally {
       globalThis.fetch = real;
     }
   });
 
-  test("fetchConversation preserves page 1 when page 2 fails", async () => {
+  test("fetchConversation preserves page 1 when page 2 fails and rejects root ID mismatch", async () => {
     const real = globalThis.fetch;
-    let calls = 0;
     globalThis.fetch = Object.assign(
       async (/** @type {string | URL | Request} */ input) => {
-        calls++;
         const url = String(input);
+        if (url.includes("/999")) {
+          return new Response(JSON.stringify({ status: { id: "888" }, replies: [] }), {
+            status: 200,
+          });
+        }
         if (!url.includes("cursor=")) {
           return new Response(
             JSON.stringify({
               status: { id: "50", author: { screen_name: "a" }, replies: 4 },
-              thread: [{ id: "50", author: { screen_name: "a" } }],
               replies: [{ id: "51", author: { screen_name: "b" }, replying_to: { status: "50" } }],
               cursor: { bottom: "NEXT_PAGE" },
             }),
@@ -420,26 +589,81 @@ describe("conversation building and paging", () => {
     );
     try {
       const conv = await fetchConversation("50", 10);
-      expect(calls).toBe(2);
       expect(conv.replies.map((r) => r.tweet.id)).toEqual(["51"]);
-      expect(conv.reportedReplies).toBe(4);
       expect(conv.partialError).toContain("429");
+      const mismatch = await fetchConversation("999", 10).catch((/** @type {unknown} */ e) => e);
+      expect(String(mismatch)).toContain("instead of 999");
     } finally {
       globalThis.fetch = real;
     }
   });
 
-  test("fetchConversation rejects root ID mismatch", async () => {
+  test("readStatus uses conversation fallback when single-post routes fail and renders quotes on every conversation role", async () => {
     const real = globalThis.fetch;
     globalThis.fetch = Object.assign(
-      async () =>
-        new Response(JSON.stringify({ status: { id: "99" }, replies: [] }), { status: 200 }),
+      async (/** @type {string | URL | Request} */ input) => {
+        const url = String(input);
+        if (url.includes("/2/conversation/100")) {
+          return new Response(
+            JSON.stringify({
+              status: {
+                id: "100",
+                author: { screen_name: "alice" },
+                text: "focal post",
+                replies: 2,
+                replying_to: { screen_name: "orig", status: "99" },
+                media: { photos: [{ url: "https://pbs.twimg.com/media/focal.jpg" }] },
+              },
+              thread: [
+                {
+                  id: "99",
+                  author: { screen_name: "orig" },
+                  text: "earlier post",
+                  quote: { id: "201", author: { screen_name: "q1" }, text: "quoted in ancestor" },
+                },
+                { id: "100", author: { screen_name: "alice" }, text: "focal post" },
+                {
+                  id: "101",
+                  author: { screen_name: "alice" },
+                  replying_to: { screen_name: "alice", status: "100" },
+                  text: "see below",
+                  quote: {
+                    id: "202",
+                    author: { screen_name: "q2" },
+                    text: "quoted in continuation",
+                    media: { photos: [{ url: "https://pbs.twimg.com/media/q2.jpg" }] },
+                  },
+                },
+              ],
+              replies: [
+                {
+                  id: "102",
+                  author: { screen_name: "bob" },
+                  replying_to: { screen_name: "alice", status: "100" },
+                  text: "reply with quote",
+                  quote: { id: "203", author: { screen_name: "q3" }, text: "quoted in reply" },
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response("unavailable", { status: 503 });
+      },
       { preconnect: real.preconnect },
     );
     try {
-      const error = await fetchConversation("50", 10).catch((/** @type {unknown} */ e) => e);
-      expect(error).toBeInstanceOf(Error);
-      expect(String(error)).toContain("instead of 50");
+      const out = await readStatus(
+        { user: "alice", id: "100" },
+        { mediaDir: null, replies: true, maxReplies: 10 },
+      );
+      expect(out).toContain("focal post");
+      expect(out).toContain("https://pbs.twimg.com/media/focal.jpg");
+      expect(out).toContain("quoted in ancestor");
+      expect(out).toContain("quoted in continuation");
+      expect(out).toContain("https://pbs.twimg.com/media/q2.jpg");
+      expect(out).toContain("quoted in reply");
+      expect(out).toContain("1 shown; 2 direct to post of 2 reported");
     } finally {
       globalThis.fetch = real;
     }

@@ -54,8 +54,13 @@ export function parseThreadUrl(input: string): { sub: string | null; id: string 
   if (!HOSTS.test(url.hostname)) {
     return null;
   }
-  const match = /^\/r\/([^/]+)\/comments\/([a-z0-9]+)/i.exec(url.pathname);
-  return match ? { sub: match[1]!, id: match[2]! } : null;
+  const match =
+    /^\/r\/([^/]+)\/comments\/([a-z0-9]+)(?:\/|$)/i.exec(url.pathname) ??
+    /^\/comments\/([a-z0-9]+)(?:\/|$)/i.exec(url.pathname);
+  if (!match) {
+    return null;
+  }
+  return match.length === 3 ? { sub: match[1]!, id: match[2]! } : { sub: null, id: match[1]! };
 }
 
 /** Canonical mobile share URL (`https://www.reddit.com/r/<sub>/s/<code>`); null otherwise. */
@@ -399,7 +404,15 @@ function print(entry: Entry, json: boolean): void {
   );
 }
 
-async function main(argv: string[]): Promise<number> {
+function reportFailure(text: string, json: boolean): void {
+  if (json) {
+    console.error(text);
+  } else {
+    console.log(`${text}\n`);
+  }
+}
+
+export async function main(argv: string[]): Promise<number> {
   const opts = parseArgs(argv);
   if ("error" in opts) {
     console.error(opts.error);
@@ -416,7 +429,12 @@ async function main(argv: string[]): Promise<number> {
       if (!ref) {
         const shareUrl = parseShareUrl(input);
         if (!shareUrl) {
-          console.log(`## ${input}\nnot a Reddit thread URL\n`);
+          reportFailure(
+            opts.json
+              ? `${input}: not a Reddit thread URL`
+              : `## ${input}\nnot a Reddit thread URL`,
+            opts.json,
+          );
           failed++;
           continue;
         }
@@ -427,8 +445,10 @@ async function main(argv: string[]): Promise<number> {
             : `/comments/${ref.id}/`;
           console.error(`resolved share link -> ${ORIGIN}${resolvedPath}`);
         } catch (error) {
-          console.log(
-            `## ${input}\nfetch failed: ${error instanceof Error ? error.message : String(error)}\n`,
+          const msg = error instanceof Error ? error.message : String(error);
+          reportFailure(
+            opts.json ? `${input}: fetch failed: ${msg}` : `## ${input}\nfetch failed: ${msg}`,
+            opts.json,
           );
           failed++;
           continue;
@@ -459,8 +479,10 @@ async function main(argv: string[]): Promise<number> {
           print(entry, opts.json);
         }
       } catch (error) {
-        console.log(
-          `fetch failed: ${feedError}${error instanceof Error ? error.message : String(error)}\n`,
+        const msg = `${feedError}${error instanceof Error ? error.message : String(error)}`;
+        reportFailure(
+          opts.json ? `${input}: fetch failed: ${msg}` : `fetch failed: ${msg}`,
+          opts.json,
         );
         failed++;
       }
@@ -477,7 +499,8 @@ async function main(argv: string[]): Promise<number> {
     try {
       entries = await getFeed(url);
     } catch (error) {
-      console.log(`fetch failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      const msg = error instanceof Error ? error.message : String(error);
+      reportFailure(`fetch failed: ${msg}`, opts.json);
       return 1;
     }
     let old = false;

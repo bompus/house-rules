@@ -5,6 +5,7 @@ import {
   getArchiveThread,
   getThreadFeed,
   htmlToText,
+  main,
   markdownToText,
   parseArgs,
   parseFeed,
@@ -25,6 +26,10 @@ test("thread URLs on reddit.com subdomains and redd.it parse; other URLs do not"
     id: "abc",
   });
   expect(parseThreadUrl("https://redd.it/1wkr1ck")).toEqual({ sub: null, id: "1wkr1ck" });
+  expect(parseThreadUrl("https://www.reddit.com/comments/abc123/")).toEqual({
+    sub: null,
+    id: "abc123",
+  });
   expect(parseThreadUrl("https://www.reddit.com/r/selfhosted/")).toBeNull();
   expect(parseThreadUrl("https://notreddit.com/r/a/comments/abc")).toBeNull();
   expect(parseThreadUrl("not a url")).toBeNull();
@@ -59,6 +64,12 @@ test("resolveShareUrl follows the Location header to a Reddit thread and rejects
           headers: { location: "../comments/1wkr1ck/title/" },
         });
       }
+      if (url.includes("/s/nosub")) {
+        return new Response("", {
+          status: 302,
+          headers: { location: "/comments/abc123/" },
+        });
+      }
       if (url.includes("/s/errloc")) {
         return new Response("", {
           status: 403,
@@ -83,6 +94,10 @@ test("resolveShareUrl follows the Location header to a Reddit thread and rejects
     expect(await resolveShareUrl("https://www.reddit.com/r/books/s/pathrel")).toEqual({
       sub: "books",
       id: "1wkr1ck",
+    });
+    expect(await resolveShareUrl("https://www.reddit.com/r/books/s/nosub")).toEqual({
+      sub: null,
+      id: "abc123",
     });
     const errLoc = await resolveShareUrl("https://www.reddit.com/r/a/s/errloc").catch(
       (/** @type {unknown} */ e) => e,
@@ -177,6 +192,51 @@ test("getArchiveThread rejects missing post IDs and normalizes ID case", async (
     expect(entries[0]?.id).toBe("t3_abc123");
   } finally {
     globalThis.fetch = real;
+  }
+});
+
+test("thread --json routes share-link and fetch errors to stderr so stdout stays valid JSON", async () => {
+  const realFetch = globalThis.fetch;
+  const realLog = console.log;
+  const realError = console.error;
+  /** @type {string[]} */
+  const out = [];
+  /** @type {string[]} */
+  const err = [];
+  console.log = (...args) => out.push(args.join(" "));
+  console.error = (...args) => err.push(args.join(" "));
+  globalThis.fetch = Object.assign(
+    async (/** @type {string | URL | Request} */ input) => {
+      const url = String(input);
+      if (url.includes("/s/expired")) {
+        return new Response("", { status: 404 });
+      }
+      if (url.includes("posts/ids?ids=p1")) {
+        return new Response(
+          JSON.stringify({ data: [{ id: "p1", title: "Good", permalink: "/r/a/comments/p1/g/" }] }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    },
+    { preconnect: realFetch.preconnect },
+  );
+  try {
+    const code = await main([
+      "thread",
+      "https://www.reddit.com/r/a/s/expired",
+      "https://www.reddit.com/r/a/comments/p1/g/",
+      "--archive",
+      "--json",
+    ]);
+    expect(code).toBe(1);
+    expect(out.length).toBe(1);
+    expect(JSON.parse(out[0] ?? "")).toMatchObject({ id: "t3_p1", title: "Good" });
+    expect(err.some((line) => line.includes("fetch failed"))).toBe(true);
+  } finally {
+    globalThis.fetch = realFetch;
+    console.log = realLog;
+    console.error = realError;
   }
 });
 

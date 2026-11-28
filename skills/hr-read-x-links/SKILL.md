@@ -37,10 +37,11 @@ Then:
 3. Report what stayed unread: videos (the script prints the video URL and a
    thumbnail), earlier posts in a thread (a reply shows its parent's ID; fetch
    that URL to walk up), replies omitted by `--max-replies` or unreturned by X
-   (compare the loaded reply count with the post's reported reply count — X only
-   exposes a ranked subset without login), any fallback route's limits printed
-   on stderr, and any post the script reported as failed. Say so rather than
-   rating content you did not see.
+   (compare the `direct to post` count in the `Replies` heading with the post's
+   `reported` reply count; nested and unknown-parent replies are counted
+   separately — X only exposes a ranked subset without login), any fallback
+   route's limits printed on stderr, and any post the script reported as failed.
+   Say so rather than rating content you did not see.
 4. When `--replies` fails (for example, if `/2/conversation/<id>` is down),
    fall back to opening the post URL in the host's browser tool if available,
    compare the count read with the post's reply count, and pass any reply cut at
