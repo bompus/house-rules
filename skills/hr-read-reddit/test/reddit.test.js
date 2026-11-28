@@ -39,9 +39,10 @@ test("mobile share URLs normalize to canonical reddit.com links; other URLs do n
   expect(parseShareUrl("https://www.reddit.com/r/ClaudeAI/s/AbC123xyz?utm=share")).toBe(
     "https://www.reddit.com/r/ClaudeAI/s/AbC123xyz",
   );
-  expect(parseShareUrl("https://old.reddit.com/r/selfhosted/s/99aZ")).toBe(
+  expect(parseShareUrl("https://old.reddit.com/r/selfhosted/s/99aZ/")).toBe(
     "https://www.reddit.com/r/selfhosted/s/99aZ",
   );
+  expect(parseShareUrl("https://www.reddit.com/r/a/s/ABC-wrong")).toBeNull();
   expect(parseShareUrl("https://www.reddit.com/r/a/comments/abc/")).toBeNull();
   expect(parseShareUrl("https://notreddit.com/r/a/s/abc")).toBeNull();
   expect(parseShareUrl("not a url")).toBeNull();

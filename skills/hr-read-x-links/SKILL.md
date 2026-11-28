@@ -36,7 +36,8 @@ Then:
    only points at the substance.
 3. Report what stayed unread: videos (the script prints the video URL and a
    thumbnail), earlier posts in a thread (a reply shows its parent's ID; fetch
-   that URL to walk up), replies omitted by `--max-replies` or unreturned by X
+   that URL to walk up), replies omitted by `--max-replies`, unread later pages
+   (`more pages unread` in the `Replies` heading), or replies unreturned by X
    (compare the `direct to post` count in the `Replies` heading with the post's
    `reported` reply count; nested and unknown-parent replies are counted
    separately — X only exposes a ranked subset without login), any fallback

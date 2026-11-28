@@ -32,6 +32,7 @@ test("status URLs on x.com and mirrors parse; other URLs do not", () => {
     id: "12",
   });
   expect(parseStatusUrl("https://fixupx.com/i/status/99")).toEqual({ user: "i", id: "99" });
+  expect(parseStatusUrl("https://x.com/a/status/123oops")).toBeNull();
   expect(parseStatusUrl("https://x.com/i/article/2101225288546029568")).toBeNull();
   expect(parseStatusUrl("https://notx.com/a/status/1")).toBeNull();
   expect(parseStatusUrl("not a url")).toBeNull();
@@ -45,6 +46,16 @@ test("replyParent handles both v1 strings and v2 objects", () => {
   expect(replyParent({ id: "3", replying_to: { screen_name: "bob", status: "2" } })).toEqual({
     user: "bob",
     status: "2",
+  });
+  // Unsafe large JS numbers must not produce a rounded parent ID.
+  expect(
+    replyParent({
+      id: "4",
+      replying_to: { screen_name: "bob", status: JSON.parse("9007199254740993") },
+    }),
+  ).toEqual({
+    user: "bob",
+    status: null,
   });
   expect(replyParent({ id: "1" })).toEqual({ user: null, status: null });
 });
@@ -208,6 +219,13 @@ describe("fallback normalizers", () => {
       attachments: ["https://cdn.example/unclassified"],
     });
     expect(() => fromVxTwitter({ tweetID: "99" }, "42")).toThrow("instead of 42");
+    // Unsafe JS numeric IDs that round to another snowflake must be rejected.
+    expect(() =>
+      fromVxTwitter(JSON.parse('{"tweetID":9007199254740993}'), "9007199254740992"),
+    ).toThrow("instead of 9007199254740992");
+    expect(fromVxTwitter({ tweetID: "9007199254740993", text: "b" }, "9007199254740993").id).toBe(
+      "9007199254740993",
+    );
   });
 
   test("fromSyndication parses photos and videos, rejects tombstones and ID mismatches", () => {
@@ -269,6 +287,41 @@ describe("fallback normalizers", () => {
       ],
       attachments: [],
     });
+    // Poster-only syndication video keeps url undefined (never pretends poster is video), and
+    // reconciles with top-level `video` when that supplies the playable variant.
+    const posterOnly = fromSyndication(
+      {
+        id_str: "79",
+        text: "poster only",
+        user: { screen_name: "bob" },
+        mediaDetails: [{ type: "video", media_url_https: "https://pbs.twimg.com/poster.jpg" }],
+      },
+      "79",
+    );
+    expect(mediaOf(posterOnly).videos).toEqual([
+      { url: undefined, thumbnail: "https://pbs.twimg.com/poster.jpg", duration: undefined },
+    ]);
+    const reconciled = fromSyndication(
+      {
+        id_str: "80",
+        text: "reconciled",
+        user: { screen_name: "bob" },
+        mediaDetails: [{ type: "video", media_url_https: "https://pbs.twimg.com/poster.jpg" }],
+        video: {
+          poster: "https://pbs.twimg.com/poster.jpg",
+          durationMs: 9000,
+          variants: [{ type: "video/mp4", src: "https://video.twimg.com/play.mp4" }],
+        },
+      },
+      "80",
+    );
+    expect(mediaOf(reconciled).videos).toEqual([
+      {
+        url: "https://video.twimg.com/play.mp4",
+        thumbnail: "https://pbs.twimg.com/poster.jpg",
+        duration: 9,
+      },
+    ]);
     expect(() =>
       fromSyndication(
         { __typename: "TweetTombstone", tombstone: { text: { text: "deleted" } } },
@@ -296,6 +349,21 @@ describe("fallback normalizers", () => {
       created_at: "November 28, 2026",
       author: { screen_name: "carol", name: "Carol" },
     });
+    // Escaped angle brackets and double-escaped entities survive single-pass decoding.
+    expect(
+      fromOembed(
+        {
+          url: "https://x.com/carol/status/102",
+          author_name: "Carol",
+          author_url: "https://x.com/carol",
+          html: '<blockquote><p>Read <a href="https://example.org/?x=1&amp;y=&amp;lt;">&lt;Docs&gt; &amp;amp;</a></p></blockquote>',
+        },
+        "102",
+      ).text,
+    ).toBe("Read <Docs> &amp; (https://example.org/?x=1&y=&lt;)");
+    expect(() =>
+      fromOembed({ url: "https://x.com/a/status/102oops", html: "<p>bad</p>" }, "102"),
+    ).toThrow("missing or unrecognized status URL");
     expect(() =>
       fromOembed({ url: "https://twitter.com/carol/status/202", html: "<p>wrong</p>" }, "101"),
     ).toThrow("instead of 101");
@@ -496,6 +564,22 @@ describe("conversation building, paging and rendering", () => {
     expect(soloCont.replies).toEqual([]);
     expect(soloCont.directToRoot).toBe(1);
     expect(soloCont.nestedOrOther).toBe(0);
+
+    // Mixed-array ancestors (parent in thread, grandparent in replies) and partially timestamped
+    // continuations (child without timestamp) stay in parent-before-child order.
+    const gp = { id: "1", author: { screen_name: "a" } };
+    const p = { id: "2", author: { screen_name: "a" }, replying_to: { status: "1" } };
+    const focal = { id: "3", author: { screen_name: "a" }, replying_to: { status: "2" } };
+    const c4 = {
+      id: "4",
+      author: { screen_name: "a" },
+      replying_to: { status: "3" },
+      created_timestamp: 200,
+    };
+    const c5 = { id: "5", author: { screen_name: "a" }, replying_to: { status: "4" } };
+    const ordered = buildConversation("3", focal, [p, focal], [gp, c5, c4], 10);
+    expect(ordered.ancestors.map((t) => t.id)).toEqual(["1", "2"]);
+    expect(ordered.thread.map((t) => t.id)).toEqual(["4", "5"]);
   });
 
   test("fetchConversation continues across empty or continuation-only pages up to 5 pages", async () => {
@@ -557,7 +641,51 @@ describe("conversation building, paging and rendering", () => {
       expect(conv.thread.map((t) => t.id)).toEqual(["51"]);
       expect(conv.replies.map((r) => r.tweet.id)).toEqual(["52"]);
       expect(conv.directToRoot).toBe(2);
+      expect(conv.hasMorePages).toBe(true);
+      expect(conv.stopReason).toBe("max-replies");
       expect(conv.partialError).toBeUndefined();
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
+  test("fetchConversation reports page-limit unread cursor and rejects focal tombstones", async () => {
+    const real = globalThis.fetch;
+    let page = 0;
+    globalThis.fetch = Object.assign(
+      async (/** @type {string | URL | Request} */ input) => {
+        const url = String(input);
+        if (url.includes("/2/conversation/777")) {
+          return new Response(
+            JSON.stringify({ status: { id: "777", type: "tombstone" }, replies: [] }),
+            { status: 200 },
+          );
+        }
+        page++;
+        return new Response(
+          JSON.stringify({
+            status: page === 1 ? { id: "60", author: { screen_name: "a" } } : null,
+            replies: [
+              {
+                id: String(60 + page),
+                author: { screen_name: "b" },
+                replying_to: { status: "60" },
+              },
+            ],
+            cursor: { bottom: `CUR_${page + 1}` },
+          }),
+          { status: 200 },
+        );
+      },
+      { preconnect: real.preconnect },
+    );
+    try {
+      const conv = await fetchConversation("60", 20);
+      expect(conv.pages).toBe(5);
+      expect(conv.hasMorePages).toBe(true);
+      expect(conv.stopReason).toBe("page-limit");
+      const tomb = await fetchConversation("777", 10).catch((/** @type {unknown} */ e) => e);
+      expect(String(tomb)).toContain("tombstone");
     } finally {
       globalThis.fetch = real;
     }
@@ -664,6 +792,86 @@ describe("conversation building, paging and rendering", () => {
       expect(out).toContain("https://pbs.twimg.com/media/q2.jpg");
       expect(out).toContain("quoted in reply");
       expect(out).toContain("1 shown; 2 direct to post of 2 reported");
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
+  test("readStatus reconciles complementary focal/quote copies and rejects tombstones", async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = Object.assign(
+      async (/** @type {string | URL | Request} */ input) => {
+        const url = String(input);
+        if (url.includes("/alice/status/300")) {
+          return new Response(
+            JSON.stringify({
+              tweet: {
+                id: "300",
+                author: { screen_name: "alice" },
+                text: "focal text",
+                quote: {
+                  id: "301",
+                  author: { screen_name: "q" },
+                  media: { photos: [{ url: "https://pbs.twimg.com/media/quote-img.jpg" }] },
+                },
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/2/conversation/300")) {
+          return new Response(
+            JSON.stringify({
+              status: {
+                id: "300",
+                author: { screen_name: "alice" },
+                text: "focal text",
+                media: { photos: [{ url: "https://pbs.twimg.com/media/focal-img.jpg" }] },
+              },
+              replies: [],
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("publish.twitter.com/oembed") && url.includes("301")) {
+          return new Response(
+            JSON.stringify({
+              url: "https://x.com/q/status/301",
+              author_name: "Q",
+              author_url: "https://x.com/q",
+              html: "<blockquote><p>oembed quote text</p></blockquote>",
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/alice/status/404")) {
+          return new Response(JSON.stringify({ tweet: { id: "404", type: "tombstone" } }), {
+            status: 200,
+          });
+        }
+        if (url.includes("/2/conversation/404")) {
+          return new Response(
+            JSON.stringify({ status: { id: "404", type: "tombstone" }, replies: [] }),
+            { status: 200 },
+          );
+        }
+        return new Response("unavailable", { status: 503 });
+      },
+      { preconnect: real.preconnect },
+    );
+    try {
+      const out = await readStatus(
+        { user: "alice", id: "300" },
+        { mediaDir: null, replies: true, maxReplies: 10 },
+      );
+      expect(out).toContain("https://pbs.twimg.com/media/focal-img.jpg");
+      expect(out).toContain("https://pbs.twimg.com/media/quote-img.jpg");
+      expect(out).toContain("oembed quote text");
+      const tombErr = await readStatus(
+        { user: "alice", id: "404" },
+        { mediaDir: null, replies: true, maxReplies: 10 },
+      ).catch((/** @type {unknown} */ e) => e);
+      expect(tombErr).toBeInstanceOf(Error);
     } finally {
       globalThis.fetch = real;
     }

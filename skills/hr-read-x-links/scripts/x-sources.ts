@@ -11,7 +11,7 @@ const MEDIA_HOSTS = /^(?:pbs|ton|abs)\.twimg\.com$/i;
 const DECIMAL_ID = /^\d+$/;
 const IMAGE_EXT = /\.(?:jpe?g|png|webp|gif)(?:\?|$)/i;
 const VIDEO_EXT = /\.(?:mp4|m3u8|webm)(?:\?|$)/i;
-const MAX_CONVERSATION_PAGES = 5;
+export const MAX_CONVERSATION_PAGES = 5;
 
 type Facet = { type?: string; original?: string; replacement?: string; indices: [number, number] };
 type ArticleMedia = { media_id?: string; media_info?: { original_img_url?: string } };
@@ -23,7 +23,8 @@ export type Article = {
   cover_media?: ArticleMedia;
   media_entities?: ArticleMedia[];
 };
-export type ReplyTarget = string | { screen_name?: string; status?: string } | null;
+export type VideoAttachment = { url?: string; thumbnail_url?: string; duration?: number };
+export type ReplyTarget = string | { screen_name?: string; status?: string | number } | null;
 export type Tweet = {
   id: string;
   type?: string;
@@ -35,10 +36,10 @@ export type Tweet = {
   raw_text?: { text?: string; facets?: Facet[] };
   author?: { screen_name?: string; name?: string };
   replying_to?: ReplyTarget;
-  replying_to_status?: string | null;
+  replying_to_status?: string | number | null;
   media?: {
     photos?: { url: string }[];
-    videos?: { url: string; thumbnail_url?: string; duration?: number }[];
+    videos?: VideoAttachment[];
     attachments?: string[];
   };
   article?: Article;
@@ -67,13 +68,15 @@ export function decodeEntities(s: string): string {
   });
 }
 
-/** Valid decimal status ID string, or null when missing or unsafe. */
+/** Valid decimal status ID string (safe integers only when numeric), or null when missing/unsafe. */
 export function validStatusId(value: unknown): string | null {
-  if (typeof value !== "string" && typeof value !== "number") {
-    return null;
+  if (typeof value === "string") {
+    return DECIMAL_ID.test(value) ? value : null;
   }
-  const s = String(value);
-  return DECIMAL_ID.test(s) ? s : null;
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value >= 0 ? String(value) : null;
+  }
+  return null;
 }
 
 /** True only for HTTPS URLs on supported X image CDN hosts with no credentials or custom port. */
@@ -104,23 +107,34 @@ export function parseStatusUrl(input: string): { user: string; id: string } | nu
   if (!HOSTS.test(url.hostname)) {
     return null;
   }
-  const match = /^\/([^/]+)\/status(?:es)?\/(\d+)/.exec(url.pathname);
+  const match = /^\/([^/]+)\/status(?:es)?\/(\d+)(?:\/|$)/.exec(url.pathname);
   return match ? { user: match[1]!, id: match[2]! } : null;
 }
 
-/** Parent handle and status id, handling both FxTwitter v1 strings and v2 objects. */
+/** Parent handle and verified status id, handling both FxTwitter v1 strings and v2 objects. */
 export function replyParent(tweet: Tweet): { user: string | null; status: string | null } {
   const rt = tweet.replying_to;
   if (rt && typeof rt === "object") {
     return {
-      user: rt.screen_name ?? null,
-      status: rt.status ? String(rt.status) : (tweet.replying_to_status ?? null),
+      user: typeof rt.screen_name === "string" && rt.screen_name ? rt.screen_name : null,
+      status: validStatusId(rt.status) ?? validStatusId(tweet.replying_to_status),
     };
   }
   return {
     user: typeof rt === "string" && rt ? rt : null,
-    status: tweet.replying_to_status ? String(tweet.replying_to_status) : null,
+    status: validStatusId(tweet.replying_to_status),
   };
+}
+
+/** True when a status object carries a valid decimal ID and is not a tombstone. */
+export function isUsableStatus(t: Tweet | null | undefined): t is Tweet {
+  if (!t || typeof t !== "object") {
+    return false;
+  }
+  if (t.type === "tombstone") {
+    return false;
+  }
+  return validStatusId(t.id) !== null;
 }
 
 function assertIdMatch(actual: unknown, expected: string, route: string): void {
@@ -130,8 +144,93 @@ function assertIdMatch(actual: unknown, expected: string, route: string): void {
   }
 }
 
+function mergeVideos(primary: VideoAttachment[], secondary: VideoAttachment[]): VideoAttachment[] {
+  const out: VideoAttachment[] = primary.map((v) => ({ ...v }));
+  for (const cand of secondary) {
+    const existing = out.find(
+      (v) =>
+        (cand.url && v.url === cand.url) ||
+        (cand.thumbnail_url && v.thumbnail_url === cand.thumbnail_url) ||
+        (!v.url && cand.url && (!v.thumbnail_url || !cand.thumbnail_url)),
+    );
+    if (existing) {
+      existing.url ??= cand.url;
+      existing.thumbnail_url ??= cand.thumbnail_url;
+      existing.duration ??= cand.duration;
+    } else if (cand.url || cand.thumbnail_url) {
+      out.push({ ...cand });
+    }
+  }
+  return out;
+}
+
+/**
+ * Reconcile two verified copies of the same post, preferring `primary` while preserving
+ * text/facets, articles, quotes and distinct media that only `secondary` carries.
+ */
+export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet {
+  const photoUrls = new Set<string>();
+  const photos: { url: string }[] = [];
+  for (const p of [...(primary.media?.photos ?? []), ...(secondary.media?.photos ?? [])]) {
+    if (p.url && !photoUrls.has(p.url)) {
+      photoUrls.add(p.url);
+      photos.push({ url: p.url });
+    }
+  }
+  const videos = mergeVideos(primary.media?.videos ?? [], secondary.media?.videos ?? []);
+  const attachUrls = new Set<string>();
+  const attachments: string[] = [];
+  for (const a of [
+    ...(primary.media?.attachments ?? []),
+    ...(secondary.media?.attachments ?? []),
+  ]) {
+    if (a && !attachUrls.has(a)) {
+      attachUrls.add(a);
+      attachments.push(a);
+    }
+  }
+  let quote = primary.quote ?? secondary.quote;
+  if (depth === 0 && primary.quote && secondary.quote) {
+    const pId = validStatusId(primary.quote.id);
+    const sId = validStatusId(secondary.quote.id);
+    if (pId && pId === sId) {
+      quote = mergeTweets(primary.quote, secondary.quote, 1);
+    }
+  }
+  const primaryText = primary.raw_text?.text ?? primary.text ?? "";
+  const secondaryText = secondary.raw_text?.text ?? secondary.text ?? "";
+  const raw_text = primary.raw_text ?? (primaryText ? undefined : secondary.raw_text);
+  const text = primaryText || secondaryText || undefined;
+  return {
+    ...secondary,
+    ...primary,
+    id: primary.id || secondary.id,
+    url: primary.url ?? secondary.url,
+    text,
+    raw_text: raw_text ?? (primary.raw_text || secondary.raw_text),
+    created_at: primary.created_at ?? secondary.created_at,
+    created_timestamp: primary.created_timestamp ?? secondary.created_timestamp,
+    replies: primary.replies ?? secondary.replies,
+    author:
+      primary.author || secondary.author
+        ? {
+            screen_name: primary.author?.screen_name ?? secondary.author?.screen_name,
+            name: primary.author?.name ?? secondary.author?.name,
+          }
+        : undefined,
+    replying_to: primary.replying_to ?? secondary.replying_to,
+    replying_to_status: primary.replying_to_status ?? secondary.replying_to_status,
+    article: primary.article ?? secondary.article,
+    quote,
+    media:
+      photos.length || videos.length || attachments.length
+        ? { photos, videos, attachments }
+        : undefined,
+  };
+}
+
 type VxPayload = {
-  tweetID?: string;
+  tweetID?: string | number | null;
   tweetURL?: string;
   text?: string;
   date?: string;
@@ -139,7 +238,7 @@ type VxPayload = {
   user_screen_name?: string;
   user_name?: string;
   replyingTo?: string | null;
-  replyingToID?: string | null;
+  replyingToID?: string | number | null;
   mediaURLs?: string[];
   media_extended?: {
     type?: string;
@@ -173,12 +272,12 @@ function classifyMediaUrl(url: string): "photo" | "video" | "attachment" {
 /** Normalize a vxTwitter JSON payload into a Tweet, checking the returned ID. */
 export function fromVxTwitter(raw: unknown, expectedId: string): Tweet {
   const d = (raw ?? {}) as VxPayload;
-  if (!d.tweetID) {
+  if (d.tweetID === undefined || d.tweetID === null || d.tweetID === "") {
     throw new Error("vxtwitter: missing tweetID");
   }
   assertIdMatch(d.tweetID, expectedId, "vxtwitter");
   const photos: { url: string }[] = [];
-  const videos: { url: string; thumbnail_url?: string; duration?: number }[] = [];
+  const videos: VideoAttachment[] = [];
   const attachments: string[] = [];
   if (Array.isArray(d.media_extended) && d.media_extended.length > 0) {
     for (const m of d.media_extended) {
@@ -215,17 +314,18 @@ export function fromVxTwitter(raw: unknown, expectedId: string): Tweet {
       }
     }
   }
+  const safeId = validStatusId(d.tweetID)!;
   return {
-    id: String(d.tweetID),
+    id: safeId,
     url:
       d.tweetURL?.replace("twitter.com", "x.com") ??
-      `https://x.com/${d.user_screen_name ?? "i"}/status/${d.tweetID}`,
+      `https://x.com/${d.user_screen_name ?? "i"}/status/${safeId}`,
     text: d.text ?? "",
     created_at:
       typeof d.date_epoch === "number" ? new Date(d.date_epoch * 1000).toISOString() : d.date,
     author: { screen_name: d.user_screen_name, name: d.user_name },
     replying_to: d.replyingTo ?? null,
-    replying_to_status: d.replyingToID ?? null,
+    replying_to_status: validStatusId(d.replyingToID),
     media:
       photos.length || videos.length || attachments.length
         ? { photos, videos, attachments }
@@ -259,9 +359,9 @@ type SyndicationPayload = {
   tombstone?: { text?: { text?: string } };
 };
 
-function pickVideoVariant(variants: SyndicationVariant[] | undefined): string | null {
+function pickVideoVariant(variants: SyndicationVariant[] | undefined): string | undefined {
   if (!Array.isArray(variants) || variants.length === 0) {
-    return null;
+    return undefined;
   }
   const mp4s = variants
     .filter((v) => (v.url ?? v.src) && (v.content_type ?? v.type ?? "").includes("mp4"))
@@ -271,7 +371,7 @@ function pickVideoVariant(variants: SyndicationVariant[] | undefined): string | 
     mp4s[0]?.src ??
     variants.find((v) => v.url ?? v.src)?.url ??
     variants.find((v) => v.src)?.src ??
-    null
+    undefined
   );
 }
 
@@ -287,8 +387,8 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
   assertIdMatch(d.id_str, expectedId, "syndication");
   const photoUrls = new Set<string>();
   const photos: { url: string }[] = [];
-  const videoUrls = new Set<string>();
-  const videos: { url: string; thumbnail_url?: string; duration?: number }[] = [];
+  const detailVideos: VideoAttachment[] = [];
+  const topVideos: VideoAttachment[] = [];
   const attachments: string[] = [];
 
   for (const p of d.photos ?? []) {
@@ -302,11 +402,9 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
       photoUrls.add(m.media_url_https);
       photos.push({ url: m.media_url_https });
     } else if (m.type === "video" || m.type === "animated_gif") {
-      const vUrl = pickVideoVariant(m.video_info?.variants);
-      const url = vUrl ?? m.media_url_https;
-      if (url && !videoUrls.has(url)) {
-        videoUrls.add(url);
-        videos.push({
+      const url = pickVideoVariant(m.video_info?.variants);
+      if (url || m.media_url_https) {
+        detailVideos.push({
           url,
           thumbnail_url: m.media_url_https,
           duration:
@@ -320,11 +418,10 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
     }
   }
   if (d.video) {
-    const vUrl = pickVideoVariant(d.video.variants) ?? d.video.poster;
-    if (vUrl && !videoUrls.has(vUrl)) {
-      videoUrls.add(vUrl);
-      videos.push({
-        url: vUrl,
+    const url = pickVideoVariant(d.video.variants);
+    if (url || d.video.poster) {
+      topVideos.push({
+        url,
         thumbnail_url: d.video.poster,
         duration:
           typeof d.video.durationMs === "number"
@@ -333,6 +430,7 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
       });
     }
   }
+  const videos = mergeVideos(detailVideos, topVideos);
   return {
     id: d.id_str,
     url: `https://x.com/${d.user?.screen_name ?? "i"}/status/${d.id_str}`,
@@ -340,7 +438,7 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
     created_at: d.created_at,
     author: { screen_name: d.user?.screen_name, name: d.user?.name },
     replying_to: d.in_reply_to_screen_name ?? null,
-    replying_to_status: d.in_reply_to_status_id_str ?? null,
+    replying_to_status: validStatusId(d.in_reply_to_status_id_str),
     media:
       photos.length || videos.length || attachments.length
         ? { photos, videos, attachments }
@@ -355,6 +453,24 @@ type OembedPayload = {
   html?: string;
 };
 
+function htmlParagraphToText(p: string): string {
+  const anchorRe = /<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const plainSegment = (frag: string) =>
+    decodeEntities(frag.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""));
+  let out = "";
+  let last = 0;
+  for (const match of p.matchAll(anchorRe)) {
+    const index = match.index;
+    out += plainSegment(p.slice(last, index));
+    const cleanHref = decodeEntities(match[1] ?? "");
+    const cleanLabel = plainSegment(match[2] ?? "").trim();
+    out += !cleanLabel || cleanLabel === cleanHref ? cleanHref : `${cleanLabel} (${cleanHref})`;
+    last = index + match[0].length;
+  }
+  out += plainSegment(p.slice(last));
+  return out.trim();
+}
+
 /** Normalize an X oEmbed payload into a text-only Tweet, requiring a recognized status URL and matching ID. */
 export function fromOembed(raw: unknown, expectedId: string): Tweet {
   const d = (raw ?? {}) as OembedPayload;
@@ -368,21 +484,7 @@ export function fromOembed(raw: unknown, expectedId: string): Tweet {
   if (!p) {
     throw new Error("oembed: missing post text");
   }
-  const text = decodeEntities(
-    p
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(
-        /<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
-        (_, href: string, label: string) => {
-          const cleanHref = decodeEntities(href);
-          const cleanLabel = decodeEntities(label.replace(/<[^>]+>/g, "")).trim();
-          return !cleanLabel || cleanLabel === cleanHref
-            ? cleanHref
-            : `${cleanLabel} (${cleanHref})`;
-        },
-      )
-      .replace(/<[^>]+>/g, ""),
-  ).trim();
+  const text = htmlParagraphToText(p);
   const screenName =
     /(?:twitter|x)\.com\/([A-Za-z0-9_]+)/i.exec(d.author_url ?? "")?.[1] ?? parsedUrl.user;
   const dateText =
@@ -403,6 +505,10 @@ async function fetchFxPost(user: string, id: string): Promise<Tweet> {
   const body = (await res.json().catch(() => null)) as { tweet?: Tweet; message?: string } | null;
   if (!res.ok || !body?.tweet) {
     throw new Error(`fxtwitter HTTP ${res.status} ${body?.message ?? ""}`.trim());
+  }
+  const kind = body.tweet.type ?? "invalid";
+  if (!isUsableStatus(body.tweet)) {
+    throw new Error(`fxtwitter: post unavailable (${kind})`);
   }
   assertIdMatch(body.tweet.id, id, "fxtwitter");
   return body.tweet;
@@ -478,20 +584,64 @@ export async function fetchPost(
 
 export type ReplyEntry = { tweet: Tweet; depth: number };
 
-function isUsableStatus(t: Tweet | null | undefined): t is Tweet {
-  if (!t || typeof t !== "object") {
-    return false;
+/** Order a set of posts parent-before-child; roots stay in their given order. */
+function orderParentFirst(items: Tweet[]): Tweet[] {
+  const byId = new Map<string, Tweet>();
+  const order = new Map<string, number>();
+  for (const [i, item] of items.entries()) {
+    const id = String(item.id);
+    if (!byId.has(id)) {
+      byId.set(id, item);
+      order.set(id, i);
+    }
   }
-  if (t.type === "tombstone") {
-    return false;
+  const children = new Map<string, Tweet[]>();
+  const roots: Tweet[] = [];
+  for (const item of byId.values()) {
+    const pid = replyParent(item).status;
+    if (pid && pid !== String(item.id) && byId.has(pid)) {
+      const list = children.get(pid) ?? [];
+      list.push(item);
+      children.set(pid, list);
+    } else {
+      roots.push(item);
+    }
   }
-  return validStatusId(t.id) !== null;
+  const cmp = (a: Tweet, b: Tweet) => {
+    const ta = typeof a.created_timestamp === "number" ? a.created_timestamp : null;
+    const tb = typeof b.created_timestamp === "number" ? b.created_timestamp : null;
+    if (ta !== null && tb !== null && ta !== tb) {
+      return ta - tb;
+    }
+    return (order.get(String(a.id)) ?? 0) - (order.get(String(b.id)) ?? 0);
+  };
+  const out: Tweet[] = [];
+  const seen = new Set<string>();
+  const visit = (item: Tweet) => {
+    const id = String(item.id);
+    if (seen.has(id)) {
+      return;
+    }
+    seen.add(id);
+    out.push(item);
+    const kids = (children.get(id) ?? []).sort(cmp);
+    for (const kid of kids) {
+      visit(kid);
+    }
+  };
+  for (const r of roots) {
+    visit(r);
+  }
+  for (const item of byId.values()) {
+    visit(item);
+  }
+  return out;
 }
 
 /**
  * Classify conversation entries across `thread` and `replies` using parent relationships:
- * - `ancestors`: posts before the focal post in the parent chain (never descendants of `rootId`).
- * - `thread`: focal author's self-thread continuations chained by parent from `rootId`.
+ * - `ancestors`: posts before the focal post in the parent chain (parent before child, never descendants).
+ * - `thread`: focal author's self-thread continuations chained by parent from `rootId` (parent before child).
  * - `replies`: other replies flattened in tree order with depth (1 = direct or unloaded parent, 2+ = nested).
  */
 export function buildConversation(
@@ -577,29 +727,30 @@ export function buildConversation(
     curParent = replyParent(parentTweet).status;
   }
 
-  const ancestors: Tweet[] = [];
-  const placedAncestors = new Set<string>();
+  const rawAncestors: Tweet[] = [];
+  const seenAncestors = new Set<string>();
   const rootIdx = cleanThread.findIndex((t) => String(t.id) === rootId);
   if (rootIdx >= 0) {
     for (const t of cleanThread.slice(0, rootIdx)) {
       const tid = String(t.id);
-      if (!descendantIds.has(tid) && !placedAncestors.has(tid)) {
-        ancestors.push(t);
-        placedAncestors.add(tid);
+      if (!descendantIds.has(tid) && !seenAncestors.has(tid)) {
+        rawAncestors.push(t);
+        seenAncestors.add(tid);
         ancestorIds.add(tid);
       }
     }
   }
   for (const t of linkedAncestors) {
     const tid = String(t.id);
-    if (!placedAncestors.has(tid)) {
-      ancestors.push(t);
-      placedAncestors.add(tid);
+    if (!seenAncestors.has(tid)) {
+      rawAncestors.push(t);
+      seenAncestors.add(tid);
     }
   }
+  const ancestors = orderParentFirst(rawAncestors);
 
   const selfThreadIds = new Set<string>([rootId]);
-  const thread: Tweet[] = [];
+  const rawThread: Tweet[] = [];
   let added = true;
   while (added) {
     added = false;
@@ -612,12 +763,12 @@ export function buildConversation(
       const parentId = replyParent(p).status;
       if (rootAuthor && author === rootAuthor && parentId && selfThreadIds.has(parentId)) {
         selfThreadIds.add(pid);
-        thread.push(p);
+        rawThread.push(p);
         added = true;
       }
     }
   }
-  thread.sort((a, b) => (a.created_timestamp ?? 0) - (b.created_timestamp ?? 0));
+  const thread = orderParentFirst(rawThread);
 
   type Node = { tweet: Tweet; children: Node[] };
   const nodes = new Map<string, Node>();
@@ -695,6 +846,8 @@ export type ConversationResult = {
   nestedOrOther: number;
   reportedReplies?: number;
   pages: number;
+  hasMorePages: boolean;
+  stopReason?: "max-replies" | "page-limit" | "error";
   partialError?: string;
 };
 
@@ -710,6 +863,8 @@ export async function fetchConversation(
   const replyPosts: Tweet[] = [];
   let pages = 0;
   let partialError: string | undefined;
+  let hasMorePages = false;
+  let stopReason: "max-replies" | "page-limit" | "error" | undefined;
 
   while (pages < MAX_CONVERSATION_PAGES) {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
@@ -723,6 +878,10 @@ export async function fetchConversation(
         );
       }
       if (parsed.status) {
+        const kind = parsed.status.type ?? "invalid";
+        if (!isUsableStatus(parsed.status)) {
+          throw new Error(`fxtwitter conversation: post unavailable (${kind})`);
+        }
         assertIdMatch(parsed.status.id, id, "fxtwitter conversation");
       } else if (pages === 0) {
         throw new Error(
@@ -737,6 +896,7 @@ export async function fetchConversation(
         throw error;
       }
       partialError = error instanceof Error ? error.message : String(error);
+      stopReason = "error";
       break;
     }
     pages++;
@@ -752,10 +912,21 @@ export async function fetchConversation(
     const displayableCount = buildConversation(id, root!, threadPosts, replyPosts, maxReplies)
       .replies.length;
     const next = body.cursor?.bottom ?? undefined;
-    if (displayableCount >= maxReplies || !next || seenCursors.has(next)) {
+    const unseenCursor = Boolean(next && !seenCursors.has(next));
+    if (!unseenCursor) {
       break;
     }
-    seenCursors.add(next);
+    if (displayableCount >= maxReplies) {
+      hasMorePages = true;
+      stopReason = "max-replies";
+      break;
+    }
+    if (pages >= MAX_CONVERSATION_PAGES) {
+      hasMorePages = true;
+      stopReason = "page-limit";
+      break;
+    }
+    seenCursors.add(next!);
     cursor = next;
   }
 
@@ -765,6 +936,8 @@ export async function fetchConversation(
     ...built,
     reportedReplies: typeof root?.replies === "number" ? root.replies : undefined,
     pages,
+    hasMorePages,
+    stopReason,
     partialError,
   };
 }

@@ -74,7 +74,7 @@ export function parseShareUrl(input: string): string | null {
   if (!HOSTS.test(url.hostname)) {
     return null;
   }
-  const match = /^\/r\/([^/]+)\/s\/([a-z0-9]+)/i.exec(url.pathname);
+  const match = /^\/r\/([^/]+)\/s\/([a-z0-9]+)(?:\/|$)/i.exec(url.pathname);
   return match ? `${ORIGIN}/r/${match[1]!}/s/${match[2]!}` : null;
 }
 

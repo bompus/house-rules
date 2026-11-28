@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { parseArgs as parseCli } from "node:util";
 import {
   HEADERS,
+  MAX_CONVERSATION_PAGES,
   buildConversation,
   decodeEntities,
   fetchConversation,
@@ -16,6 +17,8 @@ import {
   fromSyndication,
   fromVxTwitter,
   isAllowedMediaUrl,
+  isUsableStatus,
+  mergeTweets,
   parseStatusUrl,
   replyParent,
   validStatusId,
@@ -24,6 +27,7 @@ import {
   type ReplyEntry,
   type ReplyTarget,
   type Tweet,
+  type VideoAttachment,
 } from "./x-sources.ts";
 
 export {
@@ -35,6 +39,8 @@ export {
   fromSyndication,
   fromVxTwitter,
   isAllowedMediaUrl,
+  isUsableStatus,
+  mergeTweets,
   parseStatusUrl,
   replyParent,
   validStatusId,
@@ -43,6 +49,7 @@ export {
   type ReplyEntry,
   type ReplyTarget,
   type Tweet,
+  type VideoAttachment,
 };
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -130,7 +137,7 @@ export function articleText(article: Article | undefined, photos: Photo[] = []):
 /** Every image, video and unclassified attachment a post carries, including article images. */
 export function mediaOf(tweet: Tweet): {
   photos: Photo[];
-  videos: { url: string; thumbnail?: string; duration?: number }[];
+  videos: { url?: string; thumbnail?: string; duration?: number }[];
   attachments: string[];
 } {
   const photos: Photo[] = (tweet.media?.photos ?? []).map((p) => ({ url: p.url, id: null }));
@@ -233,7 +240,11 @@ async function render(
   }
   for (const [i, v] of videos.entries()) {
     const thumb = v.thumbnail ? ` thumbnail: ${v.thumbnail}` : "";
-    out.push(`video ${i + 1} (${v.duration ?? "?"}s, not readable as text): ${v.url}${thumb}`);
+    if (v.url) {
+      out.push(`video ${i + 1} (${v.duration ?? "?"}s, not readable as text): ${v.url}${thumb}`);
+    } else {
+      out.push(`video ${i + 1} (${v.duration ?? "?"}s, playback URL unavailable)${thumb}`);
+    }
   }
   for (const [i, url] of attachments.entries()) {
     out.push(`attachment ${i + 1} (unclassified media): ${url}`);
@@ -258,11 +269,13 @@ async function renderWithQuote(
   if (quoteId) {
     const cached = quoteCache.get(quoteId);
     if (cached) {
-      quote = cached;
+      quote = mergeTweets(cached, embedded);
     } else {
       try {
         const fetched = await fetchPost(embedded.author?.screen_name ?? "i", quoteId);
-        quote = fetched.tweet;
+        quote = fetched.fallback
+          ? mergeTweets(embedded, fetched.tweet)
+          : mergeTweets(fetched.tweet, embedded);
         quoteCache.set(quoteId, quote);
         if (fetched.fallback) {
           console.error(`quoted ${quoteId}: source: ${fetched.fallback}`);
@@ -287,7 +300,14 @@ function formatRepliesHeading(conv: ConversationResult): string {
     parts.push(`${conv.nestedOrOther} nested or unknown-parent`);
   }
   if (conv.omitted > 0) {
-    parts.push(`${conv.omitted} omitted by --max-replies`);
+    parts.push(`${conv.omitted} fetched replies omitted by --max-replies`);
+  }
+  if (conv.hasMorePages) {
+    const why =
+      conv.stopReason === "page-limit"
+        ? `${MAX_CONVERSATION_PAGES}-page limit reached`
+        : "stopped at --max-replies";
+    parts.push(`more pages unread (${why})`);
   }
   if (conv.partialError) {
     parts.push(`paging stopped: ${conv.partialError}`);
@@ -295,7 +315,7 @@ function formatRepliesHeading(conv: ConversationResult): string {
   return `#### Replies (${parts.join("; ")})`;
 }
 
-/** Read and render one X status URL, allowing conversation fallback when `--replies` is set. */
+/** Read and render one X status URL, reconciling verified single-post and conversation copies. */
 export async function readStatus(
   ref: { user: string; id: string },
   opts: { mediaDir: string | null; replies: boolean; maxReplies: number },
@@ -319,18 +339,18 @@ export async function readStatus(
   }
 
   let tweet: Tweet;
-  if (postRes && !postRes.fallback) {
-    tweet = postRes.tweet;
-  } else if (conv) {
-    tweet = conv.root;
-    if (!postRes) {
-      console.error(`${ref.user}/status/${ref.id}: source: fxtwitter conversation fallback`);
-    }
+  if (postRes && conv) {
+    tweet = postRes.fallback
+      ? mergeTweets(conv.root, postRes.tweet)
+      : mergeTweets(postRes.tweet, conv.root);
   } else if (postRes) {
     tweet = postRes.tweet;
     if (postRes.fallback) {
       console.error(`${ref.user}/status/${ref.id}: source: ${postRes.fallback}`);
     }
+  } else if (conv) {
+    tweet = conv.root;
+    console.error(`${ref.user}/status/${ref.id}: source: fxtwitter conversation fallback`);
   } else {
     const reason = [postError, convError].filter(Boolean).join("; ");
     throw new Error(reason || `${ref.user}/status/${ref.id}: fetch failed`);
