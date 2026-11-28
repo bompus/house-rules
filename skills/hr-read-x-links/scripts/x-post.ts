@@ -10,7 +10,6 @@ import {
   HEADERS,
   MAX_CONVERSATION_PAGES,
   buildConversation,
-  compatibleUrlFacets,
   decodeEntities,
   fetchConversation,
   fetchPost,
@@ -20,12 +19,13 @@ import {
   fromVxTwitter,
   isAllowedMediaUrl,
   isUsableStatus,
-  mergeTweets,
+  mergeVideos,
   parseStatusUrl,
   replyParent,
   validStatusId,
   type Article,
   type ConversationResult,
+  type Facet,
   type ReplyEntry,
   type ReplyTarget,
   type Tweet,
@@ -42,12 +42,12 @@ export {
   fromVxTwitter,
   isAllowedMediaUrl,
   isUsableStatus,
-  mergeTweets,
   parseStatusUrl,
   replyParent,
   validStatusId,
   type Article,
   type ConversationResult,
+  type Facet,
   type ReplyEntry,
   type ReplyTarget,
   type Tweet,
@@ -74,6 +74,115 @@ export function mediaDownloadPath(
   const rawExt = /\.(\w+)(?:\?|$)/.exec(url)?.[1] ?? "jpg";
   const ext = SAFE_EXT.test(rawExt) ? rawExt.toLowerCase() : "jpg";
   return join(mediaDir, `${safeId}-${index}.${ext}`);
+}
+
+/**
+ * Select validated, non-overlapping URL facets matching `text` across one or more
+ * `raw_text` sources in precedence order (earlier sources and entries win on overlap).
+ */
+export function compatibleUrlFacets(text: string, ...sources: Tweet["raw_text"][]): Facet[] {
+  if (!text) {
+    return [];
+  }
+  const kept: Facet[] = [];
+  for (const raw of sources) {
+    if (!raw || !Array.isArray(raw.facets) || (raw.text && raw.text !== text)) {
+      continue;
+    }
+    for (const f of raw.facets as unknown[]) {
+      if (!f || typeof f !== "object") {
+        continue;
+      }
+      const c = f as Partial<Facet>;
+      if (c.type !== "url" || typeof c.original !== "string" || !c.original) {
+        continue;
+      }
+      if (typeof c.replacement !== "string" || !c.replacement || !Array.isArray(c.indices)) {
+        continue;
+      }
+      const [start, end] = c.indices as unknown[];
+      if (
+        typeof start !== "number" ||
+        typeof end !== "number" ||
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        end <= start ||
+        end > text.length ||
+        text.slice(start, end) !== c.original ||
+        kept.some((k) => start < k.indices[1] && k.indices[0] < end)
+      ) {
+        continue;
+      }
+      kept.push({
+        type: "url",
+        original: c.original,
+        replacement: c.replacement,
+        indices: [start, end],
+      });
+    }
+  }
+  return kept;
+}
+
+/**
+ * Reconcile two verified copies of the same post, preferring `primary` while preserving
+ * text/facets, articles, quotes and distinct media that only `secondary` carries.
+ */
+export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet {
+  const photoUrls = new Set<string>();
+  const photos: { url: string }[] = [];
+  for (const p of [...(primary.media?.photos ?? []), ...(secondary.media?.photos ?? [])]) {
+    if (p.url && !photoUrls.has(p.url)) {
+      photoUrls.add(p.url);
+      photos.push({ url: p.url });
+    }
+  }
+  const videos = mergeVideos(primary.media?.videos ?? [], secondary.media?.videos ?? []);
+  const attachments = finalizeAttachments(
+    [...(primary.media?.attachments ?? []), ...(secondary.media?.attachments ?? [])],
+    photos,
+    videos,
+  );
+  let quote = primary.quote ?? secondary.quote;
+  if (depth === 0 && primary.quote && secondary.quote) {
+    const pId = validStatusId(primary.quote.id);
+    const sId = validStatusId(secondary.quote.id);
+    if (pId && pId === sId) {
+      quote = mergeTweets(primary.quote, secondary.quote, 1);
+    }
+  }
+  const primaryText = primary.raw_text?.text || primary.text || "";
+  const secondaryText = secondary.raw_text?.text || secondary.text || "";
+  const text = primaryText || secondaryText || undefined;
+  const facets = text ? compatibleUrlFacets(text, primary.raw_text, secondary.raw_text) : [];
+  const raw_text = text && facets.length > 0 ? { text, facets } : undefined;
+  return {
+    ...secondary,
+    ...primary,
+    id: primary.id || secondary.id,
+    url: primary.url ?? secondary.url,
+    text,
+    raw_text,
+    created_at: primary.created_at ?? secondary.created_at,
+    created_timestamp: primary.created_timestamp ?? secondary.created_timestamp,
+    replies: primary.replies ?? secondary.replies,
+    author:
+      primary.author || secondary.author
+        ? {
+            screen_name: primary.author?.screen_name ?? secondary.author?.screen_name,
+            name: primary.author?.name ?? secondary.author?.name,
+          }
+        : undefined,
+    replying_to: primary.replying_to ?? secondary.replying_to,
+    replying_to_status: primary.replying_to_status ?? secondary.replying_to_status,
+    article: primary.article ?? secondary.article,
+    quote,
+    media:
+      photos.length || videos.length || attachments.length
+        ? { photos, videos, attachments }
+        : undefined,
+  };
 }
 
 /** Post text with t.co links replaced by their targets. */

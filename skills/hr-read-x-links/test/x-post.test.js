@@ -180,6 +180,60 @@ test("mergeTweets and expandedText preserve compatible URL facets and drop misma
     videos: [],
     attachments: ["https://example.org/other"],
   });
+
+  // Merge combines primary and secondary URL facets with primary precedence on conflict,
+  // skips null/malformed facets without throwing, and applies at most one replacement per span.
+  const combinedFacets = mergeTweets(
+    {
+      id: "1",
+      raw_text: {
+        text: "https://t.co/A https://t.co/B",
+        facets: /** @type {import("../scripts/x-post.ts").Tweet["raw_text"]} */ (
+          /** @type {unknown} */ ({
+            facets: [
+              null,
+              { type: "url", original: "https://t.co/A", replacement: "https://primary.example/a" },
+              {
+                type: "url",
+                indices: [0, 14],
+                original: "https://t.co/A",
+                replacement: "https://primary.example/a",
+              },
+              {
+                type: "url",
+                indices: [0, 14],
+                original: "https://t.co/A",
+                replacement: "https://dup.example/a",
+              },
+            ],
+          })
+        )?.facets,
+      },
+    },
+    {
+      id: "1",
+      raw_text: {
+        text: "https://t.co/A https://t.co/B",
+        facets: [
+          {
+            type: "url",
+            indices: [0, 14],
+            original: "https://t.co/A",
+            replacement: "https://secondary.example/a",
+          },
+          {
+            type: "url",
+            indices: [15, 29],
+            original: "https://t.co/B",
+            replacement: "https://secondary.example/b",
+          },
+        ],
+      },
+    },
+  );
+  expect(expandedText(combinedFacets)).toBe(
+    "https://primary.example/a https://secondary.example/b",
+  );
 });
 
 test("article blocks render headings, lists, quotes and image markers numbered like the downloads", () => {
