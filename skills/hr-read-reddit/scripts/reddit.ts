@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Read Reddit threads and subreddit searches through Reddit's public Atom (RSS)
 // feeds: no key, full post and comment bodies, links kept inline.
-// A thread read falls back to the Arctic Shift archive when the feed fails.
+// A thread read resolves mobile share links and falls back to the Arctic Shift
+// archive when the feed fails.
 import { parseArgs as parseCli } from "node:util";
 
 const ORIGIN = "https://www.reddit.com";
@@ -23,6 +24,10 @@ export type Entry = {
   text: string;
   /** Archive reads only: the vote score when the archive captured the item, not now. */
   score?: number;
+  /** Archive reads only: ISO time of the latest archive capture (`retrieved_on` or `_meta.retrieved_2nd_on`). */
+  captured?: string;
+  /** Archive reads only: true when the latest capture was within 24 hours of posting. */
+  frozen?: boolean;
 };
 export type Options = {
   command: string | undefined;
@@ -51,6 +56,40 @@ export function parseThreadUrl(input: string): { sub: string | null; id: string 
   }
   const match = /^\/r\/([^/]+)\/comments\/([a-z0-9]+)/i.exec(url.pathname);
   return match ? { sub: match[1]!, id: match[2]! } : null;
+}
+
+/** Canonical mobile share URL (`https://www.reddit.com/r/<sub>/s/<code>`); null otherwise. */
+export function parseShareUrl(input: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(input);
+  } catch {
+    return null;
+  }
+  if (!HOSTS.test(url.hostname)) {
+    return null;
+  }
+  const match = /^\/r\/([^/]+)\/s\/([a-z0-9]+)/i.exec(url.pathname);
+  return match ? `${ORIGIN}/r/${match[1]!}/s/${match[2]!}` : null;
+}
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/** Resolve a Reddit `/r/<sub>/s/<code>` share link via its redirect Location header. */
+export async function resolveShareUrl(
+  shareUrl: string,
+): Promise<{ sub: string | null; id: string }> {
+  const res = await fetch(shareUrl, { headers: HEADERS, redirect: "manual" });
+  const location = res.headers.get("location");
+  if (!REDIRECT_STATUSES.has(res.status) || !location) {
+    throw new Error(`share link did not redirect (HTTP ${res.status})`);
+  }
+  const target = new URL(location, shareUrl).toString();
+  const ref = parseThreadUrl(target);
+  if (!ref) {
+    throw new Error(`share link did not resolve to a Reddit thread: ${location}`);
+  }
+  return ref;
 }
 
 const ENTITIES: Record<string, string> = {
@@ -116,6 +155,8 @@ type ArchiveItem = {
   id?: string;
   author?: string;
   created_utc?: number;
+  retrieved_on?: number;
+  _meta?: { retrieved_2nd_on?: number };
   title?: string;
   selftext?: string;
   body?: string;
@@ -124,6 +165,28 @@ type ArchiveItem = {
   score?: number;
   replies?: { data?: { children?: { data?: ArchiveItem }[] } } | "";
 };
+
+/** Latest archive capture timestamp in Unix seconds, checking `_meta.retrieved_2nd_on` beside `retrieved_on`. */
+export function capturedEpoch(item: ArchiveItem): number | undefined {
+  const times = [item.retrieved_on, item._meta?.retrieved_2nd_on].filter(
+    (n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0,
+  );
+  return times.length > 0 ? Math.max(...times) : undefined;
+}
+
+function captureMeta(item: ArchiveItem): { captured?: string; frozen?: boolean } {
+  const cap = capturedEpoch(item);
+  if (cap === undefined) {
+    return {};
+  }
+  const captured = new Date(cap * 1000).toISOString();
+  const delta =
+    typeof item.created_utc === "number" && item.created_utc > 0
+      ? cap - item.created_utc
+      : undefined;
+  const frozen = delta !== undefined && delta >= 0 ? delta < 86400 : undefined;
+  return frozen === undefined ? { captured } : { captured, frozen };
+}
 
 /** Markdown as plain text with a link as `text (url)`, matching the feed output. */
 export function markdownToText(md: string): string {
@@ -157,6 +220,7 @@ export function archiveEntries(post: ArchiveItem, tree: { data?: ArchiveItem }[]
       url: link(post),
       text: postText(post),
       score: post.score,
+      ...captureMeta(post),
     },
   ];
   const walk = (nodes: { data?: ArchiveItem }[]) => {
@@ -173,6 +237,7 @@ export function archiveEntries(post: ArchiveItem, tree: { data?: ArchiveItem }[]
         url: link(data),
         text: markdownToText(data.body ?? ""),
         score: data.score,
+        ...captureMeta(data),
       });
       walk(
         data.replies && typeof data.replies === "object" ? (data.replies.data?.children ?? []) : [],
@@ -230,14 +295,19 @@ async function getArchive<T>(path: string): Promise<T> {
 }
 
 /** A thread from the archive: the post and up to ARCHIVE_COMMENTS comments; throws when the archive lacks it. */
-async function getArchiveThread(id: string): Promise<Entry[]> {
-  const posts = await getArchive<{ data?: ArchiveItem[] }>(`/posts/ids?ids=${id}`);
+export async function getArchiveThread(id: string): Promise<Entry[]> {
+  const expected = id.toLowerCase();
+  const posts = await getArchive<{ data?: ArchiveItem[] }>(`/posts/ids?ids=${expected}`);
   const post = posts.data?.[0];
   if (!post) {
     throw new Error(`thread ${id} is not in the archive`);
   }
+  const got = typeof post.id === "string" ? post.id.toLowerCase() : "";
+  if (!got || got !== expected) {
+    throw new Error(`archive returned thread ${got || "(missing)"} instead of ${id}`);
+  }
   const tree = await getArchive<{ data?: { data?: ArchiveItem }[] }>(
-    `/comments/tree?link_id=${id}&limit=${ARCHIVE_COMMENTS}`,
+    `/comments/tree?link_id=${expected}&limit=${ARCHIVE_COMMENTS}`,
   );
   return archiveEntries(post, tree.data ?? []);
 }
@@ -305,14 +375,28 @@ export function parseArgs(argv: string[]): Options | { error: string } {
   return { error: command ? `bad arguments for ${command}` : "missing command" };
 }
 
+function formatCaptureScore(entry: Entry): string {
+  if (entry.score === undefined) {
+    return "";
+  }
+  if (entry.frozen === true) {
+    return ` · score ${entry.score} at capture (within 24h of post)`;
+  }
+  if (entry.captured) {
+    return ` · score ${entry.score} at capture (${entry.captured.slice(0, 10)})`;
+  }
+  return ` · score ${entry.score} at capture`;
+}
+
 function print(entry: Entry, json: boolean): void {
   if (json) {
     console.log(JSON.stringify(entry));
     return;
   }
   const head = entry.kind === "post" ? `### ${entry.title}\n${entry.url}\n` : "#### comment ";
-  const score = entry.score === undefined ? "" : ` · score ${entry.score} at capture`;
-  console.log(`${head}u/${entry.author} · ${entry.published}${score}\n\n${entry.text}\n`);
+  console.log(
+    `${head}u/${entry.author} · ${entry.published}${formatCaptureScore(entry)}\n\n${entry.text}\n`,
+  );
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -328,11 +412,27 @@ async function main(argv: string[]): Promise<number> {
   if (opts.command === "thread") {
     let failed = 0;
     for (const input of opts.args) {
-      const ref = parseThreadUrl(input);
+      let ref = parseThreadUrl(input);
       if (!ref) {
-        console.log(`## ${input}\nnot a Reddit thread URL\n`);
-        failed++;
-        continue;
+        const shareUrl = parseShareUrl(input);
+        if (!shareUrl) {
+          console.log(`## ${input}\nnot a Reddit thread URL\n`);
+          failed++;
+          continue;
+        }
+        try {
+          ref = await resolveShareUrl(shareUrl);
+          const resolvedPath = ref.sub
+            ? `/r/${ref.sub}/comments/${ref.id}/`
+            : `/comments/${ref.id}/`;
+          console.error(`resolved share link -> ${ORIGIN}${resolvedPath}`);
+        } catch (error) {
+          console.log(
+            `## ${input}\nfetch failed: ${error instanceof Error ? error.message : String(error)}\n`,
+          );
+          failed++;
+          continue;
+        }
       }
       const path = ref.sub ? `/r/${ref.sub}/comments/${ref.id}` : `/comments/${ref.id}`;
       if (!opts.json) {

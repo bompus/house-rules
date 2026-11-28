@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import {
   archiveEntries,
+  capturedEpoch,
+  getArchiveThread,
   getThreadFeed,
   htmlToText,
   markdownToText,
   parseArgs,
   parseFeed,
+  parseShareUrl,
   parseThreadUrl,
+  resolveShareUrl,
 } from "../scripts/reddit.ts";
 
 test("thread URLs on reddit.com subdomains and redd.it parse; other URLs do not", () => {
@@ -24,6 +28,156 @@ test("thread URLs on reddit.com subdomains and redd.it parse; other URLs do not"
   expect(parseThreadUrl("https://www.reddit.com/r/selfhosted/")).toBeNull();
   expect(parseThreadUrl("https://notreddit.com/r/a/comments/abc")).toBeNull();
   expect(parseThreadUrl("not a url")).toBeNull();
+});
+
+test("mobile share URLs normalize to canonical reddit.com links; other URLs do not", () => {
+  expect(parseShareUrl("https://www.reddit.com/r/ClaudeAI/s/AbC123xyz?utm=share")).toBe(
+    "https://www.reddit.com/r/ClaudeAI/s/AbC123xyz",
+  );
+  expect(parseShareUrl("https://old.reddit.com/r/selfhosted/s/99aZ")).toBe(
+    "https://www.reddit.com/r/selfhosted/s/99aZ",
+  );
+  expect(parseShareUrl("https://www.reddit.com/r/a/comments/abc/")).toBeNull();
+  expect(parseShareUrl("https://notreddit.com/r/a/s/abc")).toBeNull();
+  expect(parseShareUrl("not a url")).toBeNull();
+});
+
+test("resolveShareUrl follows the Location header to a Reddit thread and rejects other targets", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    async (/** @type {string | URL | Request} */ input) => {
+      const url = String(input);
+      if (url.includes("/s/okrel")) {
+        return new Response("", {
+          status: 302,
+          headers: { location: "/r/selfhosted/comments/1wkr1ck/title/?share_id=1" },
+        });
+      }
+      if (url.includes("/s/pathrel")) {
+        return new Response("", {
+          status: 302,
+          headers: { location: "../comments/1wkr1ck/title/" },
+        });
+      }
+      if (url.includes("/s/errloc")) {
+        return new Response("", {
+          status: 403,
+          headers: { location: "/r/selfhosted/comments/1wkr1ck/title/" },
+        });
+      }
+      if (url.includes("/s/offsite")) {
+        return new Response("", {
+          status: 302,
+          headers: { location: "https://example.org/r/a/comments/1/" },
+        });
+      }
+      return new Response("", { status: 404 });
+    },
+    { preconnect: real.preconnect },
+  );
+  try {
+    expect(await resolveShareUrl("https://www.reddit.com/r/selfhosted/s/okrel")).toEqual({
+      sub: "selfhosted",
+      id: "1wkr1ck",
+    });
+    expect(await resolveShareUrl("https://www.reddit.com/r/books/s/pathrel")).toEqual({
+      sub: "books",
+      id: "1wkr1ck",
+    });
+    const errLoc = await resolveShareUrl("https://www.reddit.com/r/a/s/errloc").catch(
+      (/** @type {unknown} */ e) => e,
+    );
+    expect(errLoc).toBeInstanceOf(Error);
+    expect(String(errLoc)).toContain("did not redirect (HTTP 403)");
+    const offsiteErr = await resolveShareUrl("https://www.reddit.com/r/a/s/offsite").catch(
+      (/** @type {unknown} */ e) => e,
+    );
+    expect(offsiteErr).toBeInstanceOf(Error);
+    expect(String(offsiteErr)).toContain("did not resolve to a Reddit thread");
+    const missingErr = await resolveShareUrl("https://www.reddit.com/r/a/s/missing").catch(
+      (/** @type {unknown} */ e) => e,
+    );
+    expect(missingErr).toBeInstanceOf(Error);
+    expect(String(missingErr)).toContain("did not redirect (HTTP 404)");
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("archive snapshot freshness uses the latest of retrieved_on and _meta.retrieved_2nd_on", () => {
+  expect(capturedEpoch({ retrieved_on: 1000 })).toBe(1000);
+  expect(capturedEpoch({ retrieved_on: 1000, _meta: { retrieved_2nd_on: 200000 } })).toBe(200000);
+  expect(capturedEpoch({})).toBeUndefined();
+
+  const entries = archiveEntries(
+    {
+      id: "p1",
+      created_utc: 1790000000,
+      retrieved_on: 1790000060,
+      title: "Frozen",
+      permalink: "/r/f/comments/p1/x/",
+      score: 1,
+    },
+    [
+      {
+        data: {
+          id: "c1",
+          created_utc: 1790000000,
+          retrieved_on: 1790000100,
+          _meta: { retrieved_2nd_on: 1790100000 },
+          body: "recrawled",
+          score: 42,
+        },
+      },
+      {
+        data: {
+          id: "c2",
+          created_utc: 1790000000,
+          retrieved_on: 1789900000,
+          body: "skewed",
+          score: 7,
+        },
+      },
+    ],
+  );
+  expect(entries[0]).toMatchObject({
+    captured: "2026-09-21T14:14:20.000Z",
+    frozen: true,
+  });
+  expect(entries[1]).toMatchObject({
+    captured: "2026-09-22T18:00:00.000Z",
+    frozen: false,
+  });
+  expect(entries[2]?.captured).toBe("2026-09-20T10:26:40.000Z");
+  expect(entries[2]?.frozen).toBeUndefined();
+});
+
+test("getArchiveThread rejects missing post IDs and normalizes ID case", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    async (/** @type {string | URL | Request} */ input) => {
+      const url = String(input);
+      if (url.includes("posts/ids?ids=missingid")) {
+        return new Response(JSON.stringify({ data: [{}] }), { status: 200 });
+      }
+      if (url.includes("posts/ids?ids=abc123")) {
+        return new Response(JSON.stringify({ data: [{ id: "abc123", title: "ok" }] }), {
+          status: 200,
+        });
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    },
+    { preconnect: real.preconnect },
+  );
+  try {
+    const missingErr = await getArchiveThread("missingid").catch((/** @type {unknown} */ e) => e);
+    expect(missingErr).toBeInstanceOf(Error);
+    expect(String(missingErr)).toContain("(missing)");
+    const entries = await getArchiveThread("ABC123");
+    expect(entries[0]?.id).toBe("t3_abc123");
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 test("entry HTML keeps links inline, relative links absolute, [link] as the bare URL", () => {

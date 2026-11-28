@@ -24,12 +24,14 @@ bun scripts/reddit.ts thread <reddit or redd.it URL>... [--archive] [--json]
 bun scripts/reddit.ts search <subreddit|all> "<query>" [--pages N] [--since 2026-06-01] [--sort new|relevance|top] [--json]
 ```
 
-Run it from this skill's directory. Text output gives each post's title, URL,
-author, date and body, then each comment. Every link appears as
-`text (url)`, so `grep -o` can harvest links. `--json` prints one object per
-entry (`id`, `kind`, `author`, `published`, `title`, `url`, `text`) for scripted
-collection. Search pages hold 100 results. With `--sort new`, `--since` stops
-paging at the first older result.
+Run it from this skill's directory. `thread` accepts full thread URLs, `redd.it` short
+links and mobile share links (`/r/<sub>/s/<code>`, resolved through Reddit's redirect
+header). Text output gives each post's title, URL, author, date and body, then each
+comment. Every link appears as `text (url)`, so `grep -o` can harvest links. `--json`
+prints one object per entry (`id`, `kind`, `author`, `published`, `title`, `url`, `text`,
+plus `score`, `captured` and `frozen` on archive reads) for scripted collection. Search
+pages hold 100 results. With `--sort new`, `--since` stops paging at the first older
+result.
 
 Limits to state when they matter:
 
@@ -46,10 +48,12 @@ When a thread feed fails, `thread` reads the thread from the keyless
 on stderr; `--archive` goes there directly. Its limits:
 
 1. The copy is a snapshot. Scores and comment counts are as of capture (a post
-   can show score 0 and the comment total from its first minute), and the output
-   marks each score "at capture". New posts of a busy subreddit appeared within
-   about two minutes; the newest comments of a live thread may lag, so do not
-   call the result current.
+   can show score 0 and the comment total from its first minute). The script checks
+   both `retrieved_on` and `_meta.retrieved_2nd_on`, marks items captured within 24
+   hours of posting as `(within 24h of post)` (`frozen: true` in `--json`), and
+   prints the capture date on later re-crawls. New posts of a busy subreddit
+   appeared within about two minutes; the newest comments of a live thread may lag,
+   so do not call the result current.
 2. One read returns the post and up to 2000 comments, with replies after their
    parent and no nesting marks. An archive thread with more says nothing about
    the rest.
