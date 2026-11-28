@@ -76,11 +76,13 @@ export function mediaDownloadPath(
 
 /** Post text with t.co links replaced by their targets. */
 export function expandedText(tweet: Tweet): string {
-  const text = tweet.raw_text?.text ?? tweet.text ?? "";
-  const facets = (tweet.raw_text?.facets ?? [])
+  if (!tweet.raw_text?.text) {
+    return tweet.text ?? "";
+  }
+  const facets = (tweet.raw_text.facets ?? [])
     .filter((f) => f.type === "url" && f.original && f.replacement)
     .sort((a, b) => b.indices[0] - a.indices[0]);
-  let out = text;
+  let out = tweet.raw_text.text;
   for (const f of facets) {
     out = out.slice(0, f.indices[0]) + f.replacement + out.slice(f.indices[1]);
   }

@@ -16,6 +16,7 @@ import {
   isAllowedMediaUrl,
   mediaDownloadPath,
   mediaOf,
+  mergeTweets,
   parseArgs,
   parseStatusUrl,
   readStatus,
@@ -93,6 +94,41 @@ test("t.co links expand in place, later links first so earlier indices stay vali
     },
   };
   expect(expandedText(tweet)).toBe("see https://github.com/a/b and https://example.com/c pic");
+});
+
+test("mergeTweets does not re-attach a secondary or empty raw_text over the merged text", () => {
+  const fromPrimaryText = mergeTweets(
+    { id: "1", text: "primary text" },
+    { id: "1", raw_text: { text: "secondary raw" } },
+  );
+  expect(fromPrimaryText.raw_text).toBeUndefined();
+  expect(expandedText(fromPrimaryText)).toBe("primary text");
+
+  const fromEmptyPrimaryRaw = mergeTweets(
+    { id: "1", raw_text: { text: "" } },
+    { id: "1", text: "secondary text" },
+  );
+  expect(fromEmptyPrimaryRaw.raw_text).toBeUndefined();
+  expect(expandedText(fromEmptyPrimaryRaw)).toBe("secondary text");
+
+  const keepSecondaryRawWhenPrimaryEmpty = mergeTweets(
+    { id: "1", raw_text: { text: "" } },
+    {
+      id: "1",
+      raw_text: {
+        text: "go https://t.co/A",
+        facets: [
+          {
+            type: "url",
+            indices: [3, 17],
+            original: "https://t.co/A",
+            replacement: "https://example.org",
+          },
+        ],
+      },
+    },
+  );
+  expect(expandedText(keepSecondaryRawWhenPrimaryEmpty)).toBe("go https://example.org");
 });
 
 test("article blocks render headings, lists, quotes and image markers numbered like the downloads", () => {
@@ -237,6 +273,7 @@ describe("fallback normalizers", () => {
           created_at: "2026-11-28T00:00:00Z",
           user: { screen_name: "bob", name: "Bob" },
           photos: [{ url: "https://pbs.twimg.com/p.jpg" }],
+          mediaDetails: [{ type: "photo", media_url_https: "https://pbs.twimg.com/p.jpg" }],
         },
         "77",
       ),
@@ -245,7 +282,7 @@ describe("fallback normalizers", () => {
       url: "https://x.com/bob/status/77",
       text: "hi",
       author: { screen_name: "bob", name: "Bob" },
-      media: { photos: [{ url: "https://pbs.twimg.com/p.jpg" }] },
+      media: { photos: [{ url: "https://pbs.twimg.com/p.jpg" }], videos: [], attachments: [] },
     });
     const videoOnly = fromSyndication(
       {

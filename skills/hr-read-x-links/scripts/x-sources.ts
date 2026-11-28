@@ -197,9 +197,11 @@ export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet 
       quote = mergeTweets(primary.quote, secondary.quote, 1);
     }
   }
-  const primaryText = primary.raw_text?.text ?? primary.text ?? "";
-  const secondaryText = secondary.raw_text?.text ?? secondary.text ?? "";
-  const raw_text = primary.raw_text ?? (primaryText ? undefined : secondary.raw_text);
+  const primaryRaw = primary.raw_text?.text ? primary.raw_text : undefined;
+  const secondaryRaw = secondary.raw_text?.text ? secondary.raw_text : undefined;
+  const primaryText = primaryRaw?.text ?? primary.text ?? "";
+  const secondaryText = secondaryRaw?.text ?? secondary.text ?? "";
+  const raw_text = primaryRaw ?? (primaryText ? undefined : secondaryRaw);
   const text = primaryText || secondaryText || undefined;
   return {
     ...secondary,
@@ -207,7 +209,7 @@ export function mergeTweets(primary: Tweet, secondary: Tweet, depth = 0): Tweet 
     id: primary.id || secondary.id,
     url: primary.url ?? secondary.url,
     text,
-    raw_text: raw_text ?? (primary.raw_text || secondary.raw_text),
+    raw_text,
     created_at: primary.created_at ?? secondary.created_at,
     created_timestamp: primary.created_timestamp ?? secondary.created_timestamp,
     replies: primary.replies ?? secondary.replies,
@@ -398,9 +400,11 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
     }
   }
   for (const m of d.mediaDetails ?? []) {
-    if (m.type === "photo" && m.media_url_https && !photoUrls.has(m.media_url_https)) {
-      photoUrls.add(m.media_url_https);
-      photos.push({ url: m.media_url_https });
+    if (m.type === "photo") {
+      if (m.media_url_https && !photoUrls.has(m.media_url_https)) {
+        photoUrls.add(m.media_url_https);
+        photos.push({ url: m.media_url_https });
+      }
     } else if (m.type === "video" || m.type === "animated_gif") {
       const url = pickVideoVariant(m.video_info?.variants);
       if (url || m.media_url_https) {
@@ -413,7 +417,11 @@ export function fromSyndication(raw: unknown, expectedId: string): Tweet {
               : undefined,
         });
       }
-    } else if (m.media_url_https) {
+    } else if (
+      m.media_url_https &&
+      !photoUrls.has(m.media_url_https) &&
+      !attachments.includes(m.media_url_https)
+    ) {
       attachments.push(m.media_url_https);
     }
   }
