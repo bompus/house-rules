@@ -1353,6 +1353,26 @@ test(
   },
 );
 test(
+  "a prompt given as a link inside the checkout is attached by the real path the sandbox shows",
+  LINUX_ONLY,
+  () => {
+    withShims((dir, env) => {
+      mkdirSync(join(dir, "docs"));
+      writeFileSync(join(dir, "docs", "task.md"), "the task");
+      symlinkSync(join(dir, "docs", "task.md"), join(dir, "prompt-link.md"));
+      const r = spawnSync(
+        process.execPath,
+        [script, "opencode-go/m", "max", "prompt-link.md", "--bwrap", join(dir, "bwrap")],
+        { cwd: dir, encoding: "utf8", env },
+      );
+      assert.equal(r.status, 7, r.stderr);
+      const args = readFileSync(join(dir, "seen.args"), "utf8").split("\n");
+      const attached = args[args.indexOf("--file") + 1];
+      assert.equal(attached, join(realpathSync(dir), "docs", "task.md"));
+    });
+  },
+);
+test(
   "a prompt that the rules deny, by the name given or the file it resolves to, refuses the run",
   LINUX_ONLY,
   () => {
