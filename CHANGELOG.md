@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+## 0.26.0 - 2026-11-30
+
 - `hr-benchmarking` says a published figure (a vendor chart, a README table, another project's report) was measured on its own baseline (tool version, operating system, hardware, input, timed region): reproduce it on the same machine and inputs before citing it, or label it a vendor claim and name what differs.
 - `hr-benchmarking`'s `references/tools.md` labels the observer's 10 ms memory and 100 ms I/O full-PSI limits as provisional engineering budgets rather than calibrated interference thresholds, and names the flags that set them. The observer's behavior and defaults are unchanged.
 - `hr-read-x-links` reads a whole conversation: `--replies` (with `--max-replies N`, default 50, up to 200) also loads the earlier posts of a thread, the author's self-thread, quoted posts and nested replies, with the direct and nested reply counts the API reports. When FxTwitter fails, a read falls back to vxTwitter, then X's syndication CDN, then oEmbed, and each answer must return the requested post ID. Photos and videos are not listed twice across sources, a secondary or empty `raw_text` no longer overrides the chosen post text, and images are downloaded only from X's HTTPS media hosts, written through a temporary file.
