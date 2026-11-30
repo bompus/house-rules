@@ -1,6 +1,6 @@
 ---
 name: hr-read-reddit
-description: Read Reddit posts and comments from Reddit's public feeds (output can omit comments) and search subreddits, with links kept inline; a thread read falls back to a public archive when the feed fails. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents. Reddit announced that RSS support ends November 13, 2026, so feeds can fail; search has only a partial web-search fallback.
+description: Read Reddit posts and comments from Reddit's public feeds (output can omit comments) and search subreddits, with links kept inline; a thread read falls back to a public archive when the feed fails. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents. Reddit announced it would end RSS support on November 13, 2026, so feeds can fail; search has only a partial web-search fallback.
 ---
 
 # Read Reddit
@@ -12,7 +12,7 @@ returned by Reddit's public Atom feeds without a key. Feed output can omit
 comments; do not present it as an exhaustive thread.
 
 [Reddit's announcement](https://www.reddit.com/r/modnews/comments/1wubgvt/continuing_our_infrastructure_updates_whats/)
-says RSS support ends November 13, 2026, so a feed request can fail. Try the feeds
+says RSS support would end on November 13, 2026, so a feed request can fail. Try the feeds
 below, report any retrieval failure and use the fallbacks below when one fails; do
 not assume a feed is supported. On that day search feeds answered
 HTTP 403 while a thread feed still answered.
