@@ -34,6 +34,13 @@ or deployed differs, say so in the results, and ask which to test if the
 request does not settle it. When told to use an older version, use it and
 offer the newest as an alternative.
 
+A published figure (a vendor chart, a README table, another project's report)
+was measured on its own baseline: another tool version, operating system,
+hardware, input and timed region. It does not show a result for this workload.
+Reproduce it on the same machine and inputs before citing it, or label it a
+vendor claim and name what differs. An ahead-of-time compiler's chart came from
+a different CLI and operating system than the one being compared.
+
 Before running, list the runner and its version, the selected engines, workloads, metrics, controls and
 repetitions. Count the planned runs explicitly, including controls and stages;
 state which decision each retained dimension helps make. Choose combinations
