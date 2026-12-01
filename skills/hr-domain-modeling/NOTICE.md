@@ -4,9 +4,9 @@ This notice accompanies the hr-domain-modeling bundle when copied on its own.
 
 ## mattpocock/skills
 
-Source: https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/engineering/domain-modeling
+Source: https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/domain-modeling
 
-Adapted from `skills/engineering/domain-modeling/` at revision `bbadaa631c37af594e5a05c9cefacd9956136b18`.
+Adapted from `skills/engineering/domain-modeling/` at revision `fe3b143d813e0d9f0b22531e4e4c5f239745d643`.
 
 Copyright (c) 2026 Matt Pocock
 

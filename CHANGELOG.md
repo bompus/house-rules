@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `hr-domain-modeling` moves to mattpocock/skills `fe3b143`: `ADR-FORMAT.md` drops the optional Status frontmatter and gains a "When a decision changes" section (write a new ADR that lists the old approach under Considered Options, then delete the old one; git keeps it). It is the only change to the skill's folder upstream since `bbadaa6`; the local "Offer ADRs sparingly" bar in `SKILL.md` stays and the new section points to it.
+
 ## 0.26.0 - 2026-11-30
 
 - `hr-benchmarking` says a published figure (a vendor chart, a README table, another project's report) was measured on its own baseline (tool version, operating system, hardware, input, timed region): reproduce it on the same machine and inputs before citing it, or label it a vendor claim and name what differs.
