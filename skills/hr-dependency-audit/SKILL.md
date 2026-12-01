@@ -60,9 +60,12 @@ these, and name the searches you ran:
   framework configs; `scripts` entries and binaries they call; CI workflows,
   container files, and templates.
 - Peer and reverse requirements: ask the ecosystem which other packages need
-  it (`npm ls <pkg>`, `cargo tree -i <crate>`, `go mod why -m <module>`,
+  it (`npm ls <pkg>`, `cargo tree --frozen -i <crate>`, `go mod why -m <module>`,
   `composer why <pkg>`, `pipdeptree -r -p <pkg>`, or the lockfile). A package
-  another dependency requires cannot be removed alone.
+  another dependency requires cannot be removed alone. Run these read-only: a
+  command that would update a lockfile or fetch from the network (a bare
+  `cargo tree` without a committed lockfile, for one) breaks the report-only
+  promise, so read the lockfile instead and say so.
 - Types, optional native bindings, and packages used only at install time.
 
 When a search cannot be run (a generated file, a private registry), say what is
@@ -90,10 +93,11 @@ Give every candidate exactly one verdict:
 
 ### Do not propose rewriting what is hard to get right
 
-For any of these, never propose a hand-written replacement. The verdicts
-Remove (nothing uses it), Consolidate, and Replace with a built-in or a vetted,
-lighter package stay open when the evidence supports them; swapping a hashing
-library for the runtime's own crypto module is not rolling your own.
+For any of these, do not propose a hand-written replacement unless the three
+conditions after the list all hold. The verdicts Remove (nothing uses it),
+Consolidate, and Replace with a built-in or a vetted, lighter package stay open
+when the evidence supports them; swapping a hashing library for the runtime's
+own crypto module is not rolling your own.
 
 - Cryptography, authentication, session and token handling.
 - HTML, SQL and shell sanitizing or escaping.
@@ -103,11 +107,11 @@ library for the runtime's own crypto module is not rolling your own.
 - Complex parsers: Markdown, YAML, HTML, URLs, CSV with quoting, semantic
   version ranges, anything with a formal grammar.
 
-A hand-written replacement is acceptable only for a tiny usage the code can
-prove: the call sites use a small subset, the replacement is a few lines of
-standard library, and tests cover that subset's edge cases. Without all three,
-and with no Remove, Consolidate or built-in replacement that fits, the verdict
-is Keep. A dependency kept because it is hard is a decision the report states,
+A hand-written replacement is acceptable (and counts as Replace with a platform
+built-in) only for a tiny usage the code can prove: the call sites use a small
+subset, the replacement is a few lines of standard library, and tests cover that
+subset's edge cases. Without all three, and with no Remove, Consolidate or
+built-in replacement that fits, the verdict is Keep. A dependency kept because it is hard is a decision the report states,
 not a gap in it.
 
 ## Require evidence for each finding
@@ -118,9 +122,12 @@ its one-line reason and goes in the **Kept** section, not among the findings:
 
 1. **Usage sites**: exact files and lines that use the dependency, or "none" with
    the searches that found none.
-2. **Weight**: the number of packages that leave the lockfile when this one is
-   removed (read it from a lockfile diff or the ecosystem's tree command), or
-   the dependency's contribution to the built bundle (from the bundler's
+2. **Weight**: the exclusive transitive packages, meaning those only this
+   dependency brings in and that leave the lockfile when it is removed (shared
+   and peer edges do not count, so a raw closure count overstates it). Compute it
+   from the lockfile (`bun.lock`, `package-lock.json`, `Cargo.lock`, `go.sum`
+   and so on), not from installed directories, which can lag the manifest. Or,
+   for shipped code, the dependency's contribution to the built bundle (from the bundler's
    analysis output or a before and after build). Measure in a scratch copy of
    the repository and leave the working tree unchanged. A scratch build installs
    packages from the network and may run their lifecycle scripts: do it only
