@@ -12,7 +12,7 @@
   custom hooks wrapping effects need the same justification. Explain why the
   effect is needed and preserve cleanup. Do not use effects to copy derived
   state or sequence application logic that belongs in handlers.
-- Before adding a dependency, compare maintained alternatives, existing code and a small direct implementation against the requirements, counting maintenance, transitive dependencies and shipped size. Measure performance only when it could change the choice; otherwise call it unmeasured. Record why you chose.
+- Before adding a dependency, compare maintained alternatives, existing code and a small direct implementation against the requirements, counting maintenance, transitive dependencies and shipped size. Measure performance only when it could change the choice; otherwise call it unmeasured. Record why you chose. When asked to audit the dependencies a project already has, `hr-dependency-audit` (manual invocation) covers it.
 - Pick the simplest solution that meets the requirements, with no speculative
   abstraction, never at the cost of security, validation or stated
   requirements. When proposing extra defensive machinery, describe the concrete

@@ -214,6 +214,8 @@ For a request combining several kinds of review, account for each separately:
   execution and coverage separately; do not infer coverage from test count.
 - **Performance:** `hr-benchmarking` measures an authorized workload; inspect
   build artifacts when bundle size is requested. Label unmeasured claims.
+- **Dependencies:** `hr-dependency-audit` audits packages and vendored libraries
+  for removal, consolidation or lighter replacements.
 - **Agent guidance:** `hr-agent-guidance-audit` checks rules, skills and their
   references for duplication, contradictions and stale instructions.
 

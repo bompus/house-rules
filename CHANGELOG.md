@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- New skill `hr-dependency-audit` (manual invocation only, report-only): inventories an existing codebase's manifests, lockfiles and vendored libraries, separates runtime from build and development dependencies, traces real usage (static, dynamic and configuration references, reverse dependencies) before proposing removal, and gives each candidate one verdict (remove, consolidate, replace with a platform built-in, replace with a lighter package, or keep) with usage sites, lockfile or bundle weight, tradeoffs and a verification plan. Cryptography, sanitizing, time zones, database drivers, codecs and complex parsers stay kept by default. `hr-maintainability-review` and the implementation-economy dependency gate point to it.
 - `hr-domain-modeling` moves to mattpocock/skills `fe3b143`: `ADR-FORMAT.md` drops the optional Status frontmatter and gains a "When a decision changes" section (write a new ADR that lists the old approach under Considered Options, then delete the old one; git keeps it). It is the only change to the skill's folder upstream since `bbadaa6`; the local "Offer ADRs sparingly" bar in `SKILL.md` stays and the new section points to it.
 
 ## 0.26.0 - 2026-11-30

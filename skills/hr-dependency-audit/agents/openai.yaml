@@ -1,0 +1,5 @@
+interface:
+  display_name: "HR: Dependency audit"
+  short_description: "Report which dependencies a codebase can remove, consolidate or replace"
+policy:
+  allow_implicit_invocation: false
