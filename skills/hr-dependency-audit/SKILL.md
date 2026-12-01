@@ -64,19 +64,23 @@ these, and name the searches you ran:
   `composer why <pkg>`, `pipdeptree -r -p <pkg>`, or the lockfile). A package
   another dependency requires stays in the resolved tree when the project's own
   declaration goes, so judge the manifest edge and the resolved package
-  separately: dropping a redundant direct declaration is a finding about the
+  separately, using the package manager's effective version and install
+  settings (npm's `legacy-peer-deps` makes installs ignore peer edges, so a
+  peer declaration may be the only thing that installs the host): dropping a redundant direct declaration is a finding about the
   manifest, and the report says what remains in the lockfile and why. Run these
   probes read-only: a command that would update a lockfile or fetch from the
   network (a bare `cargo tree` without a committed lockfile, for one) breaks the
   report-only promise, so read the lockfile instead and say so. A lockfile with
   no dependency edges (Go's `go.sum` is a flat list of hashes) cannot answer
-  this. For Go, first read `go env GOPRIVATE GONOPROXY GOVCS` and say what was in
-  force, then run the probe with `GOPROXY=off GOVCS='*:off'`: a non-empty
-  environment value beats one saved with `go env -w`, which an empty `GOPRIVATE=`
-  would not, and the two together stop both proxy and direct version-control
-  fetches. Pass no flag that lets the command write `go.mod` or `go.sum`
-  (`-mod=mod`), and report a requirement as unchecked when the module cache
-  lacks what the command needs.
+  this. For Go, run every Go command, `go env` included, with
+  `GOTOOLCHAIN=local GOPROXY=off GOVCS='*:off'`: a non-empty environment value
+  beats one saved with `go env -w`, so no toolchain, module or repository is
+  fetched whatever the machine's settings are. `go mod why -m` shows package
+  usage only; take the module requirements that point at a dependency from
+  `go mod graph` run the same way. Pass no flag that lets a command write
+  `go.mod` or `go.sum` (`-mod=mod`), report a requirement as unchecked when the
+  module cache lacks what a command needs, and never copy a private module
+  pattern from the Go settings into the report.
 - Types, optional native bindings, and packages used only at install time.
 
 When a search cannot be run (a generated file, a private registry), say what is
@@ -136,9 +140,10 @@ its one-line reason and goes in the **Kept** section, not among the findings:
 2. **Weight**: the exclusive transitive packages, meaning the resolved packages
    that lose their last required path from the roots that remain when this one is
    removed. Shared edges do not count, so a raw closure count overstates it.
-   Apply the package manager's peer rules: npm installs peers automatically, so a
-   plugin can be the only reason a peer and that peer's own dependencies are
-   present, while a peer another remaining package needs stays. Compute it
+   Apply the package manager's peer rules as configured: npm installs peers
+   automatically unless `legacy-peer-deps` is set, so a plugin can be the only
+   reason a peer and that peer's own dependencies are present, while a peer
+   another remaining package needs stays. Compute it
    from the lockfile (`bun.lock`, `package-lock.json`, `Cargo.lock`, `composer.lock`,
    `Gemfile.lock` and so on), not from installed directories, which can lag the manifest. Or,
    for shipped code, the dependency's contribution to the built bundle (from the bundler's
