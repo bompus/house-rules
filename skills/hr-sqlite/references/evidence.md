@@ -201,13 +201,24 @@ Drivers on the new runtimes (file insert and in-memory insert, ms; same form):
 | `node:sqlite` on Bun 1.4.5     | 2,335.2 (2,324.7-2,434.3) | 83.4 (83.1-86.3)    |
 | better-sqlite3 on Bun 1.4.5    | 1,868.3 (1,862.7-1,877.8) | 144.9 (142.9-145.2) |
 
+The Bun figures that the text cites for `node:sqlite` and better-sqlite3, in the same
+form:
+
+| Arm                                 | `node:sqlite` on Bun 1.4.2 | `node:sqlite` on Bun 1.4.5 | better-sqlite3 on Bun 1.4.2 | better-sqlite3 on Bun 1.4.5 |
+| ----------------------------------- | -------------------------- | -------------------------- | --------------------------- | --------------------------- |
+| In-memory insert, 500,000 rows (ms) | 110.2 (108.0-111.4)        | 83.4 (83.1-86.3)           | 143.6 (142.5-145.3)         | 144.9 (142.9-145.2)         |
+| FTS5, rank first (ms)               | 49.6 (49.5-50.2)           | 42.6 (42.5-42.7)           | 38.5 (38.1-38.6)            | 38.6 (38.5-38.9)            |
+| CTE read three times, round (ms)    | 0.0199 (0.0198-0.0201)     | 0.0701 (0.0693-0.0704)     | 0.0901 (0.0898-0.0916)      | 0.0894 (0.0893-0.0897)      |
+| Edge count per source, round (ms)   | 0.0113 (0.0112-0.0114)     | 0.0218 (0.0218-0.0219)     | 0.0307 (0.0305-0.0313)      | 0.0307 (0.0303-0.0309)      |
+
 Reading:
 
 - **SQLite 3.54.1 and CTEs.** A CTE read three times took 4.2 times as long on Node 24.23.0
   as on Node 24.21.0, 4.4 times as long on Bun 1.4.5 (`bun:sqlite`) as on Bun 1.4.2, and
   3.5 times as long through `node:sqlite` on Bun; the edge count took 2.1, 2.5 and 1.9
-  times as long. Node 26.14.0 did not change against Node 26.8.2, although its SQLite has
-  the same source id and compile options as Node 24.23.0's apart from the compiler
+  times as long. Node 26.14.0's medians stayed close to Node 26.8.2's (0.0174 and 0.0169 ms; 0.0110
+  and 0.0117 ms); those cells are below the floor, so that is not a no-change finding. Its SQLite
+  has the same source id and compile options as Node 24.23.0's apart from the compiler
   (`clang-20.1.8` against `gcc-12.2.1`). The cause (3.54.1, the build or the compiler) is
   untested (U) and the plans were not compared. The three-times CTE slowdown is about 7
   microseconds per query and the edge-count slowdown about 1.5. The controls' cells are
