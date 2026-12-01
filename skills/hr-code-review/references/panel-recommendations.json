@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewed": "2026-11-24",
+  "reviewed": "2026-12-01",
   "entries": [
     {
       "id": "opus-5-5-bug-hunt",
@@ -33,7 +33,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-11-24",
+      "checked": "2026-12-01",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says its machines were shared with other work for some rows, so times compare loosely at best",
@@ -67,7 +67,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-11-24",
+      "checked": "2026-12-01",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says the machine was idle for these runs, so the times do not compare with the Opus entry's",
@@ -101,7 +101,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-11-24",
+      "checked": "2026-12-01",
       "samples": "2 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 2, out of 105",
       "timeDefinition": "active wall clock summed over both repositories; the board says its machine was shared with other work, and some runs were resumed in segments, so only active time is counted",
@@ -141,7 +141,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-11-24",
+      "checked": "2026-12-01",
       "samples": "3 to 5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3 to 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories on cloud machines, not the laptop most other rows ran on, so it does not compare with them",
@@ -163,25 +163,25 @@
       "efforts": [
         {
           "effort": "high",
-          "fixed": 57,
-          "listCostUsd": 29.11,
-          "wallMinutes": 45.4
+          "fixed": 56,
+          "listCostUsd": 20.33,
+          "wallMinutes": 37.2
         },
         {
           "effort": "xhigh",
-          "fixed": 63,
-          "listCostUsd": 46.34,
-          "wallMinutes": 75.9
+          "fixed": 61,
+          "listCostUsd": 34.42,
+          "wallMinutes": 55.5
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-11-24",
+      "checked": "2026-12-01",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories on a laptop, excluding the waits for the subscription's usage windows to reopen",
       "costDefinition": "list-rate API price estimated from usage counts, summed over both repositories; not an invoice or subscription billing",
       "limitations": "Counts planted bugs, not review quality on real changes; runs were resumed after the subscription's five-hour usage window ran out, so a user on a smaller plan may hit that limit sooner; the board also lists low and medium rungs that this entry leaves out; list cost is an estimate from the CLI's own usage counts, sub-agents included",
-      "rationale": "xhigh fixed the most (63 of 105); high fixed 6 fewer for 37% less cost and 40% less time. Suggest it as an additional seat from a different model family where the user has a Google AI Ultra plan and allows the effort",
+      "rationale": "xhigh fixed the most (61 of 105); high fixed 5 fewer for 41% less cost and 33% less time. Suggest it as an additional seat from a different model family where the user has a Google AI Ultra plan and allows the effort",
       "status": "current"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "fetched": "2026-11-24",
-  "boardUpdated": "2026-11-19",
+  "fetched": "2026-12-01",
+  "boardUpdated": "2026-11-25",
   "plantedTotal": 105,
   "rows": [
     {
@@ -253,6 +253,16 @@
       "wallMinutes": 63.2,
       "costUsd": 1.03,
       "date": "2026-09-15"
+    },
+    {
+      "model": "GLM-5.4",
+      "harness": "Claude Code / Z.ai API",
+      "effort": "max",
+      "runs": 1,
+      "fixed": 28,
+      "wallMinutes": 70.4,
+      "costUsd": null,
+      "date": "2026-11-24"
     },
     {
       "model": "GPT-5.6 Luna",
@@ -869,10 +879,10 @@
       "harness": "Antigravity CLI",
       "effort": "high",
       "runs": 3,
-      "fixed": 57,
-      "wallMinutes": 45.4,
-      "costUsd": 29.11,
-      "date": "2026-11-19"
+      "fixed": 56,
+      "wallMinutes": 37.2,
+      "costUsd": 20.33,
+      "date": "2026-11-25"
     },
     {
       "model": "Gemini 4 Neon",
@@ -881,28 +891,28 @@
       "runs": 3,
       "fixed": 29.7,
       "wallMinutes": 10.8,
-      "costUsd": 5.29,
-      "date": "2026-11-19"
+      "costUsd": 4.36,
+      "date": "2026-11-25"
     },
     {
       "model": "Gemini 4 Neon",
       "harness": "Antigravity CLI",
       "effort": "medium",
       "runs": 3,
-      "fixed": 47.7,
-      "wallMinutes": 24.5,
-      "costUsd": 12.84,
-      "date": "2026-11-19"
+      "fixed": 48.3,
+      "wallMinutes": 22.6,
+      "costUsd": 11.1,
+      "date": "2026-11-25"
     },
     {
       "model": "Gemini 4 Neon",
       "harness": "Antigravity CLI",
       "effort": "xhigh",
       "runs": 3,
-      "fixed": 63,
-      "wallMinutes": 75.9,
-      "costUsd": 46.34,
-      "date": "2026-11-19"
+      "fixed": 61,
+      "wallMinutes": 55.5,
+      "costUsd": 34.42,
+      "date": "2026-11-25"
     },
     {
       "model": "Gemma 4 31B",
