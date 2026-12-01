@@ -73,7 +73,11 @@ these, and name the searches you ran:
   declaration is redundant only if removing it leaves every resolved version
   and enabled feature unchanged: a direct pin or lower bound can be what lifts a
   surviving path above the version its dependent asks for. Compare the
-  resolved versions before and after, or mark the effect unchecked. Run these
+  resolved versions before and after, and confirm that the package manager
+  accepts the edited manifest as consistent (Go 1.17 and later records indirect
+  requirements that `go mod tidy` restores even when no version changes), in an
+  isolated copy with networking denied; mark the effect unchecked when that
+  cannot run. Run these
   probes read-only: a command that would update a lockfile or fetch from the
   network (a bare `cargo tree` without a committed lockfile, for one) breaks the
   report-only promise, so read the lockfile instead and say so. A lockfile with
