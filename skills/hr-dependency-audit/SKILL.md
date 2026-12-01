@@ -69,7 +69,11 @@ these, and name the searches you ran:
   optional in `peerDependenciesMeta` is not installed by the package that lists
   it, so the project's own declaration may be the only thing that installs the
   host, and the integration it enables is a usage site): dropping a redundant direct declaration is a finding about the
-  manifest, and the report says what remains in the lockfile and why. Run these
+  manifest, and the report says what remains in the lockfile and why. A
+  declaration is redundant only if removing it leaves every resolved version
+  and enabled feature unchanged: a direct pin or lower bound can be what lifts a
+  surviving path above the version its dependent asks for. Compare the
+  resolved versions before and after, or mark the effect unchecked. Run these
   probes read-only: a command that would update a lockfile or fetch from the
   network (a bare `cargo tree` without a committed lockfile, for one) breaks the
   report-only promise, so read the lockfile instead and say so. A lockfile with
