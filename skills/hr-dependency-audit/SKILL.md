@@ -62,13 +62,21 @@ these, and name the searches you ran:
 - Peer and reverse requirements: ask the ecosystem which other packages need
   it (`npm ls <pkg>`, `cargo tree --frozen -i <crate>`, `go mod why -m <module>`,
   `composer why <pkg>`, `pipdeptree -r -p <pkg>`, or the lockfile). A package
-  another dependency requires cannot be removed alone. Run these read-only: a
-  command that would update a lockfile or fetch from the network (a bare
-  `cargo tree` without a committed lockfile, for one) breaks the report-only
-  promise, so read the lockfile instead and say so. A lockfile with no dependency edges
-  (Go's `go.sum` is a flat list of hashes) cannot answer this: use an offline
-  graph command such as `GOPROXY=off go mod graph`, or report the requirement
-  as unchecked.
+  another dependency requires stays in the resolved tree when the project's own
+  declaration goes, so judge the manifest edge and the resolved package
+  separately: dropping a redundant direct declaration is a finding about the
+  manifest, and the report says what remains in the lockfile and why. Run these
+  probes read-only: a command that would update a lockfile or fetch from the
+  network (a bare `cargo tree` without a committed lockfile, for one) breaks the
+  report-only promise, so read the lockfile instead and say so. A lockfile with
+  no dependency edges (Go's `go.sum` is a flat list of hashes) cannot answer
+  this. For Go, first read `go env GOPRIVATE GONOPROXY GOVCS` and say what was in
+  force, then run the probe with `GOPROXY=off GOVCS='*:off'`: a non-empty
+  environment value beats one saved with `go env -w`, which an empty `GOPRIVATE=`
+  would not, and the two together stop both proxy and direct version-control
+  fetches. Pass no flag that lets the command write `go.mod` or `go.sum`
+  (`-mod=mod`), and report a requirement as unchecked when the module cache
+  lacks what the command needs.
 - Types, optional native bindings, and packages used only at install time.
 
 When a search cannot be run (a generated file, a private registry), say what is
@@ -125,9 +133,12 @@ its one-line reason and goes in the **Kept** section, not among the findings:
 
 1. **Usage sites**: exact files and lines that use the dependency, or "none" with
    the searches that found none.
-2. **Weight**: the exclusive transitive packages, meaning those only this
-   dependency brings in and that leave the lockfile when it is removed (shared
-   and peer edges do not count, so a raw closure count overstates it). Compute it
+2. **Weight**: the exclusive transitive packages, meaning the resolved packages
+   that lose their last required path from the roots that remain when this one is
+   removed. Shared edges do not count, so a raw closure count overstates it.
+   Apply the package manager's peer rules: npm installs peers automatically, so a
+   plugin can be the only reason a peer and that peer's own dependencies are
+   present, while a peer another remaining package needs stays. Compute it
    from the lockfile (`bun.lock`, `package-lock.json`, `Cargo.lock`, `composer.lock`,
    `Gemfile.lock` and so on), not from installed directories, which can lag the manifest. Or,
    for shipped code, the dependency's contribution to the built bundle (from the bundler's
