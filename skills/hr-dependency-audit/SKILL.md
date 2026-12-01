@@ -77,7 +77,10 @@ these, and name the searches you ran:
   accepts the edited manifest as consistent (Go 1.17 and later records indirect
   requirements that `go mod tidy` restores even when no version changes), in an
   isolated copy with networking denied; mark the effect unchecked when that
-  cannot run. Run these
+  cannot run. In a published library, a declaration can also be part of what
+  consumers rely on (an optional Cargo dependency is a public feature, an npm
+  peer declaration is a requirement on the host), so it is not redundant while
+  consumers can still use it. Run these
   probes read-only: a command that would update a lockfile or fetch from the
   network (a bare `cargo tree` without a committed lockfile, for one) breaks the
   report-only promise, so read the lockfile instead and say so. A lockfile with
