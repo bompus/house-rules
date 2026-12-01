@@ -167,34 +167,39 @@ a recursive common table expression (CTE) to depth 4, a CTE read three times, an
 count of edges by kind per source.
 
 The output digest of every arm was equal across all
-drivers, runtimes and rounds. Each cell is the median of the five process medians;
+drivers, runtimes and rounds, and the two `LIKE` arms (without and with the covering
+index) had the same digest. The two FTS arms did not: they return different rows
+(join first orders every match by kind and id and keeps 20; rank first keeps the
+20 best by rank), so their times are not the cost of two ways to get the same hits. Each cell is the median of the five process medians;
 variation is (maximum minus minimum) over the median, at most 19.5% (flagged above
 25%). A difference counts when the ranges do not overlap and the medians differ by more
 than 10%.
 
-Medians per runtime with `node:sqlite` on Node and `bun:sqlite` on Bun:
+Median and (minimum-maximum) of the five process medians per runtime, with `node:sqlite` on Node and `bun:sqlite` on Bun:
 
-| Arm                                 | Node 24.21.0 | Node 24.23.0 | Node 26.8.2 | Node 26.14.0 | Bun 1.4.2 | Bun 1.4.5 |
-| ----------------------------------- | ------------ | ------------ | ----------- | ------------ | --------- | --------- |
-| File insert, 500,000 rows (ms)      | 2,359.5      | 2,368.4      | 2,413.0     | 2,361.9      | 2,328.7   | 2,301.7   |
-| In-memory insert, 500,000 rows (ms) | 107.2        | 99.8         | 111.7       | 107.3        | 88.5      | 66.1      |
-| `LIKE` round, no index (ms)         | 3.38         | 2.76         | 3.04        | 3.02         | 2.92      | 2.91      |
-| `LIKE` round, covering index (ms)   | 0.37         | 0.33         | 0.34        | 0.36         | 0.33      | 0.29      |
-| FTS5, join first (ms)               | 24.8         | 23.4         | 24.6        | 23.8         | 24.8      | 23.8      |
-| FTS5, rank first (ms)               | 43.3         | 40.9         | 46.0        | 44.3         | 47.6      | 42.5      |
-| Recursive CTE round (ms)            | 2.37         | 2.22         | 2.34        | 2.33         | 2.37      | 2.37      |
-| CTE read three times, round (ms)    | 0.0184       | 0.0772       | 0.0174      | 0.0169       | 0.0161    | 0.0701    |
-| Edge count per source, round (ms)   | 0.0123       | 0.0254       | 0.0110      | 0.0117       | 0.0088    | 0.0220    |
+| Arm                                 | Node 24.21.0              | Node 24.23.0              | Node 26.8.2               | Node 26.14.0              | Bun 1.4.2                 | Bun 1.4.5                 |
+| ----------------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- |
+| File insert, 500,000 rows (ms)      | 2,359.5 (2,348.1-2,368.9) | 2,368.4 (2,332.4-2,436.5) | 2,413.0 (2,371.6-2,557.2) | 2,361.9 (2,346.8-2,438.2) | 2,328.7 (2,286.5-2,378.2) | 2,301.7 (2,271.4-2,328.8) |
+| In-memory insert, 500,000 rows (ms) | 107.2 (102.1-107.9)       | 99.8 (99.4-101.7)         | 111.7 (109.9-116.5)       | 107.3 (105.1-108.6)       | 88.5 (87.5-90.2)          | 66.1 (65.0-66.6)          |
+| `LIKE` round, no index (ms)         | 3.38 (3.31-3.48)          | 2.76 (2.75-2.78)          | 3.04 (3.01-3.04)          | 3.02 (3.01-3.03)          | 2.92 (2.91-2.92)          | 2.91 (2.89-2.92)          |
+| `LIKE` round, covering index (ms)   | 0.37 (0.37-0.38)          | 0.33 (0.33-0.34)          | 0.34 (0.34-0.34)          | 0.36 (0.35-0.36)          | 0.33 (0.33-0.33)          | 0.29 (0.29-0.30)          |
+| FTS5, join first (ms)               | 24.8 (24.7-25.6)          | 23.4 (23.3-24.0)          | 24.6 (24.5-25.1)          | 23.8 (23.7-24.1)          | 24.8 (24.6-24.9)          | 23.8 (23.6-23.8)          |
+| FTS5, rank first (ms)               | 43.3 (43.3-43.4)          | 40.9 (40.7-41.2)          | 46.0 (45.8-46.1)          | 44.3 (44.2-45.3)          | 47.6 (47.1-47.8)          | 42.5 (42.4-42.6)          |
+| Recursive CTE round (ms)            | 2.37 (2.35-2.37)          | 2.22 (2.21-2.29)          | 2.34 (2.34-2.36)          | 2.33 (2.30-2.41)          | 2.37 (2.36-2.37)          | 2.37 (2.36-2.44)          |
+| CTE read three times, round (ms)    | 0.0184 (0.0182-0.0184)    | 0.0772 (0.0759-0.0781)    | 0.0174 (0.0173-0.0175)    | 0.0169 (0.0167-0.0171)    | 0.0161 (0.0160-0.0162)    | 0.0701 (0.0695-0.0707)    |
+| Edge count per source, round (ms)   | 0.0123 (0.0121-0.0123)    | 0.0254 (0.0252-0.0257)    | 0.0110 (0.0109-0.0111)    | 0.0117 (0.0117-0.0118)    | 0.0088 (0.0088-0.0090)    | 0.0220 (0.0217-0.0226)    |
 
-Drivers on the new runtimes (file insert and in-memory insert, ms):
+Drivers on the new runtimes (file insert and in-memory insert, ms; same form):
 
-| Driver and runtime             | File insert | In-memory insert |
-| ------------------------------ | ----------- | ---------------- |
-| `node:sqlite` on Node 26.14.0  | 2,361.9     | 107.3            |
-| better-sqlite3 on Node 26.14.0 | 1,899.2     | 169.3            |
-| `bun:sqlite` on Bun 1.4.5      | 2,301.7     | 66.1             |
-| `node:sqlite` on Bun 1.4.5     | 2,335.2     | 83.4             |
-| better-sqlite3 on Bun 1.4.5    | 1,868.3     | 144.9            |
+| Driver and runtime             | File insert               | In-memory insert    |
+| ------------------------------ | ------------------------- | ------------------- |
+| `node:sqlite` on Node 24.23.0  | 2,368.4 (2,332.4-2,436.5) | 99.8 (99.4-101.7)   |
+| better-sqlite3 on Node 24.23.0 | 1,901.1 (1,881.3-1,969.2) | 165.1 (162.3-165.8) |
+| `node:sqlite` on Node 26.14.0  | 2,361.9 (2,346.8-2,438.2) | 107.3 (105.1-108.6) |
+| better-sqlite3 on Node 26.14.0 | 1,899.2 (1,898.3-1,916.7) | 169.3 (166.4-199.4) |
+| `bun:sqlite` on Bun 1.4.5      | 2,301.7 (2,271.4-2,328.8) | 66.1 (65.0-66.6)    |
+| `node:sqlite` on Bun 1.4.5     | 2,335.2 (2,324.7-2,434.3) | 83.4 (83.1-86.3)    |
+| better-sqlite3 on Bun 1.4.5    | 1,868.3 (1,862.7-1,877.8) | 144.9 (142.9-145.2) |
 
 Reading:
 
@@ -217,7 +222,10 @@ Reading:
   time than Node 24.21.0 on the `LIKE` round without an index, and the covering-index
   round was 10% to 12% faster on Node 24.23.0 and on Bun 1.4.5 against their controls.
   The file insert, join-first FTS and the recursive CTE stayed within the noise on every
-  runtime, and Node 26.14.0 did not change against Node 26.8.2 on any arm.
+  runtime. Node 26.14.0 against Node 26.8.2 was within the noise on every arm above the
+  floor; on the two arms below it (the CTE read three times, 0.0174 and 0.0169 ms, and
+  the edge count, 0.0110 and 0.0117 ms) the medians were close, which the floor does not
+  let this section call no change.
 - **Drivers.** better-sqlite3 took 19% to 20% less time than `node:sqlite` and `bun:sqlite`
   on the file insert on every new runtime, and 1.6 to 2.2 times as long on the in-memory
   insert; `node:sqlite` and `bun:sqlite` were 1% to 2% apart on the file insert. This
@@ -226,9 +234,9 @@ Reading:
   differs from the runtimes' (a different compiler and different defaults), so its gap
   cannot be assigned to the driver alone (U).
 - **Covering index and full text.** The covering index cut the `LIKE` round from 2.8 to 3.4 ms
-  to 0.29 to 0.37 ms on every runtime, the direction of the first record. Rank-first FTS was
-  slower than join-first here (43 against 25 ms), the opposite of the first record
-  (84 to 37 ms), so that finding is not reproduced on this data.
+  to 0.29 to 0.37 ms on every runtime, the direction of the first record. The first record's
+  rank-first FTS gain (84 to 37 ms) is not tested here: the two FTS arms return different
+  rows, so their times cannot be compared.
 
 The checklist items on swapping a driver and on reading rank first rest on the first
 record's workload and are unchanged: this reconstruction is a different workload.
