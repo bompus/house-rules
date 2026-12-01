@@ -65,7 +65,10 @@ these, and name the searches you ran:
   another dependency requires cannot be removed alone. Run these read-only: a
   command that would update a lockfile or fetch from the network (a bare
   `cargo tree` without a committed lockfile, for one) breaks the report-only
-  promise, so read the lockfile instead and say so.
+  promise, so read the lockfile instead and say so. A lockfile with no dependency edges
+  (Go's `go.sum` is a flat list of hashes) cannot answer this: use an offline
+  graph command such as `GOPROXY=off go mod graph`, or report the requirement
+  as unchecked.
 - Types, optional native bindings, and packages used only at install time.
 
 When a search cannot be run (a generated file, a private registry), say what is
@@ -110,8 +113,8 @@ own crypto module is not rolling your own.
 A hand-written replacement is acceptable (and counts as Replace with a platform
 built-in) only for a tiny usage the code can prove: the call sites use a small
 subset, the replacement is a few lines of standard library, and tests cover that
-subset's edge cases. Without all three, and with no Remove, Consolidate or
-built-in replacement that fits, the verdict is Keep. A dependency kept because it is hard is a decision the report states,
+subset's edge cases. Without all three, and with no Remove, Consolidate,
+built-in or vetted lighter-package replacement that fits, the verdict is Keep. A dependency kept because it is hard is a decision the report states,
 not a gap in it.
 
 ## Require evidence for each finding
@@ -125,8 +128,8 @@ its one-line reason and goes in the **Kept** section, not among the findings:
 2. **Weight**: the exclusive transitive packages, meaning those only this
    dependency brings in and that leave the lockfile when it is removed (shared
    and peer edges do not count, so a raw closure count overstates it). Compute it
-   from the lockfile (`bun.lock`, `package-lock.json`, `Cargo.lock`, `go.sum`
-   and so on), not from installed directories, which can lag the manifest. Or,
+   from the lockfile (`bun.lock`, `package-lock.json`, `Cargo.lock`, `composer.lock`,
+   `Gemfile.lock` and so on), not from installed directories, which can lag the manifest. Or,
    for shipped code, the dependency's contribution to the built bundle (from the bundler's
    analysis output or a before and after build). Measure in a scratch copy of
    the repository and leave the working tree unchanged. A scratch build installs
