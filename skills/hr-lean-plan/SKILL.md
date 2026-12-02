@@ -23,7 +23,8 @@ Before drafting steps, write down four things:
 - **Must not regress**: behavior, data, interfaces or performance that has to
   stay as it is.
 - **The real constraint**: the one limit that shapes the plan, such as a
-  deadline, a frozen interface, a migration window or a team boundary.
+  deadline, a frozen interface, a migration window or a team boundary. A
+  constraint is a limit or prohibition, never a feature to add.
 
 Read the code, docs and config that touch the goal before asking anything. Ask
 only questions whose answer would change the plan's shape; a detail you can

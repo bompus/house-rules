@@ -40,6 +40,11 @@
   state, assert it so the failure is loud rather than handled. Validate and
   handle input that crosses the program's boundary (users, network, files,
   other processes) as the requirement says.
+- Before building code, metrics or analysis on an API, log stream, dataset or
+  telemetry feed, check what it was designed to record and how its pipeline
+  transforms, filters, samples, truncates or flags signals (sampling windows,
+  timeouts, resolution limits, upper caps, dropped idle rows). Do not treat a
+  feed outside its contract as ground truth.
 - Before adding a check, catch or retry for an edge case that callers keep
   handling, see whether the interface can make that case valid and correct
   instead: deleting something already gone is a no-op, an out-of-range slice

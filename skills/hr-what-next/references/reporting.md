@@ -5,7 +5,11 @@ remains, and separate measured facts from unverified claims. Use numbered steps
 for actions the user must perform. Unless an offer, closeout, backlog,
 comparison table or numbered steps are due, open on the answer: one paragraph
 when routine, longer when a report must stand alone. Limits apply to the
-report, never to the investigation.
+report, never to the investigation. Leave out intermediate metrics, parameters
+and workspace inventories that do not serve the decision. Keep each
+load-bearing fact or figure in one authoritative place within a document rather
+than copying it across sections where edits can make them disagree, while still
+keeping any standalone summary, visual or offer complete.
 
 In user-facing replies, refer to other conversations by their current displayed
 titles, with links when available. Keep routing aliases and opaque identifiers

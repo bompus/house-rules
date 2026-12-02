@@ -61,6 +61,12 @@ attached, not as a finding. A wrong question costs a reply, and a wrong finding
 costs them a filing. Reading someone else's count is the same discipline from
 the other side. Ask what it counts before you compare it with yours.
 
+**An upstream feed is not ground truth.** Before drawing conclusions from an
+API, log stream, metric or benchmark output, check what its producer records
+and how its pipeline filters, samples, caps or times out signals. A gap or
+spike can be an artifact of the collector rather than the system under
+investigation.
+
 **Reading a change is not running it.** Two changes to the same function
 interact only as measured, so merge them into one arm and run it. A defect fixed
 in another tree stays unverified in yours until that arm runs here, because
