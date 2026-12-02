@@ -26,8 +26,14 @@ const SECTIONS = [
       /never\s+at\s+the\s+cost\s+of\s+security,\s+validation\s+or\s+stated\s+requirements/,
       /release\s+notes\s+for\s+every\s+version\s+in\s+between/,
       /times\s+out\s+every\s+request/,
+      /building\s+on\s+a\s+feed,\s+log\s+or\s+API/,
     ],
-    full: [/useLayoutEffect/, /encode it in\s+structure before prose/, /Write regression tests/],
+    full: [
+      /useLayoutEffect/,
+      /encode it in\s+structure before prose/,
+      /Write regression tests/,
+      /outside\s+its\s+contract\s+as\s+ground\s+truth/,
+    ],
   },
   {
     heading: "Periodic status updates",
