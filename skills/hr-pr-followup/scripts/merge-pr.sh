@@ -239,10 +239,13 @@ met() {
 
 # This read is the pin: the head commit, base branch and base commit every later step is judged
 # against. Nothing after it adopts a newer value; a step that finds another one refuses.
-BASE_OID=""
-IFS=$'\t' read -r HEAD OID BASE STATE FORK BASE_OID < <(gh pr view "$PR" --repo "$REPO" \
-  --json headRefName,headRefOid,baseRefName,state,isCrossRepository,baseRefOid \
-  --jq '[.headRefName, .headRefOid, .baseRefName, .state, .isCrossRepository, .baseRefOid] | @tsv')
+# An older gh (Ubuntu 26.04 ships 2.46) rejects `gh pr view --json baseRefOid`, so the base commit
+# comes from the REST pull request, which every gh can read.
+base_oid() { gh api "repos/$REPO/pulls/$PR" --jq .base.sha; }
+IFS=$'\t' read -r HEAD OID BASE STATE FORK < <(gh pr view "$PR" --repo "$REPO" \
+  --json headRefName,headRefOid,baseRefName,state,isCrossRepository \
+  --jq '[.headRefName, .headRefOid, .baseRefName, .state, .isCrossRepository] | @tsv')
+BASE_OID="$(base_oid)" || BASE_OID=""
 if ! [[ "$BASE_OID" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
   unmet "base commit read" "refused: could not read the base commit of PR $PR; PR $PR is not merged"
 fi
@@ -376,10 +379,11 @@ recheck_after_wait() {
 # back before it does not, since the values equal the pin again.
 recheck_pin() {
   local oid_now="" base_now="" base_oid_now="" state_now=""
-  IFS=$'\t' read -r oid_now base_now base_oid_now state_now < <(gh pr view "$PR" --repo "$REPO" \
-    --json headRefOid,baseRefName,baseRefOid,state \
-    --jq '[.headRefOid, .baseRefName, .baseRefOid, .state] | @tsv') || true
-  if [ -z "$state_now" ]; then
+  IFS=$'\t' read -r oid_now base_now state_now < <(gh pr view "$PR" --repo "$REPO" \
+    --json headRefOid,baseRefName,state \
+    --jq '[.headRefOid, .baseRefName, .state] | @tsv') || true
+  base_oid_now="$(base_oid)" || base_oid_now=""
+  if [ -z "$state_now" ] || [ -z "$base_oid_now" ]; then
     echo "refused: could not read PR $PR again just before landing; PR $PR is not landed" >&2
     exit 1
   fi

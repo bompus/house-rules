@@ -211,11 +211,14 @@ exec bash -c "$(printf '%s' "\${@: -1}" | sed -e "s#^git-#git #" -e "s#'[^']*'#'
     "gh",
     `echo "$*" >> "${log}"
 case "$*" in
+  *baseRefOid*) echo 'Unknown JSON field: "baseRefOid"' >&2; exit 1;; # gh 2.46 has no such field
   *mergeCommit*) echo "${queued ? "" : squash}";;
-  "pr view"*"--json headRefOid,baseRefName,baseRefOid"*) ${beforeMerge === "unreadable" ? "exit 1" : `printf '${beforeMerge === "moved" ? "0".repeat(40) : oid}\\t${beforeMerge === "retarget" ? "release" : "main"}\\t${beforeMerge === "advanced" ? "0".repeat(40) : squash}\\t${beforeMerge === "closed" ? "CLOSED" : "OPEN"}\\n'`};;
+  "pr view"*"--json headRefOid,baseRefName,state"*) ${beforeMerge === "unreadable" ? "exit 1" : `printf '${beforeMerge === "moved" ? "0".repeat(40) : oid}\\t${beforeMerge === "retarget" ? "release" : "main"}\\t${beforeMerge === "closed" ? "CLOSED" : "OPEN"}\\n'`};;
+  "api repos"*".base.sha"*) n=$(cat "${root}/baseoid.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/baseoid.count"
+    if [ "$n" -ge 1 ]; then printf '${beforeMerge === "advanced" ? "0".repeat(40) : squash}\\n'; else printf '${noBaseOid ? "" : squash}\\n'; fi;;
   "pr view"*) n=$(cat "${root}/prview.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prview.count"
-    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t${afterWait === "closed" ? "CLOSED" : "OPEN"}\\tfalse\\t${squash}\\n'
-    else printf 'feature\\t${oid}\\tmain\\tOPEN\\tfalse\\t${noBaseOid ? "" : squash}\\n'; fi;;
+    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t${afterWait === "closed" ? "CLOSED" : "OPEN"}\\tfalse\\n'
+    else printf 'feature\\t${oid}\\tmain\\tOPEN\\tfalse\\n'; fi;;
   "pr list"*) n=$(cat "${root}/prlist.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prlist.count"
     if [ "$n" -ge 1 ] && [ "${afterWait}" = dependent ]; then printf '9\\n'; else printf '%s' "${dependents}"; fi;;
   "repo view"*) echo "${upstream ? "pingdotgg/t3code" : repo}";;
@@ -1332,7 +1335,7 @@ test("--explain lands nothing and does not read the PR a second time before land
   const { log, run } = fixture({ beforeMerge: "moved" });
   const r = run("--explain");
   expect(r.code).toBe(0);
-  expect(readFileSync(log, "utf8")).not.toContain("--json headRefOid,baseRefName,baseRefOid");
+  expect(readFileSync(log, "utf8")).not.toContain("--json headRefOid,baseRefName,state");
 });
 
 test("--explain passes --wait to the review checker too and lands nothing", () => {
