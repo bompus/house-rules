@@ -347,7 +347,7 @@ keep no compatibility path, delete what the change leaves unused and list it in 
 report; keep no silent fallback; if you cannot tell whether something still has a
 user, ask. Stay compatible with versions in use; make no blind upgrades: check
 current documentation when behavior depends on a version, and read release
-notes for every version in between before landing, applying or installing any upgrade. When
+notes for every version in between before any upgrade. When
 a change touches more than three places, or an analysis repeats across many files or records, write the script
 that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch
 parallelizes independent reads within site limits and times out every request. Before adding a
