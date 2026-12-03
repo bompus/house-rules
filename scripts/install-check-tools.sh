@@ -11,8 +11,8 @@ ruff_version=0.17.1
 ruff_sha256=a293ac937715ae6fb6b64da86761598379e6149f40fbc00fde9ba8a2a562ac65
 shellcheck_version=0.11.0
 shellcheck_sha256=b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
-shfmt_version=3.14.1
-shfmt_sha256=76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+shfmt_version=3.15.0
+shfmt_sha256=f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
 
 dir="${1:?usage: install-check-tools.sh DIR}"
 mkdir -p "$dir"

@@ -14,6 +14,6 @@ cd "$eor_work"
 XDG_CONFIG_HOME=$eor_tmp/config OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 nice -n 10 timeout 600 \
   opencode run --standalone -m "${EOR_MODEL:-opencode-go/muse-spark-1.3-contributor}" \
   <"$eor_tmp/prompt.txt" 2>"$eor_tmp/err.txt" || {
-  cat "$eor_tmp/err.txt" >&2
-  exit 1
-}
+    cat "$eor_tmp/err.txt" >&2
+    exit 1
+  }

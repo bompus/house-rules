@@ -380,7 +380,7 @@ bun install && bun run check     # format, lint and type check
 
 `npm run check` runs `bun fmt` (Bun 1.4.4 or later), oxlint, `bun --check`, ruff, shfmt and
 shellcheck. Apart from the two Bun commands, the JavaScript tools are pinned dev dependencies. Ruff 0.17.1, shellcheck 0.11.0
-and shfmt 3.14.1 come from your `PATH`; `scripts/install-check-tools.sh DIR`
+and shfmt 3.15.0 come from your `PATH`; `scripts/install-check-tools.sh DIR`
 installs those versions on Linux x86_64, as CI does. The type check covers every
 folder except `node_modules` and the skill test fixtures (`tsconfig.check.json`).
 
