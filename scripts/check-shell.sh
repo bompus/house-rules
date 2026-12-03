@@ -20,7 +20,7 @@ shell_files() {
     case "${f##*/}" in
       *.sh | *.bash) echo "$f" ;;
       *.*) ;;
-      *) [ -f "$f" ] && head -n 1 "$f" | grep -qE '^#!.*[/ ](ba)?sh( |$)' && echo "$f" ;;
+      *) [ -f "$f" ] && grep -qE '^#!.*[/ ](ba)?sh( |$)' < <(head -n 1 "$f") && echo "$f" ;;
     esac
   done
   return 0
