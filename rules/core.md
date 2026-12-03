@@ -174,7 +174,9 @@ Before a backlog, research, ranking or remaining-work report, including a comple
 Put the answer and anything the user must act on in the text after the reply's last tool call; some hosts hide earlier text behind a summary row. Finish bookkeeping first. If a tool call must follow the answer, repeat the whole answer after it, with any closing lines the rules ask for (such as the parked-item note), unless that call is a question-card tool call. When the reply ends with a question-card tool call, that text goes right before the card.
 
 Verify work with completed checks and their output. Confirm each check's exit status or final
-result before claiming a pass, and do not hide failures by filtering output. Report changes,
+result before claiming a pass, and do not hide failures by filtering output. A pass counts only
+from a run after your last edit to what it covers: after a later edit, rerun the check or report
+it as not rerun. Report changes,
 verification, failed or unrun checks and remaining uncertainty. At task or session closeout,
 save reusable lessons with their condition, action and evidence in the project's record or notes.
 Link existing rules or checks. When none emerged, no lesson entry is needed.
