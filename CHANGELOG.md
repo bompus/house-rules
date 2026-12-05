@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+## 0.27.0 - 2026-12-04
+
 - The core verification paragraph (and its copy in `hr-what-next`'s `references/reporting.md`) adds one sentence: a check counts as passed only from a run after the last edit to what it covers; after a later edit, rerun it or report it as not rerun
 - `rules/references/implementation-economy.md` and `hr-diagnosing-bugs`' `references/evidence-discipline.md` add an upstream input-contract check: before building code, metrics or conclusions on an API, log stream, dataset or telemetry feed, check what its producer records and how its pipeline transforms, filters, samples, caps or times out signals; `rules/core.md` § Implementation economy adds `building on a feed, log or API` to its reference-read trigger list so `--out` installations direct agents to it, and tightens the no-blind-upgrades wording to "before any upgrade" with the same rule. `hr-what-next`'s `references/reporting.md` says to leave out unneeded intermediate metrics, parameters and workspace inventories and to keep each load-bearing fact or figure in one authoritative place within a document while keeping standalone summaries, visuals and offers complete. `hr-lean-plan` and `rules/references/multi-agent.md` define a constraint strictly as a limit or prohibition, never a feature to add.
 - `hr-pr-followup`'s `merge-pr.sh` reads the pull request's base commit from the REST pull request (`gh api repos/<repo>/pulls/<n>`, `.base.sha`) instead of `gh pr view --json baseRefOid`, which an older gh (Ubuntu 26.04 ships 2.46) rejects with `Unknown JSON field`, so the helper no longer exits before its checks there; the test's gh stub now rejects `baseRefOid` too
