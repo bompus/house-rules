@@ -37,6 +37,7 @@ Routine corrections that leave the PR materially unchanged stay in place.
 ## Read before writing
 
 Before creating a PR, apply the submission search in your loaded agent guidance's "Repository work" section.
+Search open PRs as well as issues by the files and functions the change touches, not only by the symptom words, and read stacked PRs: one can cover several reports.
 If that section is unavailable, locate the local house-rules checkout and read
 `rules/core.md` there. Report an unavailable local source before submitting.
 

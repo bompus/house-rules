@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `hr-pr-followup` says to confirm a PR is still open (`gh api repos/<owner>/<repo>/pulls/<n> --jq '{state, merged}'`) before rebasing or pushing and to leave a closed PR's branch alone. The upstream-contributions reference adds a step for a pull request a maintainer closed (read the closing comment first; correct the one named gap and ask again, or open a linked replacement; an author often cannot reopen). `hr-writing-pr` says to search open PRs by the files and functions a change touches and to read stacked PRs
+
 ## 0.27.0 - 2026-12-04
 
 - The core verification paragraph (and its copy in `hr-what-next`'s `references/reporting.md`) adds one sentence: a check counts as passed only from a run after the last edit to what it covers; after a later edit, rerun it or report it as not rerun
