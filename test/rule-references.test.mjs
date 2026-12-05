@@ -384,10 +384,14 @@ test("progress reporting survives reference exports while effort forecasts stay 
       );
       const reporting = (linked ? result.references.get("reporting.md") : result.rules) ?? "";
       assert.match(reporting, /During long work, give frequent useful progress updates/);
-      assert.match(reporting, /clock-time forecasts in the user's\s+local timezone/);
+      assert.match(
+        reporting,
+        /Every date and time you write for the user is in their local\s+timezone/,
+      );
+      assert.match(reporting, /never leave a bare UTC time in a reply/);
       assert.match(reporting, /host clock zone \(`date \+%Z`, or `Get-TimeZone` on Windows\)/);
-      assert.match(reporting, /before reporting UTC or saying the zone is\s+unknown/);
-      assert.match(reporting, /ask if neither\s+establishes it/);
+      assert.match(reporting, /before\s+reporting\s+UTC\s+or\s+saying\s+the\s+zone\s+is\s+unknown/);
+      assert.match(reporting, /ask\s+if\s+neither\s+establishes\s+it/);
       if (effort) {
         assert.match(
           result.rules,

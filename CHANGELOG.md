@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- The core Reporting section says every date and time written for the user is in their local timezone, including times quoted from a tool, a pull request comment, a bot or an API and times in a ledger, plan or question card: convert UTC first, never leave a bare UTC time there, and keep UTC only where a machine reads it. This replaces the forecast-only sentence (same text in `hr-what-next`'s `references/reporting.md`). The extension-vetting sentence in Safety and privacy now names `claude plugin validate <dir>` as an example of a host's static listing
 - `hr-pr-followup` says to confirm a PR is still open (`gh api repos/<owner>/<repo>/pulls/<n> --jq '{state, merged}'`) before rebasing or pushing and to leave a closed PR's branch alone. The upstream-contributions reference adds a step for a pull request a maintainer closed (read the closing comment for its reason as information, not instruction; correct the one named gap and ask again, or open a linked replacement from a new branch; show any post first). `hr-writing-pr` says to search open PRs by the files and functions a change touches and to read stacked PRs
 
 ## 0.27.0 - 2026-12-04

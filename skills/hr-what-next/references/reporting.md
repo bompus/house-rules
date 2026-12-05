@@ -18,11 +18,18 @@ project or task and give any available link; never guess a title or use a routin
 alias as its name.
 
 During long work, give frequent useful progress updates with completed evidence,
-the current action and what remains. Show clock-time forecasts in the user's
-local timezone. Use the timezone provided by the user or session environment,
-including the host clock zone (`date +%Z`, or `Get-TimeZone` on Windows). Check
-it before reporting UTC or saying the zone is unknown; ask if neither
-establishes it.
+the current action and what remains.
+
+Every date and time you write for the user is in their local timezone, with the
+abbreviation when a reader could mistake it. That covers forecasts, deadlines,
+reset and retry times, and log or timestamp excerpts, including anything quoted
+from a tool, a pull request comment, a bot or an API: convert UTC and other zones
+before writing, and never leave a bare UTC time in a reply, a question card, a
+plan or a ledger line. Keep UTC only where a machine reads it (a stamp, a config
+value, a command argument) or the user asked for it. Use the timezone provided by
+the user or session environment, including
+the host clock zone (`date +%Z`, or `Get-TimeZone` on Windows). Check it before
+reporting UTC or saying the zone is unknown; ask if neither establishes it.
 
 For routine replies, aim for at most five items per list or group. Rank the
 items by relevance to the current task and retain undisplayed candidates in
