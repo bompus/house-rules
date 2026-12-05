@@ -1,8 +1,5 @@
-// The two guidance-text rules that setupLinuxHost's adoption check (ubuntu/check-agent-config.ts:
-// findAccretedBlocks and findDatedWording) applies to a house-rules pin, run here so a change fails
-// before adoption refuses it. The thresholds and the per-file ceilings below are copied from that file
-// (ACCRETION_CEILINGS and ACCRETION_FILE_CEILINGS, with skills/personal/ read as skills/); keep them in
-// step with it.
+// Checks two guidance-text rules across shipped skills: prose-block length ceilings (to catch
+// stacked additions that should be rewritten in place) and dated wording outside explicit logs.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -14,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // A prose block (blank-line separated, outside fences) longer than this reads as several additions
 // stacked where one rewrite belonged. Headings, tables and list blocks carry their length.
 const BLOCK_CEILING = 900;
-// Known longer blocks in skills, by file, as setupLinuxHost allows them. Split a new long block; do not add one.
+// Existing longer blocks grandfathered per file. Split any new long block rather than adding one here.
 /** @type {Record<string, number>} */
 const FILE_CEILINGS = {
   "skills/hr-code-review/SKILL.md": 1650,

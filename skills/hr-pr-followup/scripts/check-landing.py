@@ -41,7 +41,7 @@ def git(path, *args):
 
 
 def default_base(path):
-    """origin/HEAD's target (e.g. origin/fork/consolidated), else origin/main."""
+    """origin/HEAD's target (e.g. origin/develop), else origin/main."""
     r = git(path, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
     return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "origin/main"
 
