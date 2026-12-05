@@ -4,7 +4,7 @@ description: "Build and sharpen a project's domain model. Use when resolving or 
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
-  upstream_ref: fe3b143d813e0d9f0b22531e4e4c5f239745d643
+  upstream_ref: 72188b29f453b07d5759c56e303e1542cb1cea92
   upstream_path: skills/engineering/domain-modeling/
   local_patches: "Description limits terminology triggers to resolving or changing the model"
   house_rules_patches: "Portable provenance; hr- skill names; reuse a project's existing glossary and decision-record locations"
@@ -16,7 +16,7 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## File structure
 
-Most repos have a single context:
+Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
 
 ```
 /
