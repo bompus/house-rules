@@ -410,3 +410,9 @@ could publish to, GitHub and, for an MCP server, the MCP registries; report exac
 near matches and let the user pick. Link repository guidance by local file, and verify the
 reference resolves after installation and in worktrees. Before writing text others will
 read or linking guidance, read [the writing procedure](references/writing-and-naming.md).
+
+Never append a release-note or "Since <version or date>:" block to guidance; rewrite the
+rule in place or delete the obsolete workaround. Never restate a live tool schema, error
+message or harness-injected instruction in guidance (quote a message only as the tell for a
+failure); record what the runtime does not state: policy, safety rules, reasons and
+workarounds.

@@ -2,8 +2,16 @@
 
 Docs, rules, skills and code comments describe current behavior. Version
 history belongs in changelogs, findings ledgers, receipts and git history,
-unless the user asks for it elsewhere. Text a person will read (commit
-messages, pull requests, docs, replies) uses plain, specific language.
+unless the user asks for it elsewhere.
+
+Never append a release-note or "Since <version or date>:" block to guidance; rewrite the
+rule in place or delete the obsolete workaround. Never restate a live tool schema, error
+message or harness-injected instruction in guidance (quote a message only as the tell for a
+failure); record what the runtime does not state: policy, safety rules, reasons and
+workarounds.
+
+Text a person will read (commit messages, pull requests, docs, replies) uses
+plain, specific language.
 
 In every reply, status note and question, write for a reader who has not seen
 your working notes. Name a thing by what it is or does, not by a label you
