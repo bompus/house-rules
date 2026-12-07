@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "fetched": "2026-11-24",
-  "boardUpdated": "2026-11-19",
+  "fetched": "2026-12-07",
+  "boardUpdated": "2026-12-04",
   "plantedTotal": 105,
   "rows": [
     {
@@ -83,6 +83,16 @@
       "wallMinutes": 62.1,
       "costUsd": null,
       "date": "2026-10-18"
+    },
+    {
+      "model": "Ergo 1.0",
+      "harness": "OpenCode 2 / OpenRouter",
+      "effort": "default",
+      "runs": 3,
+      "fixed": 41,
+      "wallMinutes": 70.8,
+      "costUsd": 9.63,
+      "date": "2026-12-03"
     },
     {
       "model": "Fable 5",
@@ -253,6 +263,16 @@
       "wallMinutes": 63.2,
       "costUsd": 1.03,
       "date": "2026-09-15"
+    },
+    {
+      "model": "GLM-5.4",
+      "harness": "Claude Code / Z.ai API",
+      "effort": "max",
+      "runs": 1,
+      "fixed": 28,
+      "wallMinutes": 70.4,
+      "costUsd": null,
+      "date": "2026-11-24"
     },
     {
       "model": "GPT-5.6 Luna",
@@ -868,11 +888,11 @@
       "model": "Gemini 4 Neon",
       "harness": "Antigravity CLI",
       "effort": "high",
-      "runs": 3,
-      "fixed": 57,
-      "wallMinutes": 45.4,
-      "costUsd": 29.11,
-      "date": "2026-11-19"
+      "runs": 5,
+      "fixed": 57.6,
+      "wallMinutes": 45.1,
+      "costUsd": 31.71,
+      "date": "2026-12-02"
     },
     {
       "model": "Gemini 4 Neon",
@@ -880,29 +900,29 @@
       "effort": "low",
       "runs": 3,
       "fixed": 29.7,
-      "wallMinutes": 10.8,
-      "costUsd": 5.29,
-      "date": "2026-11-19"
+      "wallMinutes": 11.8,
+      "costUsd": 5.03,
+      "date": "2026-12-01"
     },
     {
       "model": "Gemini 4 Neon",
       "harness": "Antigravity CLI",
       "effort": "medium",
       "runs": 3,
-      "fixed": 47.7,
-      "wallMinutes": 24.5,
-      "costUsd": 12.84,
-      "date": "2026-11-19"
+      "fixed": 44,
+      "wallMinutes": 27.4,
+      "costUsd": 11.26,
+      "date": "2026-12-01"
     },
     {
       "model": "Gemini 4 Neon",
       "harness": "Antigravity CLI",
       "effort": "xhigh",
-      "runs": 3,
-      "fixed": 63,
-      "wallMinutes": 75.9,
-      "costUsd": 46.34,
-      "date": "2026-11-19"
+      "runs": 5,
+      "fixed": 60.4,
+      "wallMinutes": 69.1,
+      "costUsd": 34.13,
+      "date": "2026-12-02"
     },
     {
       "model": "Gemma 4 31B",
@@ -1133,6 +1153,16 @@
       "wallMinutes": 74.9,
       "costUsd": 0.59,
       "date": "2026-09-22"
+    },
+    {
+      "model": "MiniMax M4",
+      "harness": "Claude Code / MiniMax API",
+      "effort": "max",
+      "runs": 3,
+      "fixed": 31.3,
+      "wallMinutes": 60.2,
+      "costUsd": 8.19,
+      "date": "2026-12-04"
     },
     {
       "model": "Mistral Large 4",
