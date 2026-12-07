@@ -192,7 +192,8 @@ const MOVED = {
     "Anything the list does not name keeps a pull request",
     "Read the list from the base commit",
     "A generated file lands by direct push only when",
-    "The push script resolves the commit once",
+    "The checker gives the command the new file",
+    "The push script resolves the base and the head once",
   ],
   "Coordination and isolation": [
     "A detached long run must outlive the call",
