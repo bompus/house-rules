@@ -47,6 +47,10 @@ swapped out resist reclaim, while dirty file pages need writeback before reclaim
 (`MemoryHigh`) below the cap starts reclaim and throttling earlier; it does not guarantee that the job
 is not killed.
 
+A small cap can OOM-kill a job that only reads a file on a kernel with working-set protection (the
+XanMod builds expose it as the sysctl `vm.workingset_protection`). Where the sysctl exists, check it with
+`sysctl vm.workingset_protection` and set it to 0 before relying on a small cap.
+
 Per-job caps cannot stop jobs that start at the same moment from each sizing against the
 same free memory. Where several agents share one host, use one shared budget that is an
 ancestor of every job (on Linux, one cgroup that all of them are placed under, created at

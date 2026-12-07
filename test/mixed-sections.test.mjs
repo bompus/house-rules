@@ -198,7 +198,12 @@ const MOVED = {
     "Give each item a check",
     "Number the items of a batch",
   ],
-  "Shared machine load": ["`nproc --all` ignores a cgroup CPU quota", "Use the cap yourself"],
+  "Shared machine load": [
+    "`nproc --all` ignores a cgroup CPU quota",
+    "Use the cap yourself",
+    "A small cap can OOM-kill a job that only reads a file",
+    "Where the sysctl exists",
+  ],
   "Cross-session relays and update notices": [
     "Before sending a message to another agent session",
     "Where the host separates steering from queueing",
