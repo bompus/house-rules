@@ -194,6 +194,7 @@ const MOVED = {
     "A generated file lands by direct push only when",
     "The checker gives the command the new file",
     "The push script resolves the base and the head once",
+    "Before the first check in a fresh worktree or clone",
   ],
   "Coordination and isolation": [
     "A detached long run must outlive the call",
