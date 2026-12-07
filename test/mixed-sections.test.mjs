@@ -203,6 +203,7 @@ const MOVED = {
     "Use the cap yourself",
     "A small cap can OOM-kill a job that only reads a file",
     "Where the sysctl exists",
+    "Setting it to 0 changes reclaim",
   ],
   "Cross-session relays and update notices": [
     "Before sending a message to another agent session",
