@@ -119,26 +119,44 @@ function datedLines(text) {
   return found;
 }
 
-/** @param {string} text @returns {{ line: number, text: string }[]} each changelog phrase in the prose, with its line */
+/** @param {string} text @returns {{ line: number, text: string }[]} each changelog phrase in the prose, with the line its block starts on */
 function changelogLines(text) {
   let fenced = false;
   /** @type {{ line: number, text: string }[]} */
   const found = [];
-  text.split("\n").forEach((line, i) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fenced = !fenced;
-      return;
-    }
-    if (fenced) {
-      return;
-    }
-    const prose = line.replaceAll(/`[^`]*`/g, "").replaceAll(/\]\([^)]*\)/g, "]");
+  /** @type {string[]} */
+  let block = [];
+  let start = 0;
+  // A phrase can wrap across a line break, so each block of prose is joined before it is matched.
+  const flush = () => {
+    const prose = block
+      .join(" ")
+      .replaceAll(/`[^`]*`/g, "")
+      .replaceAll(/\]\([^)]*\)/g, "]");
+    block = [];
     for (const phrase of CHANGELOG_PHRASES) {
       for (const hit of prose.matchAll(new RegExp(phrase.source, `${phrase.flags}g`))) {
-        found.push({ line: i + 1, text: hit[0] });
+        found.push({ line: start, text: hit[0] });
       }
     }
+  };
+  text.split("\n").forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      flush();
+      fenced = !fenced;
+    } else if (fenced || line.trim() === "") {
+      flush();
+    } else {
+      if (/^\s*(#|\||[-*]\s|\d+\.\s)/.test(line)) {
+        flush();
+      }
+      if (block.length === 0) {
+        start = i + 1;
+      }
+      block.push(line.trim());
+    }
   });
+  flush();
   return found;
 }
 
@@ -189,6 +207,9 @@ test("the changelog rule flags release-note phrasing and skips code, link target
     "From Claude Code v2.1 the flag exists.",
     "Since Claude Code v2.1: the tool asks first.",
     "Since version 2.1 it asks first.",
+    "Behavior\nsince v2.1: the tool asks first.",
+    "Since Claude Code\nv2.1: the tool asks first.",
+    "- Changed in\nClaude Code 2.1: the default.",
     "Changed in Claude Code 2.1: the default.",
     "Added in 1.4: a new option.",
     "As of 2026 this is the default.",
@@ -202,6 +223,7 @@ test("the changelog rule flags release-note phrasing and skips code, link target
     "see [it](https://example.com/since-2026) for details",
     "from the repository root, run it",
     "```\nSince 2026 this is fenced\n```",
+    "- ends since\n- 2.1 items are separate",
   ];
   for (const text of quiet) {
     assert.deepEqual(changelogLines(text), [], text);
