@@ -18,3 +18,8 @@ unchanged unless their selected scope authorizes a change.
 Use existing command guards and repository checks to enforce the selected
 runtime at execution and maintenance boundaries. State their coverage limits;
 a guidance file alone does not block a wrong command.
+
+Bun's documentation can describe features the installed Bun lacks, or whose behavior differs in it.
+Check `bun <command> --help` on the installed Bun, and its version, before relying on a documented
+command or flag. `bun fmt` and `bun check` run a `fmt` or `check` script from `package.json` when there is one;
+pass `--no-script` to run Bun's own tool.
