@@ -188,6 +188,11 @@ const MOVED = {
     "A job that runs only after the push does not count",
     "A repository with no such path keeps the review",
     "The check is the repository's and the list is the user's",
+    "A repository that wants a direct-push path keeps an allow-only list",
+    "Anything the list does not name keeps a pull request",
+    "Read the list from the base commit",
+    "A generated file lands by direct push only when",
+    "The push script resolves the commit once",
   ],
   "Coordination and isolation": [
     "A detached long run must outlive the call",

@@ -42,6 +42,16 @@ rule. A job that runs only after the push does not count. A
 repository with no such path keeps the review. The check is the repository's and
 the list is the user's, so neither is changed to fit a push.
 
+A repository that wants a direct-push path keeps an allow-only list of what may land without a pull request:
+records, single values the user chose, and generated files that the repository's own command validates.
+Anything the list does not name keeps a pull request, and so do the list and its checker; a range that mixes
+listed and unlisted paths is a pull request. Read the list from the base commit, so a change to it takes effect
+for the next push. A generated file lands by direct push only when the repository's own command proves it: the
+list names the exact file, the command (an argument vector) and the reason, the command receives the new file
+and a copy of the parent's, a non-zero exit refuses the push, and the file shares its commit with no other path
+and is neither added nor removed. The push script resolves the commit once, checks every commit in the range,
+and pushes that exact commit, so git refuses the push if the remote moved after the fetch.
+
 Run each check or test gate bare, or redirected to a log you read after it exits, and never pipe it into `head`, `tail` or `grep`, because the consumer can hide a failure or end the gate early. A test run in which no test ran, or every selected test was skipped, is a failure even when it exits 0: check how many tests actually ran, and say why when none did.
 
 Before filing a bug in any repository, follow the `hr-diagnosing-bugs` skill's
