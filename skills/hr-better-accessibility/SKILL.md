@@ -4,7 +4,7 @@ description: "Accessibility rules for web UI: native elements, keyboard and focu
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/better-accessibility/
   local_patches: 'Use-when description; reduced-motion kill switch spares spinners; 320px reflow keeps the 2D-content exception; carousel pan-y, touch-callout and real-hardware check (from emilkowalski/skills mobile-native); keeps hover gating, overscroll-behavior, rem breakpoints, sticky-focus padding and translate="no" guidance that upstream moved to unvendored better-ui or dropped'
   house_rules_patches: "Portable provenance and review verdict; unique SVG title and desc ids"
@@ -115,22 +115,23 @@ Text must survive 200% resize (1.4.4), and the page must reflow at 320px width w
 
 ## Before you finish
 
-| Pattern                                                                      | Fix                                                                                                     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `outline: none` or `outline-none` with no `focus-visible` replacement nearby | Restore the browser ring or add a verified custom one                                                   |
-| `<div onClick` or `<span onClick`                                            | Use `<button>`, or `<a href>` when it navigates                                                         |
-| `role="button"` or `role="tab"` with no `onKeyDown`                          | Use the native element, or implement the APG key map                                                    |
-| `tabIndex={1}` or any positive `tabindex`                                    | Fix the DOM order and use `0`                                                                           |
-| `disabled={!isValid}` on a submit button                                     | Keep it enabled and validate on submit; a destructive confirmation's one stated requirement may gate it |
-| `{msg && <div role="status">`, region mounted with its text                  | Render the empty region first and update its text                                                       |
-| `aria-live="assertive"` on a success toast                                   | `role="status"`                                                                                         |
-| `<img` with no `alt` attribute                                               | `alt=""` if decorative, otherwise describe the purpose                                                  |
-| `aria-label` whose text omits the visible label                              | Start the name with the visible text                                                                    |
-| `aria-hidden` on an ancestor of a button, link or input                      | Remove it, or make the subtree inert                                                                    |
-| `maximum-scale=1` or `user-scalable=no`                                      | Remove it                                                                                               |
-| Hover treatment stuck after a tap on touch                                   | Gate hover styling with `@media (hover: hover)`                                                         |
-| Tooltip on a natively `disabled` control                                     | Text beside it, or `aria-disabled` so it stays focusable                                                |
-| `onDragStart` or a drag library with no button alternative                   | Add a single-pointer path to the same result                                                            |
+| Pattern                                                                       | Fix                                                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `outline: none` or `outline-none` with no `focus-visible` replacement nearby  | Restore the browser ring or add a verified custom one                                                   |
+| `<div onClick` or `<span onClick`                                             | Use `<button>`, or `<a href>` when it navigates                                                         |
+| `role="button"` or `role="tab"` with no `onKeyDown`                           | Use the native element, or implement the APG key map                                                    |
+| `tabIndex={1}` or any positive `tabindex`                                     | Fix the DOM order and use `0`                                                                           |
+| `overflow: auto` or `overflow-x: auto` on a container with no focusable child | `tabindex="0"`, `role="region"` and an accessible name                                                  |
+| `disabled={!isValid}` on a submit button                                      | Keep it enabled and validate on submit; a destructive confirmation's one stated requirement may gate it |
+| `{msg && <div role="status">`, region mounted with its text                   | Render the empty region first and update its text                                                       |
+| `aria-live="assertive"` on a success toast                                    | `role="status"`                                                                                         |
+| `<img` with no `alt` attribute                                                | `alt=""` if decorative, otherwise describe the purpose                                                  |
+| `aria-label` whose text omits the visible label                               | Start the name with the visible text                                                                    |
+| `aria-hidden` on an ancestor of a button, link or input                       | Remove it, or make the subtree inert                                                                    |
+| `maximum-scale=1` or `user-scalable=no`                                       | Remove it                                                                                               |
+| Hover treatment stuck after a tap on touch                                    | Gate hover styling with `@media (hover: hover)`                                                         |
+| Tooltip on a natively `disabled` control                                      | Text beside it, or `aria-disabled` so it stays focusable                                                |
+| `onDragStart` or a drag library with no button alternative                    | Add a single-pointer path to the same result                                                            |
 
 ## Reporting
 

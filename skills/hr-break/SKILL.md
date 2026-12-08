@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/break/
   local_patches: "Explicit-only; routes findings to the hr-better-* skills; conditional Next server-client boundary, viewport versus containers, owned-server stop; schema/plural/missing-data axes; upstream skipped-observation/fixture/explicit-cleanup refinements; no state-machine install"
   house_rules_patches: "Portable provenance; hr- skill names"

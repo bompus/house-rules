@@ -191,7 +191,7 @@ Copyright (c) 2026 Lauren Tan
 
 ## jakubkrehel/skills
 
-Source: https://github.com/jakubkrehel/skills (compared at revision `672ae44ace6aaed65b86cbb1e2fd6fbea0e79578`)
+Source: https://github.com/jakubkrehel/skills (compared at revision `185cb53a3035d48212cb9b553770400c89e249f3`)
 
 - `skills/hr-better-accessibility/`, `skills/hr-better-colors/`, `skills/hr-better-layout/`,
   `skills/hr-better-typography/` and `skills/hr-better-writing/`: adapted skill bundles,

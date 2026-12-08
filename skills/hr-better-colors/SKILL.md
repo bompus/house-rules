@@ -4,7 +4,7 @@ description: "Color rules for web UI: palette ramps, semantic color tokens, colo
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/better-colors/
   local_patches: "Use-when description; 14pt bold = 18.67px; P3 fallback severity matches Reporting; better-ui handoff dropped (not vendored); enforce tokens with a lint or guard; gamut mapping described as chroma reduction; light-end spacing outranks even lightness steps"
   house_rules_patches: "Portable provenance and review verdict"

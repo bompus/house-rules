@@ -4,7 +4,7 @@ description: "Interface copy rules: button and link labels, error messages, empt
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/better-writing/
   local_patches: "Use-when description; plural check at 0, 1 and many (from emilkowalski/skills break-ui)"
   house_rules_patches: "Portable provenance and review verdict"

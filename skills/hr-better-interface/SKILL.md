@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/better-interface/
   local_patches: "Explicit-only; routes findings to the hr-better-* skills (better-ui is not included); count-first inventory, stock scanner and read-only review; selective upstream verdict/evidence-format clarity; 672ae44 reviewed, upstream heading flattening, verify-first section order and description rewording not ported, motion and better-motion not included (numbered principles and the stock-scan step stay)"
   house_rules_patches: "Portable provenance; hr- skill names"

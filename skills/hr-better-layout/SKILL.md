@@ -4,7 +4,7 @@ description: "Layout rules for web UI: grouping, alignment, spacing, reading ord
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 672ae44ace6aaed65b86cbb1e2fd6fbea0e79578
+  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
   upstream_path: skills/better-layout/
   local_patches: "Use-when description; better-ui handoff dropped (not vendored); dvh/svh, viewport-fit, theme-color and row-squeeze rules (from emilkowalski/skills)"
   house_rules_patches: "Portable provenance and review verdict"
@@ -68,6 +68,14 @@ Content scrolls beneath sticky chrome. Set `scroll-padding-block-start` to the s
 
 Breakpoints come from the content, not device presets. Keep the expanded layout until it stops fitting, then collapse. Prefer container queries for component-level adaptation, and test the smallest and largest supported sizes first. See [spacing-and-adaptivity.md](spacing-and-adaptivity.md#hold-structure-until-it-breaks).
 
+## Say which children shrink
+
+Flex items shrink by default, but never below their content's minimum width. A row that pairs a fixed-size item with text needs both defaults overridden.
+
+Set `flex-shrink: 0` on icons, avatars, checkboxes and icon buttons, or a tight row squashes a circle into a capsule. It goes on the flex item, which is the wrapper when there is one.
+
+Set `min-width: 0` on the child that holds text and `minmax(0, 1fr)` on a `1fr` grid track. Without them a long word, URL, ID or wide table pushes the layout past the viewport. Ellipsis and `overflow-wrap: break-word` do nothing in a flex child until it has `min-width: 0`. See [spacing-and-adaptivity.md](spacing-and-adaptivity.md#say-which-children-shrink).
+
 ## Plan for growth and clipping
 
 Translated strings grow, and short ones grow proportionally more, so a one-word button label is the riskiest thing on the screen. Size text containers with `max-width` and `min-height`, never a fixed width or height, and let rows wrap. Test with pseudo-localization and one long-string locale such as German.
@@ -76,20 +84,22 @@ Never park a critical action where resizing, zoom or scrolling clips it. Keep it
 
 ## Before you finish
 
-| Detection pattern                                                                                       | Fix                                                                               |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `grid-template-columns: … 1fr` or a flex child holding long text or a wide table, overflowing its track | `minmax(0, 1fr)` on the track, `min-width: 0` on the flex child                   |
-| `width: 100vw`                                                                                          | `width: 100%`; `100vw` includes the scrollbar and scrolls horizontally on desktop |
-| `height: 100vh` on a full-height mobile pane or hero                                                    | `100dvh` for a shell that tracks the browser chrome, `100svh` for a first screen  |
-| Long text pushes a row's trailing action off-screen or squashes its avatar                              | `min-width: 0` on the text column, `flex-shrink: 0` on fixed-size items           |
-| `height:` with a fixed length on a box holding text                                                     | `min-height`, or `max-height` with `overflow-y: auto`                             |
-| `@media (max-width: …)` inside a reusable component                                                     | `@container` on the component's parent                                            |
-| `container-type: inline-size` on a flex item, inline-block or absolute element with no width            | Give it a definite width; size containment collapses a shrink-to-fit box to zero  |
-| `env(safe-area-inset-*)` with no `viewport-fit=cover` in the viewport meta                              | Add it, or the insets resolve to `0`                                              |
-| `inset-inline-*` or `*-inline-*` combined with `safe-area-inset-left` or `-right`                       | Physical `left` or `right` with the matching inset, plus a `[dir="rtl"]` override |
-| `float: left` on mirrored UI                                                                            | `float: inline-start`                                                             |
-| `translateX` or `background-position: left` on mirrored UI                                              | A `[dir="rtl"]` override; neither has a logical form                              |
-| Sticky header with no `scroll-padding-block-start`                                                      | Set it to the header height                                                       |
+| Detection pattern                                                                               | Fix                                                                               |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `grid-template-columns: … 1fr` on a track holding long text or a wide table                     | `minmax(0, 1fr)`                                                                  |
+| `text-overflow: ellipsis`, `truncate` or `overflow-wrap` on a flex child with no `min-width: 0` | `min-width: 0` on the flex child                                                  |
+| `border-radius: 50%`, `rounded-full` or an `<svg>` on a flex child with no `flex-shrink: 0`     | `flex-shrink: 0` on the flex item                                                 |
+| `width: 100vw`                                                                                  | `width: 100%`; `100vw` includes the scrollbar and scrolls horizontally on desktop |
+| `height: 100vh` on a full-height mobile pane or hero                                            | `100dvh` for a shell that tracks the browser chrome, `100svh` for a first screen  |
+| Long text pushes a row's trailing action off-screen or squashes its avatar                      | `min-width: 0` on the text column, `flex-shrink: 0` on fixed-size items           |
+| `height:` with a fixed length on a box holding text                                             | `min-height`, or `max-height` with `overflow-y: auto`                             |
+| `@media (max-width: …)` inside a reusable component                                             | `@container` on the component's parent                                            |
+| `container-type: inline-size` on a flex item, inline-block or absolute element with no width    | Give it a definite width; size containment collapses a shrink-to-fit box to zero  |
+| `env(safe-area-inset-*)` with no `viewport-fit=cover` in the viewport meta                      | Add it, or the insets resolve to `0`                                              |
+| `inset-inline-*` or `*-inline-*` combined with `safe-area-inset-left` or `-right`               | Physical `left` or `right` with the matching inset, plus a `[dir="rtl"]` override |
+| `float: left` on mirrored UI                                                                    | `float: inline-start`                                                             |
+| `translateX` or `background-position: left` on mirrored UI                                      | A `[dir="rtl"]` override; neither has a logical form                              |
+| Sticky header with no `scroll-padding-block-start`                                              | Set it to the header height                                                       |
 
 ## Reporting
 
