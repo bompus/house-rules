@@ -210,6 +210,8 @@ A query styles only descendants of the container, never the container itself. `c
 }
 ```
 
+Badges and trailing actions take `flex-shrink: 0` like the avatar, so long text cannot push the action off the row. Top-align the row (`align-items: flex-start`) once the text can wrap to several lines.
+
 ## Plan for growth and clipping
 
 ```css
@@ -232,12 +234,6 @@ A query styles only descendants of the container, never the container itself. `c
   overflow: hidden;
 }
 ```
-
-**Rows squeeze from the middle.** In a row of avatar, text and trailing action, long text pushes the action off the row unless the text column may shrink below its content width:
-
-- `min-width: 0` on the flex text column, or `minmax(0, 1fr)` for a grid track. The default `min-width: auto` refuses to shrink.
-- `flex-shrink: 0` on avatars, icons, badges and trailing actions, so they keep their size instead of squashing into ovals.
-- Top-align the row (`align-items: flex-start`) once the text can wrap to several lines.
 
 Fixed-height containers clip text at 200% zoom and in long locales. Use `min-height` where a floor is needed. Where a box must cap its height, pair `max-height` with `overflow-y: auto`.
 
