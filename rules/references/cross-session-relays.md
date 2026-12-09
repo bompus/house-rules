@@ -30,6 +30,22 @@ message and say so. A report that cannot wait, such as a security or production
 risk, goes anyway: say in the message that it may cancel the wait, and tell the
 user what it cancelled.
 
+### Avoiding duplicate offers and release collisions
+
+Before offering the user a decision on follow-up or cross-repository work that
+another active session or coordinator may already own or have decided, check
+active plans, open pull requests and coordinator records so two sessions do not
+present duplicate or conflicting questions. When a matching item is already
+recorded or owned elsewhere, defer to its owner or hand the context there
+instead of raising a second offer; if a record cannot be reached, say what was
+not checked rather than claiming no conflict exists.
+
+Before starting or merging next-cycle changes on a repository, check its open
+pull requests, active branches and plans for an in-flight release, and hold
+non-release edits and merges to the default branch until the release tags,
+aborts or defers. Do not hold fixes that block the in-flight release itself or
+urgent escalations such as security or production risks.
+
 ### When a change counts
 
 A source notice informs owners that pushed source moved, whereas only an installed
