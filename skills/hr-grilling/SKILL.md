@@ -4,7 +4,7 @@ description: "Stress-test a plan, decision, or idea via relentless interview. Us
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
-  upstream_ref: 72188b29f453b07d5759c56e303e1542cb1cea92
+  upstream_ref: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
   upstream_path: skills/productivity/grilling/
   house_rules_patches: "Portable provenance; hr- skill names"
 ---
@@ -42,6 +42,6 @@ Finding _facts_ is your job, never the user's. When a frontier question needs a 
 
 Answer a fact inline when one call would do. Dispatch a read-only sub-agent with a fresh context window when it is a real hunt, using the current host's native mechanism and the repository's model-selection rules.
 
-Stop when the material decisions needed for the selected goal are settled. Record reasonable implementation assumptions and any deferred questions with their triggers. Do not invent more branches merely to exhaust the design tree. If the user explicitly asks for exhaustive exploration, continue within that requested scope. Confirm the shared understanding before implementation; confirmation of the discussion does not expand implementation authority.
+Stop when the material decisions needed for the selected goal are settled and every required fact has been looked up. Record reasonable implementation assumptions and any deferred questions with their triggers. Do not invent more branches merely to exhaust the design tree. If the user explicitly asks for exhaustive exploration, continue within that requested scope. Confirm the shared understanding before implementation; confirmation of the discussion does not expand implementation authority.
 
 Asked to capture the outcome as docs (ADRs, glossary) rather than just reach agreement? Run the `hr-domain-modeling` skill alongside this one.

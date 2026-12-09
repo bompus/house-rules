@@ -4,9 +4,9 @@ This notice accompanies the hr-grilling bundle when copied on its own.
 
 ## mattpocock/skills
 
-Source: https://github.com/mattpocock/skills/tree/72188b29f453b07d5759c56e303e1542cb1cea92/skills/productivity/grilling
+Source: https://github.com/mattpocock/skills/tree/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/productivity/grilling
 
-Adapted from `skills/productivity/grilling/` at revision `72188b29f453b07d5759c56e303e1542cb1cea92`.
+Adapted from `skills/productivity/grilling/` at revision `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`.
 
 Copyright (c) 2026 Matt Pocock
 

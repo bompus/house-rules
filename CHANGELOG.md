@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `hr-grilling` moves to mattpocock/skills `1fffdf0`: adds "every required fact has been looked up" to the stopping condition (1-line change since `72188b2`). No new files, commands, or network use.
+
 ## 0.29.0 - 2026-12-09
 
 - Pull-request sizing, risky-code isolation and review-round stops (pointer-mode rules and skill-catalog descriptions unchanged): `hr-writing-pr` (`SKILL.md` and `references/splitting.md`) adds authored-line targets (`<= 300`, split past `300–400` unless indivisible; `<= 150–200` for risky code), upfront risky-code isolation and round-1 `Known limits` on risky or boundary-parsing pull requests; `rules/references/repository-work.md` (referenced from `hr-pr-followup`) adds whole-class fixes in rounds 1–2 on risky code, stopping after two consecutive rounds with new material findings to propose cutting scope before round 3 (preserving an unfiltered clean-review round afterward), and never pushing new commits past an automated reviewer's round limit without user direction.

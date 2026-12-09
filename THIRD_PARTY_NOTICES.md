@@ -110,7 +110,7 @@ Source: https://github.com/mattpocock/skills (compared at revision `d81f3a1`)
 - `skills/hr-domain-modeling/`: adapted from `skills/engineering/domain-modeling/`
   at revision `72188b29f453b07d5759c56e303e1542cb1cea92`.
 - `skills/hr-grilling/`: adapted from `skills/productivity/grilling/` at revision
-  `72188b29f453b07d5759c56e303e1542cb1cea92`.
+  `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`.
 
   These three bundles carry their MIT notice.
 
