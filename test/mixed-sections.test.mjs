@@ -176,7 +176,21 @@ test("the mixed sections shrink in the written rules", (t) => {
 const root = join(import.meta.dirname, "..");
 const flat = (/** @type {string} */ text) => text.replace(/\s+/g, " ").trim();
 const sentences = (/** @type {string} */ text) =>
-  flat(text.replace(/^## .+$/m, "")).split(/(?<=[.;:])\s+(?=[A-Z`"])/);
+  text
+    .replace(/^## .+$/m, "")
+    .split(/^(?=### .+$)/m)
+    .flatMap((block) => {
+      const trimmed = block.trim();
+      if (!trimmed) {
+        return [];
+      }
+      const headingMatch = /^(### .+)\n+([\s\S]*)$/.exec(trimmed);
+      if (headingMatch) {
+        const [, heading = "", body = ""] = headingMatch;
+        return [heading.trim(), ...flat(body).split(/(?<=[.;:])\s+(?=[A-Z`"])/)].filter(Boolean);
+      }
+      return flat(trimmed).split(/(?<=[.;:])\s+(?=[A-Z`"])/);
+    });
 const MOVED = {
   "Repository work": [
     "A trivially mechanical change, one a formatter",
@@ -223,10 +237,12 @@ const MOVED = {
     "Where the run ends with the question still pending",
     "A report that cannot wait",
     "### Avoiding duplicate offers and release collisions",
+    "Before offering the user a decision",
     "When a matching item is already recorded or owned elsewhere",
     "Before starting or merging next-cycle changes on a repository",
     "Do not hold fixes that block the in-flight release itself",
     "### When a change counts",
+    "A source notice informs owners",
   ],
 };
 const ORIGINALS = {
