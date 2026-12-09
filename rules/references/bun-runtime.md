@@ -28,10 +28,13 @@ A contributor or CI job lacking Bun is not a reason to choose another runtime.
 Name Bun as a prerequisite in the repository's contributing guide and install it
 in CI with a pinned `oven-sh/setup-bun` step.
 
-Prefer `bun <script>` over `bun run <name>` when a caller parses pure JSON from
-stdout, because `bun run` can prefix a command line before the script's output.
+When a caller parses pure JSON from stdout, keep stdout separate from stderr
+diagnostics and pass `--silent` to `bun run` (`bun run --silent <name>`) when
+the package task's command echo must also be suppressed, rather than bypassing
+the `package.json` entry and dropping its arguments or lifecycle steps.
 Single-quote inline `bun -e '...'` programs so the shell does not expand `$`
 expressions before Bun sees them. Update `patches/*.patch` through
-`bun patch <pkg>@<ver>`, editing `node_modules/<pkg>` and running
-`bun patch --commit node_modules/<pkg>`, rather than hand-editing the patch file;
-record the upstream issue and drop condition beside each patch.
+`bun patch <pkg>@<ver>`, verify the package name and version in the exact
+directory Bun prepares before editing it, and commit that same directory with
+`bun patch --commit <dir>`, rather than hand-editing the patch file; record
+the upstream issue and drop condition beside each patch.

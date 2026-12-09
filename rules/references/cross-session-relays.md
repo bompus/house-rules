@@ -33,12 +33,12 @@ user what it cancelled.
 ### When a change counts
 
 A source notice informs owners that pushed source moved, whereas only an installed
-or deployed change reaches live sessions; scope refresh expectations by when the
-host loads each artifact:
+or deployed change can take effect; scope refresh notices and adoption checks by
+when each artifact loads and what makes a live session pick up the new revision:
 
-| Change                                                                                  | Loaded when                     | Sessions it reaches                                                                      |
-| --------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| Always-on rules, repository instruction files (`AGENTS.md`), MCP tools or server config | Session start                   | Every live session that loads the changed file                                           |
-| Skill name, description or catalog entry                                                | Session start                   | Live sessions of every host that lists the skill                                         |
-| Skill body or script                                                                    | When the skill runs             | Sessions that already ran it; others read the new text on next use                       |
-| Cross-repository decision or priority changing another session's work                   | When the owner reads the record | The owning sessions named in the record (a request, so it goes as a relay, not a notice) |
+| Change                                                                                  | Loaded when                     | Sessions needing notice and how they load it                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Always-on rules, repository instruction files (`AGENTS.md`), MCP tools or server config | Session start                   | Every live session that loads the changed file; stays stale until a host reload, reread or new session  |
+| Skill name, description or catalog entry                                                | Session start                   | Live sessions on hosts that list the skill; stays stale until a host catalog reload or new session      |
+| Skill body or script                                                                    | When the skill runs             | Live sessions that already read the body (must reread it); unread sessions and next script runs load it |
+| Cross-repository decision or priority changing another session's work                   | When the owner reads the record | The owning sessions named in the record (a request, so it goes as a relay, not a notice)                |

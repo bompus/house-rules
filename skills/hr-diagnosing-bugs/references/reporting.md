@@ -66,8 +66,9 @@ submission; do not fall back to `gh issue create` and drop the form's labels.
 When you lack write access to a repository, `gh issue create --attach` fails with
 an error stating that attaching files requires write access. Open
 `https://github.com/<owner>/<repo>/issues/new` (or the repository's template form
-URL when it has one) in a signed-in browser, upload each image through a text
-field's file-upload control, and replace the inserted placeholder `alt="Image"`
+URL when it has one) in a signed-in browser, use the form's designated upload
+field when it renders, or otherwise upload each image through a Markdown-capable
+text field's file-upload control and replace the inserted placeholder `alt="Image"`
 with descriptive alt text while keeping the uploaded `src`. Hand the user the
 text and image files only when no signed-in browser is available or browser upload
 fails.
