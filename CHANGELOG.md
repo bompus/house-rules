@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- Testing, simplification and live-browser skills add targeted craft rules: `hr-test-audit` adds `references/behavior-vs-structure.md` covering contract boundaries versus internal stubs, stateful fakes and sink stubs, seeded private keys and silent dead spies; `hr-ponytail` and `hr-ponytail-review` require preserving readable variable names when simplifying, and `hr-ponytail` adds prefer-extending-existing-files and pre-commit removal trials for suspected speculative single-caller layers; `hr-explain-interface` and `hr-diagnosing-bugs` stop live-state verification on live-session browser attach failures instead of downgrading to `curl` or saved HTML (preserving `no-browser.md` for public static pages and independent source analysis).
+
 ## 0.28.0 - 2026-12-08
 
 - The `hr-better-*` skills, `hr-break` and `hr-explain-interface` move to jakubkrehel/skills `185cb53` (the bundles upstream left untouched change only their pin): `hr-better-layout` adds a "Say which children shrink" section (`flex-shrink: 0` on icons and avatars, `min-width: 0` on the text child, `minmax(0, 1fr)` on a `1fr` track) and splits the grid and flex overflow row of its detection table into three (the older "Rows squeeze from the middle" block folds into the new section, keeping its badge and top-align advice); `hr-better-accessibility` adds the rule that a scroll container with no focusable content takes `tabindex="0"`, `role="region"` and an accessible name. `hr-break` omits upstream's new one-sentence pointer to `viewport-audit`, which is not vendored.

@@ -7,14 +7,15 @@ metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 6f1c2bfff0c837d268929a7c4e490918eb4fab29
   upstream_path: skills/ponytail/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names"
+  house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files and pre-commit layer ablation"
 ---
 
 # Ponytail
 
 Choose the least complexity that meets the requested behavior while preserving
-clarity, correctness and maintainability. Fewer lines or files are useful only
-when they improve that outcome.
+clarity, correctness and maintainability. Fewer lines, fewer files or shorter
+variable names are useful only when they improve that outcome; do not compress
+variable names into unreadable shorthand.
 
 ## Scope and intensity
 
@@ -52,6 +53,15 @@ moving a guard into a shared function is always correct.
 Avoid boilerplate and abstractions for hypothetical needs. A single implementation
 can justify a boundary when it serves a concrete current requirement. Prefer
 focused changes at the right boundary over minimizing file or line count.
+
+Prefer extending an existing file over creating a new one: search for an existing
+file in the same domain first, and add a new file only for an isolated domain, a
+dependency boundary the parent must not import, or splitting a file that outgrew
+a reader's hold (dedicated test files follow project layout). Before committing, test suspected speculative single-caller wrappers, helpers,
+adapters, registries or files outside dedicated tests or isolated domain units by
+deleting or inlining them against the proof test; keep a layer when removing it
+breaks the proof, drops a stated requirement, or loses concrete clarity or
+boundary isolation.
 
 For a requested cache, choose an existing mechanism if it meets the required
 freshness, bounds, concurrency and failure behavior. Ultra intensity removes

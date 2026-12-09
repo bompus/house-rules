@@ -44,7 +44,10 @@ For performance regressions, establish a measured baseline before changing code.
 If reproduction is unavailable, continue useful source and artifact analysis,
 label hypotheses as unverified, and report what would confirm them. Ask for
 missing access or evidence only when it blocks further progress. Production
-instrumentation still requires the applicable authorization.
+instrumentation still requires the applicable authorization. When a diagnosis depends on a live browser session or authenticated page state and
+the browser attach fails, stop live-state verification and report the attach
+failure instead of substituting `curl` or saved HTML, while continuing any
+independent source or artifact analysis.
 
 ## Distinguish causes
 

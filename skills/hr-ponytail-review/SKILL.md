@@ -6,14 +6,15 @@ metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5
   upstream_path: skills/ponytail-review/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names"
+  house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names"
 ---
 
 # Ponytail review
 
 Review the requested diff for concrete opportunities to reduce complexity and
-maintenance burden. Keep the review read-only. Fewer lines are not a goal when
-they hide intent, weaken safeguards or change required behavior.
+maintenance burden. Keep the review read-only. Fewer lines or shorter variable
+names are not a goal when they hide intent, weaken safeguards or change required
+behavior.
 
 ## Evaluate a candidate
 

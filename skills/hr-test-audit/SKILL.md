@@ -86,7 +86,9 @@ case for each combination of three or more settings already known to interact,
 such as one behind a past bug or a documented constraint.
 
 Then check the test against the junk patterns below. A match fails the gate
-unless the retention bar names the contract it independently guards.
+unless the retention bar names the contract it independently guards. For external
+boundary vs internal stub rules, stateful fakes, seeded private keys and silent
+dead spies, read [Test behavior, not structure](references/behavior-vs-structure.md).
 
 ## Representative test data
 
