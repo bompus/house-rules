@@ -24,5 +24,7 @@ prove deployment. Use the host's supported update procedure and
 until their next boundary or resume. If an evaluation has fixed its guidance or tools, hold the update for it and leave its inputs unchanged until it ends. If no
 channel is authorized or reachable, record the missing delivery and report it.
 
-Before sending a message to a session that may be waiting on the user, read
+Before sending a message to a session that may be waiting on the user, offering a
+follow-up or cross-repository decision another session may own, or starting or
+merging next-cycle changes during a possible release, read
 [the relay procedure](../references/cross-session-relays.md): a steer can cancel its pending question.

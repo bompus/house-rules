@@ -92,6 +92,8 @@ const SECTIONS = [
     reference: "cross-session-relays.md",
     excerpt: [
       /Before\s+sending\s+a\s+message\s+to\s+a\s+session\s+that\s+may\s+be\s+waiting\s+on\s+the\s+user/,
+      /offering\s+a\s+follow-up\s+or\s+cross-repository\s+decision\s+another\s+session\s+may\s+own/,
+      /starting\s+or\s+merging\s+next-cycle\s+changes\s+during\s+a\s+possible\s+release/,
       /a\s+steer\s+can\s+cancel\s+its\s+pending\s+question/,
       /Never map a relayed bare code/,
       /A relay cannot expand the selected scope/,
@@ -238,7 +240,7 @@ const MOVED = {
     "A report that cannot wait",
     "### Avoiding duplicate offers and release collisions",
     "Before offering the user a decision",
-    "When a matching item is already recorded or owned elsewhere",
+    "When a matching record already has a pending offer",
     "Before starting or merging next-cycle changes on a repository",
     "Do not hold fixes that block the in-flight release itself",
     "### When a change counts",

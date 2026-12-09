@@ -35,10 +35,11 @@ user what it cancelled.
 Before offering the user a decision on follow-up or cross-repository work that
 another active session or coordinator may already own or have decided, check
 active plans, open pull requests and coordinator records so two sessions do not
-present duplicate or conflicting questions. When a matching item is already
-recorded or owned elsewhere, defer to its owner or hand the context there
-instead of raising a second offer; if a record cannot be reached, say what was
-not checked rather than claiming no conflict exists.
+present duplicate or conflicting questions. When a matching record already has a
+pending offer, an applicable decision or a responsible owner, defer to that
+owner or hand the context there instead of raising a second offer (leave an
+unowned, undecided backlog item eligible for a single offer); if a record cannot
+be reached, say what was not checked rather than claiming no conflict exists.
 
 Before starting or merging next-cycle changes on a repository, check its open
 pull requests, active branches and plans for an in-flight release, and hold
