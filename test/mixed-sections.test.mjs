@@ -198,6 +198,8 @@ const MOVED = {
     "Verify suspected file corruption or damage by reading the working file directly",
   ],
   "Coordination and isolation": [
+    "Before stopping a port owner found with",
+    "When a checkout or build slows down",
     "A detached long run must outlive the call",
     "Run a long job under a supervisor that outlives the session",
     "Ask for evidence, checks run",
@@ -209,6 +211,7 @@ const MOVED = {
   "Shared machine load": [
     "`nproc --all` ignores a cgroup CPU quota",
     "Use the cap yourself",
+    "Run ordinary background builds and checks under",
     "A small cap can OOM-kill a job that only reads a file",
     "Where the sysctl exists",
     "Setting it to 0 changes reclaim",

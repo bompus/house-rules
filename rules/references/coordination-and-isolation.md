@@ -5,7 +5,11 @@ branch ownership independently before treating them as free to edit or remove.
 
 Stop only processes you started, by the PID you recorded when starting them.
 Never kill by pattern (`pkill -f`, `pgrep | kill`, or a PID found by matching
-a name or path): other sessions' servers and your own agent can match.
+a name or path): other sessions' servers and your own agent can match. Before
+stopping a port owner found with `ss` or `lsof`, confirm that its working
+directory (such as `/proc/<pid>/cwd` on Linux) is your own checkout or worktree.
+When a checkout or build slows down, check your own leftover processes' age, CPU,
+memory and parent before stopping them.
 
 Prefer
 commands that exit; for servers, watchers and other long runs, record the PID,

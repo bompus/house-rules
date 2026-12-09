@@ -13,7 +13,9 @@ and, where `nproc` exists, never above it with `OMP_NUM_THREADS` unset (it honor
 affinity mask). `nproc --all` ignores a
 cgroup CPU quota, because counters that follow a quota differ on fractions (on a 16-CPU
 host, a 1.5 CPU quota reads 1 in Node and Bun, 2 in uutils `nproc` and 16 in GNU
-`nproc`). Use the cap yourself when you set a tool's worker count.
+`nproc`). Use the cap yourself when you set a tool's worker count. Run ordinary
+background builds and checks under `nice -n 10` when available so interactive work
+stays responsive.
 
 A benchmark, timing run or other performance measurement keeps every rule of
 `hr-benchmarking`. That includes keeping other work from competing with the run

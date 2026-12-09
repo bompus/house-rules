@@ -9,8 +9,8 @@ Two modes share one value bar: a test earns its upkeep by protecting observable
 behavior, a credible regression, or an independent contract. **Authoring mode**
 gates each new or changed test before it lands. **Audit mode** finds existing
 tests that fail the bar and removes them in small, evidenced batches. For the
-red-green loop itself, use a TDD skill where one is installed; this skill decides which tests are worth
-keeping.
+red-green loop itself, use `hr-tdd` when installed; this skill decides which tests
+are worth keeping.
 
 ## Authoring gate
 

@@ -15,3 +15,7 @@ Use this when a finding is about where text belongs, not whether it is correct.
 - A script's usage manual belongs in the script's own header, not in an
   always-loaded instruction file; an index line plus a pointer is enough there.
   Generate a hand-kept index of a directory, or cut it.
+- Keep each root-to-working-directory instruction chain (such as root and nested
+  `AGENTS.md` files) under the host's configured size cap (Codex defaults to
+  `project_doc_max_bytes = 32768` UTF-8 bytes unless overridden) so trailing rules
+  are not silently truncated.
