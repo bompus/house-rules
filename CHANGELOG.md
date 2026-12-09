@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `hr-maintainability-review` adds `references/component-splits.md` (linked from `SKILL.md`) covering Vue component and composable responsibility-boundary splits, composable encapsulation, local UI state versus composables, prop relay versus typed `InjectionKey` `provide`/`inject`, empty wrappers and reactive prop getters (`() => count` on Vue 3.5+ destructured `defineProps()`, `() => props.count` on earlier versions).
 - Testing, simplification and live-browser skills add targeted craft rules: `hr-test-audit` adds `references/behavior-vs-structure.md` covering contract boundaries versus internal stubs, stateful fakes and sink stubs, seeded private keys and silent dead spies; `hr-ponytail` and `hr-ponytail-review` require preserving readable variable names when simplifying, and `hr-ponytail` adds prefer-extending-existing-files and pre-commit removal trials for suspected speculative single-caller layers; `hr-explain-interface` and `hr-diagnosing-bugs` stop live-state verification on live-session browser attach failures instead of downgrading to `curl` or saved HTML (preserving `no-browser.md` for public static pages and independent source analysis).
 
 ## 0.28.0 - 2026-12-08

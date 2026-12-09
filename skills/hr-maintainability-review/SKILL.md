@@ -68,7 +68,9 @@ not reviewed. Report gaps rather than claiming a complete audit from a sample.
   before this change lands, and where the seam is. A change that takes a
   file from under 1,000 lines to over 1,000 is a finding by default. Keeping
   the larger file is acceptable only when the author gives a structural reason
-  and the file is still easy to find your way around.
+  and the file is still easy to find your way around. For Vue component and
+  composable split boundaries, read
+  [Splitting Vue components and composables](references/component-splits.md).
 - **Pass-through layers.** Wrappers, adapters and services that forward calls
   with renamed arguments. Indirection must buy clarity, isolation or a real
   second implementation. Test a suspect module by imagining it deleted: if its
