@@ -21,6 +21,13 @@ abstractions out. When performance requires a larger change, show measurements
 explaining why the simpler approach is insufficient and what the added
 complexity achieves.
 
+Keep one concern per pull request: target at most 300 authored changed lines
+(excluding lockfiles and generated fixtures), split past 300 to 400 lines unless
+indivisible, and isolate risky code (credentials, deletion, permissions or
+untrusted input) upfront in its own pull request targeting at most 150 to 200
+authored lines instead of mixing it with low-risk fixes or another risky concern
+(`references/splitting.md`).
+
 ## Material changes to an existing PR
 
 When an existing PR needs major or material changes, replace it with a new
@@ -58,6 +65,8 @@ Open the body with one sentence that states the benefit, before any problem deta
 - **Refactor:** motivation, the structural change, and evidence that required behavior is preserved.
 
 Explain implementation details only when they clarify a decision or help assess correctness. Include compatibility, dependency, migration, or documentation implications when the diff creates them. When the change has a hard-to-reverse surface (host-level effects such as `sudo install-deps`, migrations, destructive actions), say so in one sentence; never a fixed risk section, and nothing on purely additive changes.
+
+For pull requests that touch risky code (credentials, deletion, permissions or untrusted input) or parse untrusted or boundary inputs, include a `Known limits` section in the pull request body before the first review (write `None` if there are none), listing each decided tradeoff or accepted bound in one line; settle it before the final push, and never use it to waive a security hole, data loss, a mandatory repository rule, or an undecided open finding. For other changes, omit `Known limits` unless keeping an accepted tradeoff that a later review round would otherwise re-raise.
 
 For a change too large to read in the diff's file order, give a reading order. Use a short numbered list where each step says what it accomplishes ("the contract, then the service that implements it, then its callers"), and anchor load-bearing claims with `path:line`. Put mechanical files in a last step that says what you checked and the pattern that holds ("same rename in all nine drivers"). Add a "Decisions for you" list only when the reviewer has a call that tests cannot make: a tradeoff, a compatibility promise, a product or scope choice, or an accepted risk. Leave bugs, missing tests and nits out of it, and omit the list when there is no such call. Name adjacent work you left out on purpose in a "Not covered" line.
 

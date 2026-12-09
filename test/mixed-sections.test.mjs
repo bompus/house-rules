@@ -212,6 +212,9 @@ const MOVED = {
     "The push script resolves the base and the head once",
     "Before the first check in a fresh worktree or clone",
     "Verify suspected file corruption or damage by reading the working file directly",
+    "When reviewing risky code",
+    "Once the user chooses how to proceed",
+    "Once an automated reviewer reaches its round limit",
   ],
   "Coordination and isolation": [
     "Before stopping a port owner found with",

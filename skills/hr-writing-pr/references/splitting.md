@@ -5,6 +5,19 @@ A request for a split proposal authorizes analysis. Execute a selected split
 within the user's existing authorization; ask only about unresolved scope.
 Repository guidance owns checks, submission, landing and cleanup.
 
+## Sizing and risky-code isolation
+
+Keep one concern per pull request and split multi-item audits, phases and
+simplification passes before opening pull requests: if a title needs a list of
+unrelated fixes, split first. Target at most 300 authored changed lines
+(excluding lockfiles and generated fixtures), and split past 300 to 400 lines
+unless splitting would break a single indivisible change.
+
+Isolate risky code (credentials, deletion, permissions or untrusted input)
+upfront: never mix risky changes with low-risk fixes or a second risky concern
+in one pull request, and target at most 150 to 200 authored lines per risky pull
+request.
+
 ## Establish what belongs to the task
 
 Identify the default branch and the checkout's committed, staged, unstaged and
