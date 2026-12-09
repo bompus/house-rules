@@ -24,8 +24,11 @@ already mock makes the rule circular.
 ## Stateful fakes and sink stubs
 
 When a fake holds state (such as an in-memory storage map), assert the resulting
-state rather than the call log, so splitting or batching writes does not break the
-test. Check call logs only when call count or call order is itself the contract.
+state whenever it captures the full contract, so splitting or batching writes does
+not break the test. Asserting on externally observable arguments or payloads sent
+across a contract boundary (such as a recorded message's recipient and body) tests
+observable behavior; reserve assertions on call count or call order for cases where
+count or order is itself the contract.
 
 A stub used solely as a sink to stop a real side effect is fine while no test
 asserts on calls to that sink. For work-avoidance invariants ("does not
@@ -43,5 +46,8 @@ path that populates the key, or assert the observable behavior the key gates.
 
 A spy attached to a function that production code no longer calls records zero
 calls, so a negative assertion (`not.toHaveBeenCalled`) keeps passing silently.
-When moving or removing a function, update every spy on it, and pair negative spy
-bounds with a positive test proving the spy observes the live call path.
+When moving or removing a function, update every spy on it, and prove negative spy
+bounds still observe the live call path—either with a positive control through the
+same observation point or, for a negative-only contract such as an offline-only
+operation, with a temporary mutation that triggers the forbidden effect and turns
+the negative assertion red.
