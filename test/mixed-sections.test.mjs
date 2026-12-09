@@ -22,7 +22,13 @@ const SECTIONS = [
       /Review bots and the repository's own review requirements still\s+apply/,
       /Do not rewrite history another person or agent may rely on/,
     ],
-    full: [/trivially mechanical change/, /hr-diagnosing-bugs/, /Take each independently complete/],
+    full: [
+      /trivially mechanical change/,
+      /hr-diagnosing-bugs/,
+      /Take each independently complete/,
+      /round\s+capable\s+of\s+reporting\s+all\s+material\s+defects/,
+      /never\s+push\s+new\s+commits\s+without\s+the\s+user's\s+direction/,
+    ],
   },
   {
     heading: "Landing",

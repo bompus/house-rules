@@ -34,11 +34,15 @@ fix whole defect classes in the first two review rounds rather than patching one
 instance at a time; if two consecutive review rounds on risky code each raise new
 material findings, stop pushing and propose cutting scope to the user (split the
 pull request, drop the risky part or narrow it, with the open findings listed)
-before starting round 3. Once the user chooses how to proceed, the clean-review
-requirement still applies to the remaining risky code. Once an automated reviewer
-reaches its round limit on a pull request, never push new commits without the
-user's direction, because pushing widens an unreviewed diff; answering findings
-and resolving threads on an already-reviewed head without pushing still applies.
+before starting round 3.
+
+Once the user chooses how to proceed, review of the remaining risky code still
+continues until a round capable of reporting all material defects (not a
+severity-filtered high-only pass) comes back clean of material defects. Once an
+automated reviewer reaches its round limit on a pull request, never push new
+commits without the user's direction, because pushing widens an unreviewed diff;
+answering findings and resolving threads on an already-reviewed head without
+pushing still applies.
 
 A direct push is exempt when the repository's own enforced check proves every
 commit in it changes only paths or keys the user listed for direct push (records
