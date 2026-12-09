@@ -25,7 +25,7 @@ function hasReason(text) {
 }
 
 export default {
-  meta: { name: "bompus" },
+  meta: { name: "house-rules" },
   rules: {
     "require-disable-reason": {
       meta: {

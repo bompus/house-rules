@@ -615,7 +615,7 @@ const lineLimit = {
 const outOfQuota = (createdAt, author = cubicBot) => ({
   author,
   isMinimized: false,
-  body: "@bompus cubic can't start this review because your workspace has reached its free monthly review limit.",
+  body: "@maintainer cubic can't start this review because your workspace has reached its free monthly review limit.",
   createdAt,
 });
 const rateLimitComment = {

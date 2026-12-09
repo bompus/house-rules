@@ -49,7 +49,7 @@
     "typescript/no-import-type-side-effects": "error",
     "typescript/no-extraneous-class": "error",
     "typescript/no-unsafe-function-type": "error",
-    "bompus/require-disable-reason": "error",
+    "house-rules/require-disable-reason": "error",
     "no-unused-vars": [
       "error",
       {

@@ -170,7 +170,7 @@ exec bash -c "$(printf '%s' "\${@: -1}" | sed -e "s#^git-#git #" -e "s#'[^']*'#'
   }
   sh(work, "git", "remote", "set-url", "origin", originUrl);
   if (upstream) {
-    sh(work, "git", "remote", "add", "upstream", "https://github.com/pingdotgg/t3code.git");
+    sh(work, "git", "remote", "add", "upstream", "https://github.com/upstream/app.git");
   }
   sh(work, "git", "commit", "--allow-empty", "-m", "base");
   for (let n = 0; n < history; n++) {
@@ -221,7 +221,7 @@ case "$*" in
     else printf 'feature\\t${oid}\\tmain\\tOPEN\\tfalse\\n'; fi;;
   "pr list"*) n=$(cat "${root}/prlist.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prlist.count"
     if [ "$n" -ge 1 ] && [ "${afterWait}" = dependent ]; then printf '9\\n'; else printf '%s' "${dependents}"; fi;;
-  "repo view"*) echo "${upstream ? "pingdotgg/t3code" : repo}";;
+  "repo view"*) echo "${upstream ? "upstream/app" : repo}";;
   "api repos"*reviews*) echo "${botReviews}";;
   "api graphql"*associatedPullRequests*) ${sharingFails ? "exit 1" : `printf '%s\\n' ${[`https://github.com/${repo}/pull/7`, ...sharing].map((url) => `'${url}'`).join(" ")}`};;
   "api graphql"*) printf '%s' '${JSON.stringify({ data: { viewer: { __typename: "User", login: "maintainer" }, repository: { viewerPermission: "ADMIN", pullRequest: { headRefOid: oid, baseRef: { branchProtectionRule: null, rules: { pageInfo: { hasNextPage: false }, nodes: [] } }, reviewThreads: { nodes: threads, pageInfo: { hasNextPage: false, endCursor: null } }, reviews: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }, comments: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }, commits: { nodes: [{ commit: { oid, committedDate: "2026-10-01T00:00:00Z", tree: { entries: [] }, statusCheckRollup: checks === null ? null : { contexts: { nodes: checks, pageInfo: { hasNextPage: false, endCursor: null } } } } }] } } } } })}';;
@@ -621,14 +621,14 @@ test("the URL form and --repo name the repository, and every gh pr call carries 
 // A fork checkout also has the upstream remote, so `gh repo view` names the upstream in every
 // checkout of the fork. The repository comes from the argument and the remote from its URL.
 test("a fork checkout lands its own repository's pull request, whatever gh repo view names", () => {
-  const { remote, log, run } = fixture({ repo: "bompus/t3code", upstream: true });
+  const { remote, log, run } = fixture({ repo: "fork/app", upstream: true });
   const r = run();
   expect(r.err).toBe("");
   expect(r.code).toBe(0);
   const calls = readFileSync(log, "utf8");
   expect(calls).not.toContain("repo view");
   expect(calls).toContain("pr merge 7 --squash");
-  expect(calls).toContain("--repo bompus/t3code");
+  expect(calls).toContain("--repo fork/app");
   expect(sh(remote, "git", "branch", "--list", "feature")).toBe("");
 });
 
