@@ -195,6 +195,7 @@ const MOVED = {
     "The checker gives the command the new file",
     "The push script resolves the base and the head once",
     "Before the first check in a fresh worktree or clone",
+    "Verify suspected file corruption or damage against the actual file bytes",
   ],
   "Coordination and isolation": [
     "A detached long run must outlive the call",
@@ -218,6 +219,7 @@ const MOVED = {
     "Where the card blocks the run",
     "Where the run ends with the question still pending",
     "A report that cannot wait",
+    "### When a change counts",
   ],
 };
 const ORIGINALS = {

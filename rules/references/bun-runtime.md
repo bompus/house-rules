@@ -23,3 +23,15 @@ Bun's documentation can describe features the installed Bun lacks, or whose beha
 Check `bun <command> --help` on the installed Bun, and its version, before relying on a documented
 command or flag. `bun fmt` and `bun check` run a `fmt` or `check` script from `package.json` when there is one;
 pass `--no-script` to run Bun's own tool.
+
+A contributor or CI job lacking Bun is not a reason to choose another runtime.
+Name Bun as a prerequisite in the repository's contributing guide and install it
+in CI with a pinned `oven-sh/setup-bun` step.
+
+Prefer `bun <script>` over `bun run <name>` when a caller parses pure JSON from
+stdout, because `bun run` can prefix a command line before the script's output.
+Single-quote inline `bun -e '...'` programs so the shell does not expand `$`
+expressions before Bun sees them. Update `patches/*.patch` through
+`bun patch <pkg>@<ver>`, editing `node_modules/<pkg>` and running
+`bun patch --commit node_modules/<pkg>`, rather than hand-editing the patch file;
+record the upstream issue and drop condition beside each patch.

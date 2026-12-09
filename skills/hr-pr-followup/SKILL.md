@@ -43,9 +43,16 @@ or evidence still needed. Include findings in review bodies outside inline
 threads. Reply and resolve threads within the selected authority; a thread
 waiting on a decision stays open.
 
-Read failing checks' actual logs. Separate failures caused by the PR from
-unrelated failures using evidence, including fixes on the latest base. Verify
-repairs locally before pushing and run the repository's required gates. Do not
+Read failing checks' actual logs. Read failing check status from `gh pr checks`
+(which keeps the latest run of each check) rather than from a raw status rollup
+that retains runs a rerun has replaced. Separate failures caused by the PR from
+unrelated failures using evidence, including fixes on the latest base; before
+attributing a red test to the diff, compare the same test and failure signature
+against the actual base parent tested by the merge run (or the merge-base for a
+branch-only run), because a failure that base already reproduces is a report line
+rather than a defect introduced by the PR.
+
+Verify repairs locally before pushing and run the repository's required gates. Do not
 weaken a check to hide a failure. Batch compatible fixes when doing so avoids
 restarting CI repeatedly without delaying an independent blocker.
 

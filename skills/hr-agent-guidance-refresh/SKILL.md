@@ -5,9 +5,13 @@ description: "Reread the agent guidance a session loaded (instruction files, ski
 
 # Agent guidance refresh
 
-Injected rules and skill catalogs can retain an earlier snapshot. This skill
-rereads guidance and checks supported discovery; it does not authorize
-installation, configuration changes, model calls, new probes or provider restarts.
+Injected rules and skill catalogs can retain an earlier snapshot, and after
+compaction or resume, on-demand guidance and skill references read earlier may no
+longer be in context (a compaction summary retains habits rather than exact
+wording). Reread any governing guidance or skill reference whose exact text is no
+longer in context before acting. This skill rereads guidance and checks supported
+discovery; it does not authorize installation, configuration changes, model calls,
+new probes or provider restarts.
 
 1. At start or resume, and at the next affected-action boundary after an update
    signal, list what the session inherits or uses. That is the repository

@@ -63,6 +63,15 @@ issue form or only a Markdown template. Verify the published body and labels.
 With no signed-in browser, prepare the report and ask for access or user
 submission; do not fall back to `gh issue create` and drop the form's labels.
 
+When you lack write access to a repository, `gh issue create --attach` fails with
+an error stating that attaching files requires write access. Open
+`https://github.com/<owner>/<repo>/issues/new` (or the repository's template form
+URL when it has one) in a signed-in browser, upload each image through a text
+field's file-upload control, and replace the inserted placeholder `alt="Image"`
+with descriptive alt text while keeping the uploaded `src`. Hand the user the
+text and image files only when no signed-in browser is available or browser upload
+fails.
+
 A form field declared with `render: shell` (or any `render:` value) is wrapped
 in a code fence by GitHub, so a fenced block inside it ends the wrapper early and
 turns everything after it into code. Indent commands in such a field instead of
