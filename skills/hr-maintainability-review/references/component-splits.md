@@ -30,7 +30,9 @@ screen or a data source does not make two things one unit.
   hides nothing.
 - **Reactive props in watchers and composables:** in Vue 3.5+, props destructured
   directly from `defineProps()` in `<script setup>` remain reactive when passed to
-  `watch` and composables as getters (`watch(() => count, ...)`,
-  `useThing(() => count)`). On earlier Vue versions (where direct destructuring
-  loses reactivity by default), keep the props object (`const props = defineProps(...)`)
-  and pass `() => props.count`.
+  `watch` as a getter (`watch(() => count, ...)`). For a composable, match its
+  input contract: pass a getter (`() => count`, or `() => props.count` on earlier
+  Vue versions where direct destructuring loses reactivity by default) when the
+  composable evaluates getters (for example via `toValue()`), and pass a ref
+  (`toRef(() => count)` or `toRef(props, 'count')`) when it expects a ref (for
+  example via `unref()`).
