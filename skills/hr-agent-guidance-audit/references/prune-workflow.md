@@ -45,7 +45,10 @@ request does not need.
      needs 9 runs per arm before you act on it (8 of 9 against 3 of 9 gave
      p = 0.05).
    - Read the output: "rule helps" keeps the rule; "no difference" on all
-     models makes it a removal candidate; "fails with the rule" means fix the
+     models makes a rule a removal candidate only when the scenario reproduces
+     the failure that rule was written to prevent and the grader catches a
+     known failing reply (a task set that passes without triggering the failure
+     cannot prove removal is safe); "fails with the rule" means fix the
      scenario first, because it tests nothing. A scenario that fails in both
      arms on most models (the pattern is too narrow, or the transcript lacks
      what the rule needs) discriminates nothing; rewrite it and confirm that

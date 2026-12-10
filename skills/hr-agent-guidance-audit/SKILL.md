@@ -39,10 +39,13 @@ Before reading by hand:
 For each candidate, identify the concrete problem: unused guidance, repeated
 policy, contradiction, stale reference, unsupported assumption, unnecessary
 procedure, or wording tuned for an older model: caps emphasis without a reason,
-prose steering thinking depth, update suppressors, blanket formatting bans, a
-request to write reasoning into the reply, a hard style cap (words per
-sentence), an approval rule that names a class of actions instead of the
-actions, a "never" rule whose exception sits on another line.
+lowercase generic caution that names no risk or action (such as "be extra
+careful" or warning of a demanding reader), prose steering thinking depth,
+update suppressors, blanket formatting bans, a request to write reasoning into
+the reply, a hard style cap (words per sentence), an approval rule that names a
+class of actions instead of the actions, a "never" rule whose exception sits on
+another line.
+
 Establish what behavior or decision the text supports before removing
 it. Preserve explicit user choices, domain safeguards and useful rationale;
 absence of a recent caller or a short file is not proof of redundancy.
