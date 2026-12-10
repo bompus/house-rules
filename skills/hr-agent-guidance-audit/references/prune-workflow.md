@@ -44,15 +44,17 @@ request does not need.
      runs separate a rule only when the arms differ by 4 and 0; a smaller gap
      needs 9 runs per arm before you act on it (8 of 9 against 3 of 9 gave
      p = 0.05).
-   - Read the output: "rule helps" keeps the rule; "no difference" on all
-     models makes a rule a removal candidate only when the scenario reproduces
-     the failure that rule was written to prevent and the grader catches a
-     known failing reply (a task set that passes without triggering the failure
-     cannot prove removal is safe); "fails with the rule" means fix the
-     scenario first, because it tests nothing. A scenario that fails in both
-     arms on most models (the pattern is too narrow, or the transcript lacks
-     what the rule needs) discriminates nothing; rewrite it and confirm that
-     it passes clearly more often with the rule than without before using its result.
+   - Read the output: "rule helps" keeps the rule; "no difference (all pass)" on
+     all models makes an ordinary rule (such as a presentation or style rule) a
+     removal candidate, whereas for a guardrail or check rule it supports
+     removal only when the scenario reproduces the failure that rule was written
+     to prevent and the grader catches a known failing reply (a task set that
+     passes without triggering the failure cannot prove a guardrail is safe to
+     remove); "fails with the rule" means fix the scenario first, because it
+     tests nothing. A scenario that fails in both arms on most models (the
+     pattern is too narrow, or the transcript lacks what the rule needs)
+     discriminates nothing; rewrite it and confirm that it passes clearly more
+     often with the rule than without before using its result.
    - A harness that grades only the first reply penalizes models that read
      before answering, whatever the rules say. Use `allowRead`, and compare a
      model's failures with its replies before blaming the rule.

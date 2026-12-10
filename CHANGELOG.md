@@ -4,7 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
-- `hr-agent-guidance-audit` (`SKILL.md` and `references/prune-workflow.md`) adds lowercase generic caution without a named risk or action to the model-fit checks and requires a scenario to reproduce the target failure before testing whether a guardrail or check rule can be removed.
+- `hr-agent-guidance-audit` (`SKILL.md` and `references/prune-workflow.md`) and `evals/end-of-reply` (`run.mjs`, `README.md`) add lowercase generic caution without a named risk or action to the model-fit checks, require a scenario to reproduce the target failure and catch a known failing reply before treating a guardrail or check rule as a removal candidate, and report all-pass `--screen` ties without prematurely labeling them removal candidates.
 - `hr-grilling` moves to mattpocock/skills `1fffdf0`: adds "every required fact has been looked up" to the stopping condition (1-line change since `72188b2`). No new files, commands, or network use.
 
 ## 0.29.0 - 2026-12-09

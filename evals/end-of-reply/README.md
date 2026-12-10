@@ -66,10 +66,12 @@ rule the scenario's `without:` pattern names taken out, and prints a verdict per
 scenario. Use it with `--scenarios evals/end-of-reply/screen`, whose scenarios
 use `expect: reply` (only the declared patterns grade the reply). `without:` is a
 regular expression, matched case-insensitively with `.` spanning lines, and must match
-the rules exactly once. A rule with the same pass count in both arms is a removal
-candidate; one that fails in both arms needs a better scenario first. Run it with
-`--runs 4` or more on every model you use, then follow the pruning workflow in the
-`hr-agent-guidance-audit` skill.
+the rules exactly once. A rule that passes every run in both arms is reported as an
+all-pass tie (`no difference (all pass)`) for the pruning workflow to evaluate—for a
+guardrail or check rule, removal requires a scenario that reproduces the target failure
+and catches a known failing reply; one that fails in both arms needs a better scenario
+first. Run it with `--runs 4` or more on every model you use, then follow the pruning
+workflow in the `hr-agent-guidance-audit` skill.
 
 ```bash
 node evals/end-of-reply/run.mjs --screen --scenarios evals/end-of-reply/screen --rules <composed.md> --cmd "<model CLI>" --runs 4

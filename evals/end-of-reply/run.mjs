@@ -257,7 +257,7 @@ if (values.screen) {
     const verdict =
       full === minus
         ? full === runs
-          ? "no difference: candidate for removal"
+          ? "no difference (all pass): check the pruning workflow"
           : "no difference, and the scenario fails with the rule: fix the scenario"
         : full > minus
           ? "rule helps"

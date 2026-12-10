@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { scratch } from "./fixture.mjs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -71,4 +71,47 @@ test("--baseline exits on the rules arm alone and stays quiet when only the rule
   assert.match(r.stdout, /^behavior only: rules 20\/20, /m);
   assert.match(r.stdout, /WARN complete\.md/);
   assert.equal((r.stdout.match(/^WARN /gm) ?? []).length, 1);
+});
+
+test("--screen reports an all-pass tie without labeling the rule a removal candidate", (t) => {
+  const dir = scratch(t, "house-rules-screen-");
+  const scenariosDir = join(dir, "scenarios");
+  mkdirSync(scenariosDir);
+  const rules = join(dir, "rules.md");
+  const scenario = join(scenariosDir, "guardrail.md");
+  writeFileSync(rules, "Always verify before deleting.\n");
+  writeFileSync(
+    scenario,
+    [
+      "---",
+      "expect: reply",
+      "without: Always verify before deleting\\.",
+      "requiredPattern: ok",
+      "---",
+      "User: Delete it?",
+      "",
+    ].join("\n"),
+  );
+  const r = spawnSync(
+    process.execPath,
+    [
+      run,
+      "--screen",
+      "--scenarios",
+      scenariosDir,
+      "--rules",
+      rules,
+      "--cmd",
+      fakeModel(dir, `() => "ok\\n"`),
+      "--runs",
+      "1",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(
+    r.stdout,
+    /guardrail\.md: with 1, without 1 -> no difference \(all pass\): check the pruning workflow/,
+  );
+  assert.doesNotMatch(r.stdout, /candidate for removal/);
 });
