@@ -11,17 +11,18 @@ Before creating a branch or worktree, read the target repository's default branc
 
 Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. For example, land a small standalone security, permissions or cache-hardening pull request ahead of a pure UI or feature pull request, and keep external-API, credential or scheduled-job changes in their own pull request rather than bundling mixed concerns and splitting only after multi-round review churn.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update first (fixing defects the change introduces or worsens), and defer hardening of pre-existing or adjacent logic to a follow-up pull request.
 
-Before submitting a pull request to an external upstream project, review the
-final diff with `hr-code-review`, resolve actionable findings and run the
-relevant checks. Review evidence must cover the submitted changes; tests,
-benchmarks and an earlier review of the parent PR do not replace this review.
+For example, implement and land a requested UI or feature pull request first—fixing bugs or security regressions its own diff introduces—and propose security, permissions or cache-hardening improvements to pre-existing logic as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request rather than bundling mixed concerns and splitting only after multi-round review churn.
 
-Before opening a pull request in a repository the user owns, or before pushing
-this task's changes straight into its default branch, review the changes this task
-made once locally. Use `hr-code-review`, or the host's reviewer
-subagent when the host runs reviews through one. Fix or answer each finding. A
+Before submitting a pull request upstream, review the final diff with
+`hr-code-review`, resolve actionable findings and run relevant checks; tests,
+benchmarks and a parent-PR review do not replace reviewing the submitted changes.
+
+Before opening a pull request in a user-owned repository or pushing straight to
+its default branch, review the changes this task made once locally with
+`hr-code-review`, or the host's reviewer subagent when the host runs reviews
+through one, and fix or answer each finding. A
 trivially mechanical change, one a formatter or generator produced with no
 hand-written edits, is exempt. So is a change that only records dated findings
 or figures copied from cited sources, with no code, rule, setting or
@@ -30,11 +31,14 @@ pull request or pushing. Review bots and the repository's own review requirement
 apply; neither replaces this review.
 
 When reviewing risky code (credentials, deletion, permissions or untrusted input),
-fix whole defect classes in the first two review rounds rather than patching one
-instance at a time; if two consecutive review rounds on risky code each raise new
-material findings, stop pushing and propose cutting scope to the user (split the
-pull request, drop the risky part or narrow it, with the open findings listed)
-before starting round 3.
+fix whole defect classes introduced or worsened by the pull request's own change
+in the first two review rounds rather than patching one instance at a time—do not
+expand a feature pull request across pre-existing callers whose behavior the
+change leaves unaffected, and defer hardening of existing logic to a follow-up
+pull request; if two consecutive
+review rounds on risky code each raise new material findings, stop pushing and
+propose cutting scope to the user (split the pull request, drop the risky part
+or narrow it, with the open findings listed) before starting round 3.
 
 Once the user chooses how to proceed, review of the remaining risky code still
 continues until a round capable of reporting all material defects (not a
@@ -44,11 +48,10 @@ commits without the user's direction, because pushing widens an unreviewed diff;
 answering findings and resolving threads on an already-reviewed head without
 pushing still applies.
 
-A direct push is exempt when the repository's own enforced check proves every
-commit in it changes only paths or keys the user listed for direct push (records
-and single values the user chose). A pull request, a push the check does not
-prove and a change to the check or the list keep the review; bypassing the
-repository's direct-push path voids the exemption.
+A direct push is exempt only when the repository's enforced direct-push check
+proves every commit touches only user-listed paths or keys (records and chosen
+single values); pull requests, unproven pushes, check/list edits and bypasses
+keep the review.
 Enforced means the push goes through the repository's direct-push path, which
 runs the check and refuses to push when it fails: a push script that pushes only
 on a pass, a pre-push hook or a server-side rule. Use that path and never bypass
@@ -74,17 +77,15 @@ The push script resolves the base and the head once, requires the base to be an 
 every commit in the range, and pushes that exact head without force; a non-force push refuses a diverged
 remote but not one moved to an ancestor of the head, so check again when the remote changed after the fetch.
 
-Run each check or test gate bare, or redirected to a log you read after it exits, and never pipe it into `head`, `tail` or `grep`, because the consumer can hide a failure or end the gate early. A test run in which no test ran, or every selected test was skipped, is a failure even when it exits 0: check how many tests actually ran, and say why when none did.
+Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep` (can hide failures or stop early). A test run with zero executed tests or all selected tests skipped fails even on exit 0; verify the count and explain if none ran.
 
 Before the first check in a fresh worktree or clone, install the locked dependencies (for a Bun project, `bun install --frozen-lockfile`) and confirm that the host tools the check calls are on `PATH`; name each missing tool up front instead of letting a step fail with "command not found" (exit 127).
 
-Before filing a bug in any repository, follow the `hr-diagnosing-bugs` skill's
-`references/reporting.md`: reduce and verify the reproduction before submitting.
+Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to reduce and verify the reproduction.
 For fixes intended for pull requests, try the simplest adequate change first;
 keep the diff focused, and write the pull request from the final diff with concrete behavior and the proof you ran. Do not run a formatter where the repository configures none, because it reflows every file and buries the change; match the surrounding style by hand.
 
-Fetch before updating a feature branch. Prefer rebasing unpublished commits this task owns; merge the fetched base into published or shared branches.
-Do not rewrite history another person or agent may rely on.
+Fetch before updating a branch; prefer rebasing owned unpublished commits and merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
 
 Take each independently complete, verified task as far as § Landing allows
 when it finishes. Keep inseparable changes together until verified as one task.

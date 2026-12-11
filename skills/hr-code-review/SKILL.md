@@ -123,6 +123,13 @@ standards or requirements. Report concrete consequences; smells alone do not
 justify a new abstraction. Mark missing evidence and unassessed requirements
 explicitly rather than claiming a pass.
 
+Separate defects introduced or worsened by the diff from hardening suggestions
+on pre-existing logic. Only defects the change itself introduces or worsens, an
+unmet requirement of the requested change, or missing required verification
+block the pull request; report pre-existing hardening opportunities on existing
+or adjacent callers as non-blocking follow-up notes so they stay visible without
+blocking the requested change.
+
 ### 5. Aggregate
 
 Present Standards and Spec separately. Verify delegated findings, remove
@@ -139,7 +146,7 @@ Tag each surviving finding HIGH (corroborated by a second source or a directly c
 
 Tag each finding with one actionability label, independent of the confidence tag:
 
-- `blocking` must be fixed before merge.
+- `blocking` must be fixed before merge (defects the diff introduces or worsens, an unmet requirement of the requested change, or missing required verification; never pre-existing hardening of existing or adjacent logic).
 - `important` should be fixed and may block, depending on context.
 - `nit` is a minor style or preference issue.
 - `suggestion` is an optional improvement worth considering.
@@ -149,7 +156,9 @@ Tag each finding with one actionability label, independent of the confidence tag
 Within each axis, order findings by actionability (`blocking` first, in the list order above), then by confidence (HIGH first).
 
 Grade actionability by the finding's effect on users, not by whether the spec
-mentions the trigger or by the implementer's stated rationale. Rule on each
+mentions the trigger or by the implementer's stated rationale, while keeping
+pre-existing hardening suggestions on existing logic non-blocking (`suggestion`
+or follow-up note) so they stay visible without blocking the pull request. Rule on each
 line of the Spec reviewer's `Declined to judge` list: promote it to a finding
 or confirm it out of scope, and show both in the report.
 

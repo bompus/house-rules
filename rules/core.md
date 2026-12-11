@@ -258,39 +258,35 @@ Before creating a branch or worktree, read the target repository's default branc
 
 Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update first (fixing defects the change introduces or worsens), and defer hardening of pre-existing or adjacent logic to a follow-up pull request.
 
-Before submitting a pull request to an external upstream project, review the
-final diff with `hr-code-review`, resolve actionable findings and run the
-relevant checks. Review evidence must cover the submitted changes; tests,
-benchmarks and an earlier review of the parent PR do not replace this review.
+Before submitting a pull request upstream, review the final diff with
+`hr-code-review`, resolve actionable findings and run relevant checks; tests,
+benchmarks and a parent-PR review do not replace reviewing the submitted changes.
 
-Before opening a pull request in a repository the user owns, or before pushing
-this task's changes straight into its default branch, review the changes this task
-made once locally. Use `hr-code-review`, or the host's reviewer
-subagent when the host runs reviews through one. Fix or answer each finding.
+Before opening a pull request in a user-owned repository or pushing straight to
+its default branch, review the changes this task made once locally with
+`hr-code-review`, or the host's reviewer subagent when the host runs reviews
+through one, and fix or answer each finding.
 
-A direct push is exempt when the repository's own enforced check proves every
-commit in it changes only paths or keys the user listed for direct push (records
-and single values the user chose). A pull request, a push the check does not
-prove and a change to the check or the list keep the review; bypassing the
-repository's direct-push path voids the exemption.
+A direct push is exempt only when the repository's enforced direct-push check
+proves every commit touches only user-listed paths or keys (records and chosen
+single values); pull requests, unproven pushes, check/list edits and bypasses
+keep the review.
 
 Review bots and the repository's own review requirements still
 apply; neither replaces this review.
 
-Run each check or test gate bare, or redirected to a log you read after it exits, and never pipe it into `head`, `tail` or `grep`, because the consumer can hide a failure or end the gate early. A test run in which no test ran, or every selected test was skipped, is a failure even when it exits 0: check how many tests actually ran, and say why when none did.
+Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep` (can hide failures or stop early). A test run with zero executed tests or all selected tests skipped fails even on exit 0; verify the count and explain if none ran.
 
-Before filing a bug in any repository, follow the `hr-diagnosing-bugs` skill's
-`references/reporting.md`: reduce and verify the reproduction before submitting.
+Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to reduce and verify the reproduction.
 
-Fetch before updating a feature branch. Prefer rebasing unpublished commits this task owns; merge the fetched base into published or shared branches.
-Do not rewrite history another person or agent may rely on.
+Fetch before updating a branch; prefer rebasing owned unpublished commits and merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
 
 Take each independently complete, verified task as far as § Landing allows
 when it finishes. Keep inseparable changes together until verified as one task.
 
-For upfront splitting, review stops, review exemptions and pull-request writing detail, read
+For upfront splitting, feature-first ordering, review stops, review exemptions and pull-request writing detail, read
 [the repository-work procedure](references/repository-work.md).
 
 ## Landing

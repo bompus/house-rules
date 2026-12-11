@@ -22,15 +22,18 @@ missing verification.
 ## Result
 
 The first line is `PASS` or `BLOCK: N`, counting blocking findings only. A blocker
-is a confirmed behavior or invariant violation, or verification the project
-requires and the change lacks. The parent follows the project's gate and waiver
-rules.
+is a confirmed behavior or invariant violation introduced or worsened by the
+diff, an unmet requirement of the requested change, or verification the project
+requires and the change lacks. Pre-existing security or hardening suggestions on
+existing or adjacent logic are non-blocking follow-up notes: report them so they
+stay visible without changing the verdict to `BLOCK`. The parent follows the
+project's gate and waiver rules.
 
 Give every finding evidence, and a concrete failure unless it is a nit; leave out
 low-confidence guesses and repeats of comments already on the pull request. A confirmed
 blocker that repeats an earlier comment still counts in the verdict; refer to that comment
 instead of posting it again. List each
-finding once under **Findings**, ordered blocking, high, medium, low, then nit. Give severity, location, consequence and evidence. Non-blocking
+finding once under **Findings**, ordered blocking, high, medium, low, then nit, keeping pre-existing hardening notes clearly labeled as non-blocking follow-ups. Give severity, location, consequence and evidence. Non-blocking
 findings stay visible without changing the verdict. With none, write `None.` and
 name the scope checked. Report verification limits separately: PASS is a review
 result, not proof that unrun checks passed.
