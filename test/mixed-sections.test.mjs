@@ -18,6 +18,8 @@ const SECTIONS = [
       /base the work on its tip/,
       /search the target repository's open and closed issues/,
       /ready for review, not as drafts/,
+      /Split mixed concerns into separate pull requests upfront/,
+      /For upfront splitting, review stops, review exemptions and pull-request writing detail/,
       /review the changes this task\s+made once locally/,
       /Review bots and the repository's own review requirements still\s+apply/,
       /Do not rewrite history another person or agent may rely on/,
@@ -28,6 +30,8 @@ const SECTIONS = [
       /Take each independently complete/,
       /round\s+capable\s+of\s+reporting\s+all\s+material\s+defects/,
       /never\s+push\s+new\s+commits\s+without\s+the\s+user's\s+direction/,
+      /cache-hardening\s+pull\s+request\s+ahead\s+of\s+a\s+pure\s+UI\s+or\s+feature\s+pull\s+request/,
+      /external-API,\s+credential\s+or\s+scheduled-job\s+changes\s+in\s+their\s+own\s+pull\s+request/,
     ],
   },
   {
@@ -221,6 +225,7 @@ const MOVED = {
     "When reviewing risky code",
     "Once the user chooses how to proceed",
     "Once an automated reviewer reaches its round limit",
+    "For example, land a small standalone security",
   ],
   "Coordination and isolation": [
     "Before stopping a port owner found with",

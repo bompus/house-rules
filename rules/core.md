@@ -249,16 +249,16 @@ conversation gets its own repository and a brief containing the capture.
 
 Work only within the repositories and changes the user authorized; a starting checkout, a previous owner of the code or a skill does not expand scope.
 
-Keep responsibility in the current conversation. Historical sessions, checkouts and pull requests provide context, not a new assignment or reason to start another conversation.
-Transfer to another top-level conversation only at the user's direction (the user asking to hand off or rotate to a new conversation, or choosing such an option, is that direction: start the successor yourself when the host can, rather than ending with a prompt to paste), under a standing spin-off preference (§ Session purpose) or a handoff another rule requires; child delegation leaves responsibility here.
+Keep responsibility here; historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation.
+Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can rather than ending with a prompt to paste), under a standing spin-off preference (§ Session purpose) or a rule-required handoff; child delegation leaves responsibility here.
 
-Keep independent repository edits on separate branches and isolated worktrees when a checkout may be shared. Leave other people's and sessions' edits alone. Edit a file with uncommitted changes you did not write; never rewrite it. A whole-file write takes every other change with it and still reports success, so use a targeted edit. Never rebuild a file from conversation context. When git cannot restore it, stop and ask. Copy the file aside before any whole-file write.
+Keep independent edits on separate branches and isolated worktrees when a checkout may be shared. Leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, since a whole-file write drops them and still reports success. Never rebuild a file from conversation context; stop and ask when git cannot restore it. Copy the file aside before any whole-file write.
 
-Before creating a branch or worktree, read the default branch of the repository the change will land in (`gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`), fetch it and base the work on its tip. That repository is your fork when the change lands there and upstream when a pull request targets upstream. A branch name shown by a tool or harness is not evidence of the default branch, which need not be `main`. If the repository's own guidance names another base, follow it and say so.
+Before creating a branch or worktree, read the target repository's default branch (`gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`), fetch it and base the work on its tip (your fork if landing there, upstream if targeting upstream). Tool or harness branch names are not evidence of the default branch, which need not be `main`. If repository guidance names another base, follow it and say so.
 
 Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work.
 
 Before submitting a pull request to an external upstream project, review the
 final diff with `hr-code-review`, resolve actionable findings and run the
@@ -290,7 +290,7 @@ Do not rewrite history another person or agent may rely on.
 Take each independently complete, verified task as far as § Landing allows
 when it finishes. Keep inseparable changes together until verified as one task.
 
-For the review exemptions and the pull-request writing detail, read
+For upfront splitting, review stops, review exemptions and pull-request writing detail, read
 [the repository-work procedure](references/repository-work.md).
 
 ## Landing

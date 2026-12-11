@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `rules/core.md` § Repository work adds an upfront concern-splitting rule (keeping risky changes and independent subsystems separate from UI or low-risk pull requests) and widens its reference pointer at net non-positive byte growth by tightening adjacent wording; `rules/references/repository-work.md` and `hr-writing-pr`'s `references/splitting.md` add concrete examples (landing standalone security, permissions or cache-hardening pull requests ahead of UI or feature pull requests, and keeping external-API, credential or scheduled-job changes in their own pull request rather than splitting after multi-round review churn).
 - `hr-agent-guidance-audit` (`SKILL.md` and `references/prune-workflow.md`) and `evals/end-of-reply` (`run.mjs`, `README.md`) add lowercase generic caution without a named risk or action to the model-fit checks, require a scenario to reproduce the target failure and catch a known failing reply before treating a guardrail or check rule as a removal candidate, and report all-pass `--screen` ties without prematurely labeling them removal candidates.
 - `hr-grilling` moves to mattpocock/skills `1fffdf0`: adds "every required fact has been looked up" to the stopping condition (1-line change since `72188b2`). No new files, commands, or network use.
 

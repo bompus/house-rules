@@ -16,7 +16,11 @@ unless splitting would break a single indivisible change.
 Isolate risky code (credentials, deletion, permissions or untrusted input)
 upfront: never mix risky changes with low-risk fixes or a second risky concern
 in one pull request, and target at most 150 to 200 authored lines per risky pull
-request.
+request. For example, land a small standalone security, permissions or
+cache-hardening pull request ahead of a pure UI or feature pull request, and
+keep external-API, credential or scheduled-job changes in their own pull request
+instead of bundling mixed concerns and splitting only after multi-round review
+churn.
 
 ## Establish what belongs to the task
 
