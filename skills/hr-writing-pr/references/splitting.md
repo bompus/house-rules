@@ -16,14 +16,16 @@ unless splitting would break a single indivisible change.
 Isolate risky code (credentials, deletion, permissions or untrusted input)
 upfront: never mix risky changes with low-risk fixes or a second risky concern
 in one pull request, and target at most 150 to 200 authored lines per risky pull
-request. Order work feature-first: implement and land the requested feature or
-update first (fixing bugs or security regressions the diff itself introduces or
-worsens), and propose security, permissions or cache-hardening improvements to
-pre-existing logic as a separate follow-up pull request rather than blocking the
-feature on prerequisite hardening pull requests.
+request. Order independent work feature-first: implement and land the requested
+feature or update before independent security, permissions or cache-hardening
+improvements to pre-existing logic (fixing bugs or security regressions the diff
+itself introduces or worsens, and proposing that hardening as a separate
+follow-up pull request rather than blocking the feature on prerequisite
+hardening pull requests).
 
 When the requested work itself includes external-API, credential or
-scheduled-job changes, keep those in their own pull request instead of bundling
+scheduled-job changes, keep those in their own pull request—landing a real
+dependency slice first when another slice depends on it—instead of bundling
 mixed concerns and splitting only after multi-round review churn. During rounds
 1 and 2 of risky-code review, fixing whole defect classes applies strictly to
 defects introduced or worsened by the pull request's own change, not to

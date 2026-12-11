@@ -258,7 +258,7 @@ Before creating a branch or worktree, read the target repository's default branc
 
 Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update first (fixing defects the change introduces or worsens), and defer hardening of pre-existing or adjacent logic to a follow-up pull request.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update before independent hardening of pre-existing or adjacent logic (fixing defects the change introduces or worsens, while landing any real dependency slice first); defer that hardening to a follow-up pull request.
 
 Before submitting a pull request upstream, review the final diff with
 `hr-code-review`, resolve actionable findings and run relevant checks; tests,

@@ -11,9 +11,9 @@ Before creating a branch or worktree, read the target repository's default branc
 
 Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update first (fixing defects the change introduces or worsens), and defer hardening of pre-existing or adjacent logic to a follow-up pull request.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update before independent hardening of pre-existing or adjacent logic (fixing defects the change introduces or worsens, while landing any real dependency slice first); defer that hardening to a follow-up pull request.
 
-For example, implement and land a requested UI or feature pull request first—fixing bugs or security regressions its own diff introduces—and propose security, permissions or cache-hardening improvements to pre-existing logic as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request rather than bundling mixed concerns and splitting only after multi-round review churn.
+For example, land a requested UI or feature pull request before independent security, permissions or cache-hardening improvements to pre-existing logic—fixing bugs or security regressions its own diff introduces and proposing that hardening as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request (landing a real dependency slice first when the consumer requires it) rather than bundling mixed concerns and splitting only after multi-round review churn.
 
 Before submitting a pull request upstream, review the final diff with
 `hr-code-review`, resolve actionable findings and run relevant checks; tests,
@@ -35,14 +35,17 @@ fix whole defect classes introduced or worsened by the pull request's own change
 in the first two review rounds rather than patching one instance at a time—do not
 expand a feature pull request across pre-existing callers whose behavior the
 change leaves unaffected, and defer hardening of existing logic to a follow-up
-pull request; if two consecutive
-review rounds on risky code each raise new material findings, stop pushing and
+pull request; if two consecutive review rounds on risky code each raise new
+material defects introduced or worsened by the change (or unmet requirements of
+it, excluding non-blocking pre-existing follow-up notes), stop pushing and
 propose cutting scope to the user (split the pull request, drop the risky part
 or narrow it, with the open findings listed) before starting round 3.
 
 Once the user chooses how to proceed, review of the remaining risky code still
 continues until a round capable of reporting all material defects (not a
-severity-filtered high-only pass) comes back clean of material defects. Once an
+severity-filtered high-only pass) comes back clean of material defects introduced
+or worsened by the change and unmet requirements of it (excluding non-blocking
+pre-existing follow-up notes). Once an
 automated reviewer reaches its round limit on a pull request, never push new
 commits without the user's direction, because pushing widens an unreviewed diff;
 answering findings and resolving threads on an already-reviewed head without
