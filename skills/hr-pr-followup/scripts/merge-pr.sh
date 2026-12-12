@@ -19,11 +19,12 @@
 # under the repository's Git directory, so local edits can neither pass nor fail it. The check is
 # package.json `scripts.check`, run with the package manager named by `packageManager` or the
 # lockfile (bun, pnpm, yarn, else npm), after a frozen install when the head has a lockfile or the
-# package declares dependencies or workspaces. The install runs no lifecycle scripts (postinstall
+# package declares dependencies or workspaces; when no `scripts.check` is defined, an executable
+# `scripts/check.sh` at the head runs instead. The install runs no lifecycle scripts (postinstall
 # and the like can be a repository's production setup); a check that needs one runs it itself.
 # Each run uses its own directory. It runs under
 # `nice -n 10` with RAYON_NUM_THREADS and UV_THREADPOOL_SIZE capped at half the CPUs unless set. A failing install or check refuses the merge and names the
-# command and its exit code. A head with no `scripts.check` prints a warning and merges anyway.
+# command and its exit code. A head with neither `scripts.check` nor executable `scripts/check.sh` prints a warning and merges anyway.
 #
 # A repository listed in HR_PUSH_LANDED (space-separated owner/repo names; empty by default) lands by
 # fast-forwarding the base to the head, because a GitHub merge writes the account's profile name into
@@ -487,6 +488,7 @@ fi
 # The repository's own check at the head, in a throwaway worktree. Fails by setting CHECK_FAILED to the
 # refusal text; prints its progress either way.
 CHECK_FAILED=""
+CHECK_LABEL=""
 run_repo_check() {
   # One line from the head's package.json: the named package manager (or -), its major version (or
   # -), 1 when scripts.check is a string, and 1 when it declares dependencies or workspaces. An
@@ -505,46 +507,54 @@ run_repo_check() {
       echo "- - 0 0"
     fi
   )
+  CHECK_SCRIPT=0
   if [ "$NAMED" = invalid ]; then
     CHECK_FAILED="refused: package.json at ${OID:0:12} is not valid JSON; PR $PR is not merged"
     return 1
   elif [ "$HAS_CHECK" != 1 ]; then
-    echo "warning: no check command at ${OID:0:12} (package.json has no scripts.check); merging without one. A later release will refuse this." >&2
-    return 0
+    if [ "$(git ls-tree "$OID" -- scripts/check.sh | awk '{print $1}')" = 100755 ]; then
+      CHECK_SCRIPT=1
+      NEEDS_INSTALL=0
+    else
+      echo "warning: no check command at ${OID:0:12} (package.json has no scripts.check and no executable scripts/check.sh); merging without one. A later release will refuse this." >&2
+      return 0
+    fi
   fi
   in_head() { git cat-file -e "$OID:$1" 2>/dev/null; }
-  case "$NAMED" in
-    bun | pnpm | yarn | npm) PM="$NAMED" ;;
-    *) if in_head bun.lock || in_head bun.lockb; then
-      PM=bun
-    elif in_head pnpm-lock.yaml; then
-      PM=pnpm
-    elif in_head yarn.lock; then
-      PM=yarn
-    else PM=npm; fi ;;
-  esac
-  # A lockfile also means an install, which covers workspaces declared outside package.json.
-  for lock in bun.lock bun.lockb pnpm-lock.yaml yarn.lock package-lock.json npm-shrinkwrap.json; do
-    if in_head "$lock"; then NEEDS_INSTALL=1; fi
-  done
+  if [ "$HAS_CHECK" = 1 ]; then
+    case "$NAMED" in
+      bun | pnpm | yarn | npm) PM="$NAMED" ;;
+      *) if in_head bun.lock || in_head bun.lockb; then
+        PM=bun
+      elif in_head pnpm-lock.yaml; then
+        PM=pnpm
+      elif in_head yarn.lock; then
+        PM=yarn
+      else PM=npm; fi ;;
+    esac
+    # A lockfile also means an install, which covers workspaces declared outside package.json.
+    for lock in bun.lock bun.lockb pnpm-lock.yaml yarn.lock package-lock.json npm-shrinkwrap.json; do
+      if in_head "$lock"; then NEEDS_INSTALL=1; fi
+    done
+    # No lifecycle scripts. Yarn 2 and later reject --ignore-scripts and skip them with skip-build.
+    case "$PM" in
+      bun) INSTALL=(bun install --frozen-lockfile --ignore-scripts) ;;
+      pnpm) INSTALL=(pnpm install --frozen-lockfile --ignore-scripts) ;;
+      yarn) if [ "$NAMED" = yarn ] && [ "$MAJOR" != - ] && [ "$MAJOR" -ge 2 ] || in_head .yarnrc.yml; then
+        INSTALL=(yarn install --immutable --mode=skip-build)
+      else
+        INSTALL=(yarn install --frozen-lockfile --ignore-scripts)
+      fi ;;
+      *) if in_head package-lock.json || in_head npm-shrinkwrap.json; then
+        INSTALL=(npm ci --ignore-scripts)
+      else INSTALL=(npm install --ignore-scripts); fi ;;
+    esac
+  fi
   # Each run gets its own directory, so a second run for the same PR cannot remove this one's.
   CHECK_ROOT="$(git rev-parse --path-format=absolute --git-common-dir)/hr-merge-check"
   mkdir -p "$CHECK_ROOT"
   CHECK_DIR="$(mktemp -d "$CHECK_ROOT/pr-$PR.XXXXXX")"
   git worktree add --quiet --detach "$CHECK_DIR" "$OID" || exit 1
-  # No lifecycle scripts. Yarn 2 and later reject --ignore-scripts and skip them with skip-build.
-  case "$PM" in
-    bun) INSTALL=(bun install --frozen-lockfile --ignore-scripts) ;;
-    pnpm) INSTALL=(pnpm install --frozen-lockfile --ignore-scripts) ;;
-    yarn) if [ "$NAMED" = yarn ] && [ "$MAJOR" != - ] && [ "$MAJOR" -ge 2 ] || in_head .yarnrc.yml; then
-      INSTALL=(yarn install --immutable --mode=skip-build)
-    else
-      INSTALL=(yarn install --frozen-lockfile --ignore-scripts)
-    fi ;;
-    *) if in_head package-lock.json || in_head npm-shrinkwrap.json; then
-      INSTALL=(npm ci --ignore-scripts)
-    else INSTALL=(npm install --ignore-scripts); fi ;;
-  esac
   CPUS="$(nproc --all 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
   HALF=$((CPUS / 2 > 0 ? CPUS / 2 : 1))
   NICE=()
@@ -554,8 +564,10 @@ run_repo_check() {
     local code=0
     local -a cmd=("$@")
     local tool
-    tool="$(command -v -- "${cmd[0]}" || true)"
-    [ -n "$tool" ] && cmd[0]="$tool"
+    if [[ "${cmd[0]}" != */* ]]; then
+      tool="$(command -v -- "${cmd[0]}" || true)"
+      [ -n "$tool" ] && cmd[0]="$tool"
+    fi
     (
       if [ "$GATE_PATH_WAS_SET" = 1 ]; then export PATH="$GATE_ORIG_PATH"; else unset PATH; fi
       cd "$CHECK_DIR" && RAYON_NUM_THREADS="${RAYON_NUM_THREADS:-$HALF}" \
@@ -566,16 +578,22 @@ run_repo_check() {
       return 1
     fi
   }
-  if [ "$NEEDS_INSTALL" = 1 ]; then run_step "${INSTALL[@]}" || return 1; fi
-  run_step "$PM" run check || return 1
-  echo "check passed: $PM run check at ${OID:0:12}"
+  if [ "$CHECK_SCRIPT" = 1 ]; then
+    CHECK_LABEL="./scripts/check.sh"
+    run_step ./scripts/check.sh || return 1
+  else
+    CHECK_LABEL="$PM run check"
+    if [ "$NEEDS_INSTALL" = 1 ]; then run_step "${INSTALL[@]}" || return 1; fi
+    run_step "$PM" run check || return 1
+  fi
+  echo "check passed: $CHECK_LABEL at ${OID:0:12}"
   remove_check_dir
 }
 if [ "$FETCHED_OK" = 1 ]; then
   if ! run_repo_check; then
     unmet "repository check passed" "$CHECK_FAILED"
-  elif [ "$HAS_CHECK" = 1 ]; then
-    met "repository check passed" "$PM run check at ${OID:0:12}"
+  elif [ -n "$CHECK_LABEL" ]; then
+    met "repository check passed" "$CHECK_LABEL at ${OID:0:12}"
   else
     met "repository check passed" "no check command defined; the merge goes ahead without one"
   fi

@@ -1007,6 +1007,64 @@ test("a head with no check command warns and merges", () => {
   expect(readFileSync(log, "utf8")).toContain("pr merge 7");
 });
 
+test("an executable scripts/check.sh runs when package.json is absent or lacks scripts.check", () => {
+  const noPkg = fixture({
+    check: null,
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\necho script-ok\n" },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r1 = noPkg.run();
+  expect(r1.code).toBe(0);
+  expect(r1.out).toContain("script-ok");
+  expect(r1.out).toContain("check passed: ./scripts/check.sh at");
+  expect(r1.err).not.toContain("no check command");
+  expect(readFileSync(noPkg.log, "utf8")).toContain("pr merge 7");
+
+  const noScript = fixture({
+    check: null,
+    packageJson: JSON.stringify({ name: "app", scripts: {} }),
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\necho fallback-ok\n" },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r2 = noScript.run();
+  expect(r2.code).toBe(0);
+  expect(r2.out).toContain("fallback-ok");
+  expect(r2.out).toContain("check passed: ./scripts/check.sh at");
+});
+
+test("a failing executable scripts/check.sh refuses the merge and a non-executable one is skipped", () => {
+  const failing = fixture({
+    check: null,
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\nexit 9\n" },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r1 = failing.run();
+  expect(r1.code).toBe(1);
+  expect(r1.err).toContain("`./scripts/check.sh` exited 9");
+  expect(readFileSync(failing.log, "utf8")).not.toContain("pr merge");
+
+  const nonExec = fixture({
+    check: null,
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\nexit 9\n" },
+  });
+  const r2 = nonExec.run();
+  expect(r2.code).toBe(0);
+  expect(r2.err).toContain("warning: no check command at");
+  expect(readFileSync(nonExec.log, "utf8")).toContain("pr merge 7");
+});
+
+test("package.json scripts.check takes precedence over executable scripts/check.sh", () => {
+  const both = fixture({
+    check: "echo pkg-check",
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\nexit 9\n" },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r = both.run();
+  expect(r.code).toBe(0);
+  expect(r.out).toContain("pkg-check");
+  expect(r.out).toContain("check passed: bun run check at");
+});
+
 test("the check runs at the pushed head, so a local edit cannot make it pass", () => {
   const { wt, log, run } = fixture({ check: "exit 7", fromTask: true });
   writeFileSync(join(wt, "package.json"), JSON.stringify({ scripts: { check: "exit 0" } }));
