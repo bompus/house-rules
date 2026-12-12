@@ -134,38 +134,62 @@ test(
 
 test("refresh: restores catalog byte for byte when a fetch changes only dates", { skip }, (t) => {
   const { dir, work } = makeRepo(t);
-  const spec = JSON.parse(
-    readFileSync(join(work, refs, "panel-recommendations.sources.json"), "utf8"),
-  );
-  const catalog = JSON.parse(readFileSync(join(work, refs, "panel-recommendations.json"), "utf8"));
-  // Build a board JSON whose rows match the committed catalog's first entry.
-  spec.entries = [spec.entries[0]];
-  catalog.entries = [catalog.entries[0]];
+  const spec = {
+    version: 1,
+    board: {
+      url: "https://example.org/benchmark.json",
+      task: "Find planted bugs: {plantedTotal} across two repositories, count fixed",
+      noisePoints: 1.5,
+      timeDefinition: "wall clock",
+      costDefinition: "list-rate API price",
+    },
+    entries: [
+      {
+        id: "alpha-bug-hunt",
+        profiles: ["balanced"],
+        model: "alpha-1",
+        boardModel: "Alpha 1",
+        harness: "Alpha CLI",
+        boardHarness: "Alpha CLI",
+        route: "Alpha API",
+        efforts: ["high"],
+        limitations: "Synthetic benchmark",
+        rationaleTail: "Start at high.",
+      },
+    ],
+  };
+  const board = {
+    meta: { planted_total: 100, updated: "2026-12-01" },
+    runs: [
+      {
+        model: "Alpha 1",
+        harness: "Alpha CLI",
+        effort: "high",
+        n_runs: 5,
+        fixed: 50,
+        wall_min: 20,
+        cost_usd: 10,
+        cost_kind: "list",
+        date: "2026-12-01",
+        superseded: null,
+      },
+    ],
+  };
+  const saved = join(dir, "board.json");
+  writeFileSync(saved, JSON.stringify(board));
   writeFileSync(
     join(work, refs, "panel-recommendations.sources.json"),
     `${JSON.stringify(spec, null, 2)}\n`,
   );
-  writeFileSync(
-    join(work, refs, "panel-recommendations.json"),
-    `${JSON.stringify(catalog, null, 2)}\n`,
-  );
-  const board = {
-    meta: { planted_total: 105, updated: "2026-12-11" },
-    runs: catalog.entries[0].efforts.map((/** @type {any} */ e) => ({
-      model: spec.entries[0].boardModel,
-      harness: spec.entries[0].boardHarness,
-      effort: e.effort,
-      n_runs: 3,
-      fixed: e.fixed,
-      wall_min: e.wallMinutes === "unknown" ? null : e.wallMinutes,
-      cost_usd: e.listCostUsd === "unknown" ? null : e.listCostUsd,
-      cost_kind: e.listCostUsd === "unknown" ? "unknown" : "list",
-      date: "2026-12-11",
-      superseded: null,
-    })),
-  };
-  const saved = join(dir, "board.json");
-  writeFileSync(saved, JSON.stringify(board));
+  const seeded = run(work, "bun", [
+    "skills/hr-code-review/scripts/refresh-recommendations.mjs",
+    "--fetch",
+    "--board-file",
+    saved,
+    "--today",
+    "2026-12-01",
+  ]);
+  assert.equal(seeded.code, 0, seeded.text);
   appendFileSync(join(work, refs, "panel-recommendations.md"), "\nUncommitted note.\n");
   const beforeCatalog = readFileSync(join(work, refs, "panel-recommendations.json"), "utf8");
   const beforeMd = readFileSync(join(work, refs, "panel-recommendations.md"), "utf8");

@@ -58,23 +58,23 @@ export function currentBoardRows(board) {
       ) {
         throw new Error(`board row ${r.model} ${r.effort} has invalid n_runs or fixed`);
       }
+      const absent = (/** @type {unknown} */ v) => v === undefined || v === null;
+      const nonNeg = (/** @type {unknown} */ v) =>
+        typeof v === "number" && Number.isFinite(v) && v >= 0;
+      if (!absent(r.wall_min) && !nonNeg(r.wall_min)) {
+        throw new Error(`board row ${r.model} ${r.effort} has invalid wall_min`);
+      }
+      if (r.cost_kind === "list" && !absent(r.cost_usd) && !nonNeg(r.cost_usd)) {
+        throw new Error(`board row ${r.model} ${r.effort} has invalid cost_usd`);
+      }
       return {
         model: r.model,
         harness: r.harness,
         effort: r.effort,
         runs: r.n_runs,
         fixed: r.fixed,
-        wallMinutes:
-          typeof r.wall_min === "number" && Number.isFinite(r.wall_min) && r.wall_min >= 0
-            ? r.wall_min
-            : null,
-        costUsd:
-          r.cost_kind === "list" &&
-          typeof r.cost_usd === "number" &&
-          Number.isFinite(r.cost_usd) &&
-          r.cost_usd >= 0
-            ? r.cost_usd
-            : null,
+        wallMinutes: nonNeg(r.wall_min) ? r.wall_min : null,
+        costUsd: r.cost_kind === "list" && nonNeg(r.cost_usd) ? r.cost_usd : null,
         date: r.date,
       };
     });
@@ -221,14 +221,26 @@ export async function fetchBoard(url, fetchImpl = fetch) {
     signal: AbortSignal.timeout(30000),
     redirect: "error",
   });
-  if (!response.ok) {
+  if (!response.ok || response.body === null) {
     throw new Error(`${url} answered ${response.status}`);
   }
-  const text = await response.text();
-  if (Buffer.byteLength(text) > MAX_BOARD_BYTES) {
-    throw new Error(`${url} exceeds ${MAX_BOARD_BYTES} bytes`);
+  const reader = response.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.length;
+    if (size > MAX_BOARD_BYTES) {
+      await reader.cancel();
+      throw new Error(`${url} exceeds ${MAX_BOARD_BYTES} bytes`);
+    }
+    chunks.push(value);
   }
-  return JSON.parse(text);
+  return JSON.parse(new TextDecoder().decode(Buffer.concat(chunks)));
 }
 
 /** Validates that a committed catalog matches the source spec offline. @param {any} spec @param {string} raw */
@@ -255,6 +267,12 @@ export function checkCatalog(spec, raw) {
       `board entries (${haveIds.join(", ")}) do not match spec (${specIds.join(", ")})`,
     );
   }
+  const taskParts =
+    typeof spec?.board?.task === "string" ? spec.board.task.split("{plantedTotal}") : [];
+  if (taskParts.length !== 2) {
+    throw new Error("source spec board.task must include {plantedTotal}");
+  }
+  const [taskPrefix, taskSuffix] = taskParts;
   for (const [i, entry] of spec.entries.entries()) {
     const have = boardEntries[i];
     const expected = {
@@ -281,8 +299,17 @@ export function checkCatalog(spec, raw) {
       limitations: have.limitations,
       status: have.status,
     };
+    const taskBody =
+      typeof have.task === "string" &&
+      have.task.startsWith(taskPrefix) &&
+      have.task.endsWith(taskSuffix)
+        ? have.task.slice(taskPrefix.length, have.task.length - taskSuffix.length)
+        : "";
     if (
       JSON.stringify(actual) !== JSON.stringify(expected) ||
+      !/^\d+$/.test(taskBody) ||
+      typeof have.rationale !== "string" ||
+      !have.rationale.endsWith(` ${entry.rationaleTail}`) ||
       !isDate(have.checked) ||
       have.checked > catalog.reviewed
     ) {

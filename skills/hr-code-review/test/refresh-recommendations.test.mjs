@@ -144,6 +144,26 @@ test("buildCatalog picks newest current rows, computes rationale, and preserves 
   assert.equal(catalog.entries[1].limitations, "Retired entry");
   assert.equal(catalog.entries[2].id, "own-alpha-1-medium-held-out");
   assert.doesNotThrow(() => checkCatalog(SPEC, serialize(catalog)));
+  assert.throws(
+    () =>
+      checkCatalog(
+        {
+          ...SPEC,
+          entries: [{ ...SPEC.entries[0], rationaleTail: "Changed advice." }, SPEC.entries[1]],
+        },
+        serialize(catalog),
+      ),
+    /does not match/,
+  );
+  assert.throws(
+    () =>
+      buildCatalog(
+        { ...SPEC, entries: [SPEC.entries[0]] },
+        { ...BOARD, runs: [{ ...BOARD.runs[1], wall_min: "17.0" }, BOARD.runs[2]] },
+        "2026-12-11",
+      ),
+    /invalid wall_min/,
+  );
 });
 
 test("run writes catalog from --board-file, passes --check, and refuses invalid inputs without writing", async (t) => {
