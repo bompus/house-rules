@@ -22,24 +22,32 @@
 - Ask the user before a change adds stored state or work on every request: a
   new table, row, setting, marker or scheduled job, or an extra write or remote
   call per request. Each is kept, migrated and paid for on every run afterwards.
-- Size code for a rare case (a lost reply, two events in the same second, a
-  simultaneous resend) by how often the case happens, not by whether a review
-  raised it. When the code path is already running and the event is visible
-  with access you already have, measure its rate, read-only, before designing
-  for it; otherwise record the rate as unknown and decide from a trace or a
-  test. Answer a review finding that needs such a case with a trace showing it
-  cannot happen, or with a known limit stated in the pull request, when either
-  is enough; add code only for a defect that can happen, and then the smallest
-  change that clears it.
+- Do not add defensive code, locks, checks or hardening for hypothetical
+  internal-storage corruption (malformed internal JSON, duplicate rows or
+  mixed-case keys no current or supported older writer creates) or implausible
+  low-frequency or millisecond races that cannot realistically occur under
+  actual usage and data patterns. Size code for a rare case (a lost reply,
+  same-second events, a simultaneous resend) by real frequency, not by whether
+  a review raised it.
+- When the path is live and readable with existing access, check real data and
+  frequency read-only first: if live evidence shows zero occurrences with no
+  realistic trigger (or no current or supported older writer creates the state),
+  reject the finding with that evidence or record a `Known limit` instead of
+  adding defensive machinery and tests; if occurrences exist, size the smallest
+  fix to the measured count and window. When the rate cannot be measured, record
+  it as unknown and decide from a trace or test, adding the smallest fix only
+  for a realistic defect.
 - When the user's requested approach is materially harder or more fragile than one
   you know, say so once before starting, in a sentence naming the alternative and why,
   then do what the user chooses. Skip this for routine requests, for a choice the user
   already made knowingly, and when you are a delegated worker (put it in your report).
-- Assume code you call and callers inside the program meet each function's
-  contract; add no handling for a violation. Where a violation would corrupt
-  state, assert it so the failure is loud rather than handled. Validate and
-  handle input that crosses the program's boundary (users, network, files,
-  other processes) as the requirement says.
+- Assume code you call, callers inside the program, and internal storage
+  written only by your own code meet their contracts; add no defensive handling
+  for impossible violations. Where an invariant break would corrupt state,
+  assert it so the failure is loud rather than handled. Keep boundary validation
+  on untrusted external input (users, network, external files, other processes),
+  real authorization and permission checks, and concrete bugs on realistic
+  inputs.
 - Before building code, metrics or analysis on an API, log stream, dataset or
   telemetry feed, check what it was designed to record and how its pipeline
   transforms, filters, samples, truncates or flags signals (sampling windows,

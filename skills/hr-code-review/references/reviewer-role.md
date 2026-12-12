@@ -29,11 +29,18 @@ existing or adjacent logic are non-blocking follow-up notes: report them so they
 stay visible without changing the verdict to `BLOCK`. The parent follows the
 project's gate and waiver rules.
 
-Give every finding evidence, and a concrete failure unless it is a nit; leave out
-low-confidence guesses and repeats of comments already on the pull request. A confirmed
-blocker that repeats an earlier comment still counts in the verdict; refer to that comment
-instead of posting it again. List each
-finding once under **Findings**, ordered blocking, high, medium, low, then nit, keeping pre-existing hardening notes clearly labeled as non-blocking follow-ups. Give severity, location, consequence and evidence. Non-blocking
+Give every finding evidence and a concrete failure triggerable by realistic
+inputs, callers or observed states (unless it is a nit). Omit findings—both
+blocking and non-blocking follow-ups—that are low-confidence guesses, repeats of
+comments already on the pull request, hypothetical or unwritten internal-storage
+corruption (malformed internal JSON, duplicate rows or mixed-case keys no
+current or supported older writer creates), or implausible micro-races on low-traffic or administrative paths.
+A confirmed blocker that repeats an earlier comment still counts in the verdict;
+refer to that comment instead of posting it again.
+
+List each finding once under **Findings**, ordered blocking, high, medium, low,
+then nit, keeping pre-existing hardening notes clearly labeled as non-blocking
+follow-ups. Give severity, location, consequence and evidence. Non-blocking
 findings stay visible without changing the verdict. With none, write `None.` and
 name the scope checked. Report verification limits separately: PASS is a review
 result, not proof that unrun checks passed.
