@@ -267,12 +267,9 @@ export function checkCatalog(spec, raw) {
       `board entries (${haveIds.join(", ")}) do not match spec (${specIds.join(", ")})`,
     );
   }
-  const taskParts =
-    typeof spec?.board?.task === "string" ? spec.board.task.split("{plantedTotal}") : [];
-  if (taskParts.length !== 2) {
+  if (typeof spec?.board?.task !== "string" || !spec.board.task.includes("{plantedTotal}")) {
     throw new Error("source spec board.task must include {plantedTotal}");
   }
-  const [taskPrefix, taskSuffix] = taskParts;
   for (const [i, entry] of spec.entries.entries()) {
     const have = boardEntries[i];
     const expected = {
@@ -299,17 +296,26 @@ export function checkCatalog(spec, raw) {
       limitations: have.limitations,
       status: have.status,
     };
-    const taskBody =
-      typeof have.task === "string" &&
-      have.task.startsWith(taskPrefix) &&
-      have.task.endsWith(taskSuffix)
-        ? have.task.slice(taskPrefix.length, have.task.length - taskSuffix.length)
+    const totalMatch = /out of (\d+)$/.exec(typeof have.metric === "string" ? have.metric : "");
+    const plantedTotal = totalMatch ? Number(totalMatch[1]) : 0;
+    const rows = (have.efforts ?? []).map((/** @type {any} */ r) => ({
+      effort: r?.effort,
+      fixed: r?.fixed,
+      costUsd: r?.listCostUsd === "unknown" ? null : r?.listCostUsd,
+      wallMinutes: r?.wallMinutes === "unknown" ? null : r?.wallMinutes,
+    }));
+    const expectedTask = spec.board.task.replaceAll("{plantedTotal}", String(plantedTotal));
+    const expectedRationale =
+      plantedTotal > 0 &&
+      rows.length > 0 &&
+      rows.every((/** @type {any} */ r) => typeof r.fixed === "number")
+        ? `${boardRationale(rows, plantedTotal, spec.board.noisePoints)} ${entry.rationaleTail}`
         : "";
     if (
       JSON.stringify(actual) !== JSON.stringify(expected) ||
-      !/^\d+$/.test(taskBody) ||
-      typeof have.rationale !== "string" ||
-      !have.rationale.endsWith(` ${entry.rationaleTail}`) ||
+      plantedTotal < 1 ||
+      have.task !== expectedTask ||
+      have.rationale !== expectedRationale ||
       !isDate(have.checked) ||
       have.checked > catalog.reviewed
     ) {

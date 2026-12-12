@@ -156,6 +156,18 @@ test("buildCatalog picks newest current rows, computes rationale, and preserves 
     /does not match/,
   );
   assert.throws(
+    () => checkCatalog({ ...SPEC, board: { ...SPEC.board, noisePoints: 10 } }, serialize(catalog)),
+    /does not match/,
+  );
+  const twoTotalSpec = {
+    ...SPEC,
+    board: { ...SPEC.board, task: "Find {plantedTotal} bugs (out of {plantedTotal})" },
+    entries: [SPEC.entries[0]],
+  };
+  assert.doesNotThrow(() =>
+    checkCatalog(twoTotalSpec, serialize(buildCatalog(twoTotalSpec, BOARD, "2026-12-11"))),
+  );
+  assert.throws(
     () =>
       buildCatalog(
         { ...SPEC, entries: [SPEC.entries[0]] },
