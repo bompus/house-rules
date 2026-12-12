@@ -7,12 +7,6 @@
     "timeDefinition": "wall clock summed over both repositories; the board says its machines were shared with other work for some rows, so times compare loosely at best",
     "costDefinition": "list-rate API price estimated from usage counts, summed over both repositories; not an invoice or subscription billing"
   },
-  "own": {
-    "task": "Find known defects in code changes under review",
-    "timeDefinition": "wall-clock minutes per review as recorded by the evaluator; reviews may have shared the machine with other work",
-    "limitations": "Measured by the repository owner on a private set of code-review cases that this repository does not publish, so it cannot be reproduced here; some of the cases also chose between seats, so treat the figure as the owner's result on the owner's cases, not a ranking; it does not compare with the board entries, which use a different task",
-    "rationaleTail": "A result on the owner's cases that a user can weigh beside the board entries, not a measured guarantee"
-  },
   "entries": [
     {
       "id": "opus-5-5-bug-hunt",
@@ -95,18 +89,5 @@
       "limitations": "Counts planted bugs, not review quality on real changes; runs were resumed after the subscription's five-hour usage window ran out, so a user on a smaller plan may hit that limit sooner; the board also lists low and medium rungs that this entry leaves out; list cost is an estimate from the CLI's own usage counts, sub-agents included",
       "rationaleTail": "Suggest it as an additional seat from a different model family where the user has a Google AI Ultra plan and allows the effort"
     }
-  ],
-  "distributed": [
-    "acp-client.md",
-    "evidence.md",
-    "impact.md",
-    "panel-adjudication.md",
-    "panel-board-snapshot.json",
-    "panel-plan.md",
-    "panel-recommendations.json",
-    "panel-recommendations.md",
-    "panel-recommendations.sources.json",
-    "panel-setup.md",
-    "reviewer-role.md"
   ]
 }

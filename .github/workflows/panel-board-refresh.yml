@@ -1,7 +1,7 @@
 name: Panel board refresh
 
 # Weekly: refetch the public Bug Hunt board for the panel recommendations catalog and, only when it changed,
-# push the regenerated snapshot and catalog to the branch panel-board-refresh and log its URL. The job opens no
+# push the regenerated catalog to the branch panel-board-refresh and log its URL. The job opens no
 # pull request (this repository does not allow Actions to create them): a maintainer opens one from the branch.
 # Own results never enter this job (a fetch keeps the catalog's own entries). The job runs the catalog check
 # and the skill tests itself before it pushes, because a branch pushed with the workflow token starts no CI.

@@ -40,19 +40,16 @@ why it is suggested. A value that was not recorded is the string `unknown`.
 ## Updating
 
 The catalog is generated, so do not edit [`panel-recommendations.json`](panel-recommendations.json)
-by hand. `scripts/refresh-recommendations.mjs` builds it from the source spec
-(`panel-recommendations.sources.json`: which board rows each entry uses, plus the route,
-limits and advice that no board states), the board snapshot (`panel-board-snapshot.json`:
-the board's current rows, fetched by `--fetch`) and the own results, which live only in
-the catalog's own entries. `--check` runs offline, with no clock and no network, and
-fails when the catalog is not what those inputs generate. A raw results file is never
-kept in this folder: the script refuses a leftover `panel-recommendations.own.json`.
+by hand. `scripts/refresh-recommendations.mjs --fetch` fetches the public Bug Hunt board (or reads
+a saved board with `--board-file`) and regenerates `panel-recommendations.json` from the source
+spec (`panel-recommendations.sources.json`: which board rows each entry uses, plus the route,
+limits and advice that no board states) while preserving any `own-evaluation` entries already in
+the catalog. `--check` validates the committed catalog offline against the source spec.
 
 A weekly workflow in the source repository (`.github/workflows/panel-board-refresh.yml`)
-runs `--fetch` against the public board and, only when a row or the board's own update
-changed, pushes the regenerated snapshot and catalog to the branch
-`panel-board-refresh` and logs its URL; it opens no pull request, so a maintainer
-opens one from that branch. It never reads own results, so those stay as the maintainer last imported them.
+runs `--fetch` against the public board and, only when a non-date field changed, pushes the
+regenerated catalog to the branch `panel-board-refresh` and logs its URL; it opens no pull
+request, so a maintainer opens one from that branch.
 
 Check an entry again when a model, route, price or benchmark correction changes the
 choice, and when preparing a release. Only changed entries need new evidence. An
@@ -65,27 +62,3 @@ defects found of the total, false share and minutes a review, with
 `provenance: "own-evaluation"` and no public source. It comes from a case set this
 repository does not publish, so it cannot be reproduced here and does not compare with
 the board entries.
-
-The entry carries the structured facts it is generated from (`facts`), so the catalog
-is the only place the own results live. `--from-file` replaces all of them from a
-file of `{ version: 1, results: [...] }` and writes the catalog alone. Each result has
-exactly these fields: a `model` and `harness` the source spec already lists, an
-`effort`, `found`, `of`, `falseSharePercent`, `wallMinutesPerReview`, `cases`, a
-`caseSet` (`held-out`, `development` or `mixed`), `judging` (`blind-second-model`,
-`one-model`, `two-models` or `person`) and a `checked` date. The cohort wording and the
-entry id are built from those facts, so no typed text reaches a public file.
-
-The import also needs a deny file of private names. The script refuses that file and
-the results file when either sits inside the skill folder, because the installer copies
-that folder. Any published string that holds a denied name, in the spec, snapshot or
-catalog, fails the run. The spec's `distributed` list names every file of this folder,
-and `--check` fails on any other file of any name, and on any symlink, so a leftover
-private input cannot ship. Only the script's own lock and work files at the top of
-the folder are left out.
-
-A plain run of the script regenerates the catalog and writes the snapshot in its one
-canonical layout, which is what `--check` compares; an import leaves the snapshot's
-bytes alone. The spec's board task writes the planted total as `{plantedTotal}`, so the
-task text always names the total the snapshot holds. A board row with a missing name or
-an unreadable measurement, or a repeated key anywhere in the board, refuses the refresh
-before any file changes, whether the board is fetched or saved.
