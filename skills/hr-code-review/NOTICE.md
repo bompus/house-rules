@@ -14,6 +14,13 @@ claims are informed by this source. The method is independently written.
 
 Copyright (c) 2026 Eyal Golan
 
+Source: https://github.com/DietrichGebert/ponytail (compared at revision `4b36f09c2754e7663f93afe1ee8b79b684e59356`)
+
+The evidence method's boundary-limit check is informed by
+`skills/ponytail-review/SKILL.md`. The method is independently written.
+
+Copyright (c) 2026 DietrichGebert
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

@@ -50,10 +50,12 @@ running tools outside the selected scope.
 For input-to-output code such as resolvers, parsers or extractors, trace every
 path in scope to its emitted result before reporting performance or structure
 findings. Start from the nearest test fixture and construct the smallest input
-change that would emit a wrong result or drop a correct one. Report a confirmed
-counterexample with the fixture, changed input, expected and emitted results,
-and `path:line` for the steps. When no counterexample is found, record the paths
-and cases assessed; do not invent a failing result to fill the report.
+change that would emit a wrong result or drop a correct one. At every threshold
+or limit, check the values just below, at, and just above it against the rule
+the code itself follows, not only against the examples in the issue or spec. Report
+a confirmed counterexample with the fixture, changed input, expected and emitted
+results, and `path:line` for the steps. When no counterexample is found, record
+the paths and cases assessed; do not invent a failing result to fill the report.
 
 ## Ground the result
 

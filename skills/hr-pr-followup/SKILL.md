@@ -40,8 +40,9 @@ selected requirements.
 For each finding, record what was decided about it. Fix a demonstrated problem within
 scope, explain why an unsupported finding does not apply, or name the decision
 or evidence still needed. Include findings in review bodies outside inline
-threads. Reply and resolve threads within the selected authority; a thread
-waiting on a decision stays open.
+threads. Reply and resolve threads within the selected authority; leave open any thread
+waiting on a decision and any human reviewer's thread you decline (false
+positive or intended behavior), so the reviewer can answer back.
 
 Read failing checks' actual logs. Read failing check status from `gh pr checks`
 (which keeps the latest run of each check) rather than from a raw status rollup

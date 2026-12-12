@@ -4,9 +4,9 @@ This notice accompanies the hr-ponytail-review bundle when copied on its own.
 
 ## DietrichGebert/ponytail
 
-Source: https://github.com/DietrichGebert/ponytail/blob/2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5/skills/ponytail-review/SKILL.md
+Source: https://github.com/DietrichGebert/ponytail/blob/4b36f09c2754e7663f93afe1ee8b79b684e59356/skills/ponytail-review/SKILL.md
 
-Adapted from `skills/ponytail-review/SKILL.md` at revision `2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5`.
+Adapted from `skills/ponytail-review/SKILL.md` at revision `4b36f09c2754e7663f93afe1ee8b79b684e59356`.
 
 Copyright (c) 2026 DietrichGebert
 

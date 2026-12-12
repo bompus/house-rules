@@ -279,11 +279,16 @@ Copyright (c) 2026 Theo Browne
 Source: https://github.com/DietrichGebert/ponytail
 
 - `skills/hr-ponytail/`: adapted from `skills/ponytail/SKILL.md` at revision
-  `6f1c2bfff0c837d268929a7c4e490918eb4fab29`.
+  `4b36f09c2754e7663f93afe1ee8b79b684e59356` (v5.4.0).
 - `skills/hr-ponytail-review/`: adapted from `skills/ponytail-review/SKILL.md` at
-  revision `2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5`.
+  revision `4b36f09c2754e7663f93afe1ee8b79b684e59356` (v5.4.0).
+- `skills/hr-code-review/references/evidence.md` and
+  `skills/hr-pr-followup/SKILL.md`: independently written guidance informed by
+  the boundary-limit check in `skills/ponytail-review/SKILL.md` and the
+  declined-human-thread rule in `skills/ponytail-task-to-pr/SKILL.md` at
+  revision `4b36f09c2754e7663f93afe1ee8b79b684e59356`.
 
-Both bundles carry the MIT notice.
+Both adapted bundles carry the MIT notice.
 
 Copyright (c) 2026 DietrichGebert
 

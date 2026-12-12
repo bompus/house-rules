@@ -5,7 +5,7 @@ argument-hint: "[lite|full|ultra|off]"
 license: MIT
 metadata:
   upstream: https://github.com/DietrichGebert/ponytail
-  upstream_ref: 6f1c2bfff0c837d268929a7c4e490918eb4fab29
+  upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail/SKILL.md
   house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files and pre-commit layer ablation"
 ---

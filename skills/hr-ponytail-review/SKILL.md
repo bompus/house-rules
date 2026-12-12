@@ -4,7 +4,7 @@ description: "Review a diff for unnecessary complexity and behavior-preserving s
 license: MIT
 metadata:
   upstream: https://github.com/DietrichGebert/ponytail
-  upstream_ref: 2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5
+  upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail-review/SKILL.md
   house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names"
 ---
