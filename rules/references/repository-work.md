@@ -41,6 +41,13 @@ it, excluding non-blocking pre-existing follow-up notes), stop pushing and
 propose cutting scope to the user (split the pull request, drop the risky part
 or narrow it, with the open findings listed) before starting round 3.
 
+The same two-round scope check applies to non-risky pull requests whose authored
+diff grows by more than 50% after round 1: if round 2 raises further material
+defects introduced or worsened by the change (or unmet requirements of it,
+excluding non-blocking pre-existing follow-up notes), stop pushing and propose
+cutting or splitting scope to the user before round 3 instead of letting review
+fixes balloon the change.
+
 Once the user chooses how to proceed, review of the remaining risky code still
 continues until a round capable of reporting all material defects (not a
 severity-filtered high-only pass) comes back clean of material defects introduced

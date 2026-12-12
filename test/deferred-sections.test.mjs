@@ -36,6 +36,10 @@ const SECTIONS = [
       /hypothetical\s+internal-storage\s+corruption/,
       /check\s+real\s+data\s+and\s+frequency\s+read-only\s+first/,
       /one\s+central\s+CSRF\s+gate/,
+      /unused\s+framework\s+or\s+CMS\s+edge-case\s+shapes\s+no\s+current\s+or\s+supported\s+older\s+writer/,
+      /cooperative\s+local-tool\s+threat\s+model\s+to\s+trusted\s+operator\s+inputs/,
+      /tolerate\s+millisecond\s+read\s+skew/,
+      /shared\s+test\s+shims/,
     ],
   },
   {

@@ -36,6 +36,7 @@ const SECTIONS = [
       /external-API,\s+credential\s+or\s+scheduled-job\s+changes,\s+keep\s+those\s+in\s+their\s+own\s+pull\s+request/,
       /introduced\s+or\s+worsened\s+by\s+the\s+pull\s+request's\s+own\s+change/,
       /excluding\s+non-blocking\s+pre-existing\s+follow-up\s+notes/,
+      /non-risky\s+pull\s+requests\s+whose\s+authored\s+diff\s+grows\s+by\s+more\s+than\s+50%/,
     ],
   },
   {
@@ -227,6 +228,7 @@ const MOVED = {
     "Before the first check in a fresh worktree or clone",
     "Verify suspected file corruption or damage by reading the working file directly",
     "When reviewing risky code",
+    "The same two-round scope check applies to non-risky pull requests",
     "Once the user chooses how to proceed",
     "Once an automated reviewer reaches its round limit",
     "For example, land a requested UI",

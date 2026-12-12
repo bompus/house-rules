@@ -72,11 +72,28 @@ When execution is needed, read-only reviewers ask the parent for that evidence.
 Distinguish confirmed defects from unresolved questions and omit speculative
 findings—both blocking findings and non-blocking follow-up notes—that require
 hypothetical internal-storage corruption (malformed internal JSON, duplicate
-rows or mixed-case keys no current or supported older writer creates) or
-implausible micro-races on low-traffic or administrative paths; report only
-concrete failures triggerable by realistic inputs, callers or observed states.
-Report missing evidence and unassessed requirements separately. A review pass
-does not establish that unrun checks passed.
+rows or mixed-case keys no current or supported older writer creates), unused
+framework or CMS edge-case shapes no current or supported older writer in the
+repository produces and live data does not contain, or implausible micro-races on low-traffic or
+administrative paths; report only concrete failures triggerable by realistic
+inputs, callers or observed states. Report missing evidence and unassessed
+requirements separately. A review pass does not establish that unrun checks
+passed.
+
+Scale validation findings to the trust boundary and blast radius, applying a
+cooperative local-tool threat model to trusted operator inputs on single-owner
+local scripts, hooks and authenticated internal admin controls (do not demand
+adversarial multi-layer parsers or anti-evasion decoders where standard type,
+escaping and auth checks suffice; keep strict boundary validation when a tool
+or admin control ingests untrusted external files, process output or third-party
+data).
+
+Omit findings demanding `REPEATABLE READ` snapshot transactions or
+cache-bypassing raw SQL solely to prevent millisecond read skew on internal
+read-only reports, catalogs or pickers unless a documented consistency
+invariant requires an atomic snapshot, and do not demand copy-pasted per-PR
+framework or database mock harnesses or synthetic micro-race suites that push
+test code past roughly 2× production changes without a concrete failure mode.
 
 When authenticated web or AJAX write endpoints behind a shared dispatcher
 already have a sound central CSRF gate (an allowed state-changing method such

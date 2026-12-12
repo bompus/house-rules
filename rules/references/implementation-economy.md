@@ -24,11 +24,18 @@
   call per request. Each is kept, migrated and paid for on every run afterwards.
 - Do not add defensive code, locks, checks or hardening for hypothetical
   internal-storage corruption (malformed internal JSON, duplicate rows or
-  mixed-case keys no current or supported older writer creates) or implausible
-  low-frequency or millisecond races that cannot realistically occur under
-  actual usage and data patterns. Size code for a rare case (a lost reply,
-  same-second events, a simultaneous resend) by real frequency, not by whether
-  a review raised it.
+  mixed-case keys no current or supported older writer creates), unused
+  framework or CMS edge-case shapes no current or supported older writer in the
+  repository produces and live data does not contain (such as negative
+  capability flags or unused optional schema variants), or implausible low-frequency or millisecond races
+  that cannot realistically occur under actual usage and data patterns. Size
+  code for a rare case (a lost reply, same-second events, a simultaneous resend)
+  by real frequency, not by whether a review raised it.
+- Internal read-only reports, catalogs and pickers tolerate millisecond read
+  skew: do not add `REPEATABLE READ` snapshot transactions, per-statement lock
+  rechecks or cache-bypassing raw SQL solely to prevent point-in-time read skew
+  unless a documented consistency invariant (such as billing or financial
+  reconciliation) requires an atomic snapshot.
 - When the path is live and readable with existing access, check real data and
   frequency read-only first: if live evidence shows zero occurrences with no
   realistic trigger (or no current or supported older writer creates the state),
@@ -44,10 +51,17 @@
 - Assume code you call, callers inside the program, and internal storage
   written only by your own code meet their contracts; add no defensive handling
   for impossible violations. Where an invariant break would corrupt state,
-  assert it so the failure is loud rather than handled. Keep boundary validation
-  on untrusted external input (users, network, external files, other processes),
-  real authorization and permission checks, and concrete bugs on realistic
-  inputs.
+  assert it so the failure is loud rather than handled. Scale validation depth
+  to the trust boundary and blast radius: keep strict boundary validation on
+  untrusted external input (users, network, external files, other processes,
+  and unauthenticated, public or privilege-crossing surfaces), real
+  authorization and permission checks, and concrete bugs on realistic inputs,
+  while applying a cooperative local-tool threat model to trusted operator
+  inputs on single-owner local scripts, hooks and authenticated internal admin
+  controls (standard type, escaping and auth checks rather than adversarial
+  multi-layer parsers, shell-evasion decoders or speculative symlink-hardening
+  machinery; keep strict validation when those tools ingest untrusted
+  third-party files or data).
 - For authenticated web or AJAX write endpoints behind a shared dispatcher,
   prefer one central CSRF gate—requiring an allowed state-changing method such
   as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,
@@ -114,9 +128,14 @@
   additions, changes the user must make, and new features, rules or options
   worth adopting or researching. Scale the report to the change: a patch bump
   with no behavior change can be one line.
-- Write regression tests that would catch a real failure; skip tests that only
-  mirror the implementation, redundant tests and release gates without a
-  reason.
+- Write regression tests that would catch a real failure and keep tests
+  proportionate to the change; skip tests that only mirror the implementation,
+  redundant tests and release gates without a reason. Reuse shared test shims
+  instead of copy-pasting per-PR framework or database mock harnesses, avoid
+  re-implementing database or framework internals in synthetic mocks unless
+  testing complex query logic, and avoid speculative micro-race suites that
+  push test-to-production ratios past roughly 2× without clear justification
+  tied to real failure modes.
 - The second time the same mistake or instruction comes up, encode it in
   structure before prose: a type, then a lint rule, then a test or check
   script, then a shared helper, then a runtime check. Write a rule only when
