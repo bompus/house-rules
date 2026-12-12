@@ -104,7 +104,8 @@ function validateStructure(config) {
 /** @param {Configuration} config */
 function validateSelection(config) {
   validateStructure(config);
-  const known = new Set(modifierList().map((m) => m.name));
+  const catalog = modifierList();
+  const known = new Set(catalog.map((m) => m.name));
   for (const name of config.modifiers ?? []) {
     if (!known.has(name)) {
       throw new Error(
@@ -117,6 +118,7 @@ function validateSelection(config) {
       `${BACKLOG_VIEWS.join(" and ")} cannot be combined; enable one, or neither for the table alone`,
     );
   }
+  return catalog;
 }
 
 /**
@@ -156,26 +158,25 @@ export function readConfiguration(path) {
  * @param {string} path
  */
 export function selectionReport(config, path) {
-  validateSelection(config);
+  const catalog = validateSelection(config);
   const result = composeConfiguration(config, dirname(path));
   const allSkills = skillSources(
     { ...config, skills: { ...config.skills, include: undefined, exclude: [] } },
     dirname(path),
   );
   const selected = new Set(config.modifiers ?? []);
-  const modifiers = modifierList().map((m) => ({ ...m, enabled: selected.has(m.name) }));
-  const skills = [...allSkills].map(([name, source]) => ({
-    name,
-    source,
-    origin: source === join(SHIPPED_SKILLS, name) ? "shipped" : relative(dirname(path), source),
-    enabled: result.skills.has(name),
-    explicitOnly:
-      parseFragment(readFileSync(join(source, "SKILL.md"), "utf8"), source).meta[
-        "disable-model-invocation"
-      ] === "true",
-    description:
-      parseFragment(readFileSync(join(source, "SKILL.md"), "utf8"), source).meta.description ?? "",
-  }));
+  const modifiers = catalog.map((m) => ({ ...m, enabled: selected.has(m.name) }));
+  const skills = [...allSkills].map(([name, source]) => {
+    const { meta } = parseFragment(readFileSync(join(source, "SKILL.md"), "utf8"), source);
+    return {
+      name,
+      source,
+      origin: source === join(SHIPPED_SKILLS, name) ? "shipped" : relative(dirname(path), source),
+      enabled: result.skills.has(name),
+      explicitOnly: meta["disable-model-invocation"] === "true",
+      description: meta.description ?? "",
+    };
+  });
   const unavailable = (config.skills?.exclude ?? []).filter((name) => !allSkills.has(name));
   const rules = splitSections(result.rules).sections.map((s) => ({
     heading: s.heading,
@@ -223,6 +224,15 @@ export function selectionReport(config, path) {
  * @param {string} path
  */
 export function changeSelection(config, options, path) {
+  return previewSelection(config, options, path).next;
+}
+
+/**
+ * @param {Configuration} config
+ * @param {SelectionOptions} options
+ * @param {string} path
+ */
+export function previewSelection(config, options, path) {
   const next = structuredClone(config);
   const modifiers = new Set(next.modifiers ?? []);
   const excluded = new Set(next.skills?.exclude ?? []);
@@ -318,8 +328,7 @@ export function changeSelection(config, options, path) {
   if (included) {
     next.skills = { ...next.skills, include: [...included] };
   }
-  selectionReport(next, path); // Composition and legacy-name errors precede every write.
-  return next;
+  return { next, report: selectionReport(next, path) };
 }
 
 // Cooperating CLI writers share an exclusive lock; expected revision guards stale previews.
@@ -473,7 +482,10 @@ export function configCommand(argv) {
     throw new Error("--panel-file requires a change report; omit --rules");
   }
   const snapshot = readConfiguration(configurationPath(values.config));
-  let next = changing ? changeSelection(snapshot.config, values, snapshot.path) : snapshot.config;
+  const { next: selection, report } = changing
+    ? previewSelection(snapshot.config, values, snapshot.path)
+    : { next: snapshot.config, report: selectionReport(snapshot.config, snapshot.path) };
+  let next = selection;
   let panelRevision;
   if (values["panel-file"] !== undefined) {
     const path = resolve(values["panel-file"]);
@@ -493,7 +505,6 @@ export function configCommand(argv) {
     }
     next = changePanelPreferences(next, preferences);
   }
-  const report = selectionReport(next, snapshot.path);
   const changes = selectionChanges(snapshot.config, next);
   const applied = values.apply ? writeConfiguration(snapshot, next, values.expect) : null;
   const output = {

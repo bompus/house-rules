@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- Guided setup reuses one selection report per screen and reads each skill’s description and invocation setting together.
 - `hr-maintainability-review` can, on request during a whole-repository review, compare two workflows that promise the same outcome and report conflicting behavior separately from safe refactors.
 - `hr-pr-followup`'s `scripts/merge-pr.sh` (and `references/review-helpers.md`) now falls back to running an executable `scripts/check.sh` at the pull request head when `package.json` is absent or has no `scripts.check` (keeping `package.json` `scripts.check` primary).
 - Simplified `hr-code-review`'s panel-recommendations refresh tooling (`skills/hr-code-review/scripts/refresh-recommendations.mjs`, `scripts/refresh-panel-board.sh`, `scripts/publish-panel-board.sh`, `references/panel-recommendations.{md,sources.json}`, and their tests), removing `scripts/refresh-files.mjs` (custom JSON parser, lock/transaction rollback scaffolding) and the committed `references/panel-board-snapshot.json` raw board dump while keeping weekly board refreshes, `--fetch`/`--board-file`, `--check`, and superseded/own-evaluation entry preservation intact.

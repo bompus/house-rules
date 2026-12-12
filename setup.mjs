@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import { configurationPath, modifierList } from "./composition.mjs";
 import {
-  changeSelection,
+  previewSelection,
   QUESTION_MODIFIERS,
   QUESTION_PRESETS,
   configCommand,
@@ -157,8 +157,7 @@ export async function setupCommand(argv) {
    */
   const draft = () => {
     try {
-      const next = changeSelection(snapshot.config, options(), snapshot.path);
-      return { next, report: selectionReport(next, snapshot.path) };
+      return previewSelection(snapshot.config, options(), snapshot.path);
     } catch (error) {
       return { error };
     }
@@ -187,11 +186,10 @@ export async function setupCommand(argv) {
     }
     return selectionReport(projection, snapshot.path);
   };
-  let baseline = catalog(); // Malformed layers, composition or legacy names still stop setup.
-  /** @returns {Row[]} */
-  const rows = () => {
-    const current = draft();
-    const report = current.report ?? baseline;
+  const initial = draft();
+  let baseline = initial.report ?? catalog();
+  /** @param {typeof baseline} report @returns {Row[]} */
+  const rows = (report) => {
     const unavailable = (snapshot.config.modifiers ?? []).filter((name) => !known.has(name));
     const modifiers = [
       ...report.modifiers.filter((m) => !QUESTION_MODIFIERS.includes(m.name)),
@@ -234,10 +232,9 @@ export async function setupCommand(argv) {
     // Keep one logical line so terminal wrapping does not change copied shell syntax.
     console.log(command);
   };
-  const show = () => {
+  const show = (current = draft()) => {
     print(`Choose guidance / ${["Optional rules", "Skills", "Review"][stage]}`);
     print(`Config: ${snapshot.path}`);
-    const current = draft();
     if (current.error) {
       print(`Selection needs repair: ${message(current.error)}`);
     }
@@ -273,8 +270,9 @@ export async function setupCommand(argv) {
       return;
     }
     print("Core rules: always on. Optional rules are opt-in; skill selection follows your config.");
+    const available = rows(current.report ?? baseline);
     if (stage === 1) {
-      const skills = rows().filter((row) => row.kind === "skill");
+      const skills = available.filter((row) => row.kind === "skill");
       print(
         `${skills.filter((row) => row.enabled).length} of ${skills.length} available skills selected.`,
       );
@@ -284,8 +282,8 @@ export async function setupCommand(argv) {
     );
     const kind = stage === 0 ? "modifier" : "skill";
     // With nothing selected yet, the selected-only view would be empty, so list every choice.
-    const nothingSelected = !rows().some((row) => row.kind === kind && row.enabled);
-    const visible = rows().filter(
+    const nothingSelected = !available.some((row) => row.kind === kind && row.enabled);
+    const visible = available.filter(
       (row) =>
         row.kind === kind &&
         (!selectedOnly || nothingSelected || row.enabled) &&
@@ -329,7 +327,7 @@ export async function setupCommand(argv) {
     print(
       `CLI package version: ${JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version}`,
     );
-    show();
+    show(initial);
     for (;;) {
       process.stdout.write("setup> ");
       const line = await lines.next();
@@ -352,12 +350,16 @@ export async function setupCommand(argv) {
           return;
         }
         if (command === "next") {
-          if (stage === 1 && draft().error) {
-            throw draft().error;
+          const current = draft();
+          if (stage === 1 && current.error) {
+            print(`Cannot continue: ${message(current.error)}`);
+          } else {
+            stage = Math.min(2, stage + 1);
+            query = "";
+            selectedOnly = true;
           }
-          stage = Math.min(2, stage + 1);
-          query = "";
-          selectedOnly = true;
+          show(current);
+          continue;
         } else if (command === "back") {
           stage = Math.max(0, stage - 1);
           query = "";
@@ -381,7 +383,7 @@ export async function setupCommand(argv) {
         } else if (command.startsWith("toggle ") || command.startsWith("help ")) {
           const help = command.startsWith("help ");
           const names = command.slice(help ? 5 : 7).split(/\s+/);
-          const available = rows();
+          const available = rows(draft().report ?? baseline);
           const chosen = names.map((name) => {
             const matches = available.filter(
               (row) => String(row.number) === name || row.name === name,
