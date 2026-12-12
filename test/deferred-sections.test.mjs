@@ -35,6 +35,7 @@ const SECTIONS = [
       /outside\s+its\s+contract\s+as\s+ground\s+truth/,
       /hypothetical\s+internal-storage\s+corruption/,
       /check\s+real\s+data\s+and\s+frequency\s+read-only\s+first/,
+      /one\s+central\s+CSRF\s+gate/,
     ],
   },
   {

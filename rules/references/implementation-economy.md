@@ -48,6 +48,16 @@
   on untrusted external input (users, network, external files, other processes),
   real authorization and permission checks, and concrete bugs on realistic
   inputs.
+- For authenticated web or AJAX write endpoints behind a shared dispatcher,
+  prefer one central CSRF gate—requiring an allowed state-changing method such
+  as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,
+  falling back to exact same-origin `Origin`/`Referer` verification when
+  `Sec-Fetch-Site` is absent and rejecting requests where neither proves
+  same-origin) or one session-bound unpredictable request-header CSRF token
+  (with credentialed CORS permitting that header only from trusted
+  origins)—rather than bespoke per-form nonces, launcher-identity tokens or
+  clock-pinning checks repeated across every handler and modal, unless a
+  specific endpoint's threat model requires per-action binding.
 - Before building code, metrics or analysis on an API, log stream, dataset or
   telemetry feed, check what it was designed to record and how its pipeline
   transforms, filters, samples, truncates or flags signals (sampling windows,

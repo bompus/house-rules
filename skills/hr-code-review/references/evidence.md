@@ -75,3 +75,12 @@ implausible micro-races on low-traffic or administrative paths; report only
 concrete failures triggerable by realistic inputs, callers or observed states.
 Report missing evidence and unassessed requirements separately. A review pass
 does not establish that unrun checks passed.
+
+When authenticated web or AJAX write endpoints behind a shared dispatcher
+already have a sound central CSRF gate (an allowed state-changing method such
+as `POST`, plus either fail-closed `Sec-Fetch-Site: same-origin` with exact
+same-origin `Origin`/`Referer` fallback when absent or one session-bound
+unpredictable request-header CSRF token with credentialed CORS restricted to
+trusted origins), do not flag missing bespoke per-form nonces,
+launcher-identity tokens or clock-pinning checks unless a concrete bypass or
+per-action threat requires them.
