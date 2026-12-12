@@ -81,7 +81,7 @@ function stub(bin, name, body) {
  *   botReviews?: number, alias?: boolean, silentReviewFailure?: boolean,
  *   checks?: object[] | null, helperBunfig?: boolean, bunCalls?: boolean, checkerArgs?: boolean, afterWait?: string | null, workName?: string,
  *   executableFiles?: string[], beforeMerge?: string | null, judgedOther?: string | null,
- *   noBaseOid?: boolean }} [options]
+ *   noBaseOid?: boolean, fork?: boolean }} [options]
  */
 function fixture({
   // The checkout directory's name, for a test that needs an unusual one.
@@ -146,6 +146,8 @@ function fixture({
   judgedOther = null,
   // The first read of the pull request has no base commit.
   noBaseOid = false,
+  // Whether the pull request comes from a fork (isCrossRepository).
+  fork = false,
 } = {}) {
   const root = mkdtempSync(join(process.env.HOUSE_RULES_TEST_TMP ?? tmpdir(), "merge-pr-"));
   roots.push(root);
@@ -217,8 +219,8 @@ case "$*" in
   "api repos"*".base.sha"*) n=$(cat "${root}/baseoid.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/baseoid.count"
     if [ "$n" -ge 1 ]; then printf '${beforeMerge === "advanced" ? "0".repeat(40) : squash}\\n'; else printf '${noBaseOid ? "" : squash}\\n'; fi;;
   "pr view"*) n=$(cat "${root}/prview.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prview.count"
-    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t${afterWait === "closed" ? "CLOSED" : "OPEN"}\\tfalse\\n'
-    else printf 'feature\\t${oid}\\tmain\\tOPEN\\tfalse\\n'; fi;;
+    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t${afterWait === "closed" ? "CLOSED" : "OPEN"}\\t${fork}\\n'
+    else printf 'feature\\t${oid}\\tmain\\tOPEN\\t${fork}\\n'; fi;;
   "pr list"*) n=$(cat "${root}/prlist.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prlist.count"
     if [ "$n" -ge 1 ] && [ "${afterWait}" = dependent ]; then printf '9\\n'; else printf '%s' "${dependents}"; fi;;
   "repo view"*) echo "${upstream ? "upstream/app" : repo}";;
@@ -1082,15 +1084,28 @@ test("scripts/check.sh is found from a subdirectory and skipped under --explain 
   expect(readFileSync(sub.log, "utf8")).not.toContain("pr merge");
 
   const marker = join(dirname(sub.work), "ran.marker");
+  const threadUrl = "https://github.com/owner/app/pull/7#discussion_r1";
   const openReview = fixture({
     check: null,
-    threads: [{ isResolved: false, path: "scripts/check.sh", line: 1 }],
+    threads: [{ isResolved: false, comments: { nodes: [{ url: threadUrl }] } }],
     files: { "scripts/check.sh": `#!/usr/bin/env bash\ntouch "${marker}"\n` },
     executableFiles: ["scripts/check.sh"],
   });
   const r2 = openReview.run("--explain");
   expect(r2.code).toBe(1);
+  expect(r2.out).toContain(threadUrl);
   expect(r2.out).toContain("UNMET  repository check passed");
+  expect(existsSync(marker)).toBe(false);
+
+  const forkReview = fixture({
+    check: null,
+    fork: true,
+    files: { "scripts/check.sh": `#!/usr/bin/env bash\ntouch "${marker}"\n` },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const rFork = forkReview.run("--explain");
+  expect(rFork.code).toBe(1);
+  expect(rFork.out).toContain("UNMET  repository check passed");
   expect(existsSync(marker)).toBe(false);
 
   const cleanReview = fixture({
