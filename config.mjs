@@ -117,29 +117,6 @@ function validateSelection(config) {
       `${BACKLOG_VIEWS.join(" and ")} cannot be combined; enable one, or neither for the table alone`,
     );
   }
-  if (config.modifiers?.includes("question-cards") && !config.modifiers.includes("coded-offers")) {
-    throw new Error(
-      "question-cards requires coded-offers; use --questions cards or disable question-cards",
-    );
-  }
-  if (
-    config.modifiers?.includes("model-default-questions") &&
-    config.modifiers.some((name) => ["coded-offers", "question-cards"].includes(name))
-  ) {
-    throw new Error(
-      "model-default-questions cannot combine with coded-offers or question-cards; use --questions",
-    );
-  }
-  if (
-    config.modifiers?.includes("text-only-questions") &&
-    config.modifiers.some((name) =>
-      ["model-default-questions", "coded-offers", "question-cards"].includes(name),
-    )
-  ) {
-    throw new Error(
-      "text-only-questions cannot combine with model-default-questions, coded-offers or question-cards; use --questions",
-    );
-  }
 }
 
 /**

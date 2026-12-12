@@ -309,3 +309,17 @@ test("--sizes reports the bytes of the core prefix the written rules start with 
     "the prefix ends after the last core section",
   );
 });
+
+test("direct composition enforces card prerequisites and exclusive question choices", () => {
+  for (const modifiers of [
+    ["question-cards"],
+    ["model-default-questions", "coded-offers"],
+    ["coded-offers", "model-default-questions"],
+    ["coded-offers", "question-cards", "model-default-questions"],
+  ]) {
+    assert.throws(
+      () => composeConfiguration({ layers: [], modifiers }, "."),
+      /requires coded-offers|cannot combine/,
+    );
+  }
+});

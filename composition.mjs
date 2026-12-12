@@ -346,6 +346,19 @@ function loadRawFragments(config, configDir) {
       "text-only-questions cannot combine with model-default-questions, coded-offers or question-cards",
     );
   }
+  if (selected.includes("question-cards") && !selected.includes("coded-offers")) {
+    throw new Error(
+      "question-cards requires coded-offers; use --questions cards or disable question-cards",
+    );
+  }
+  if (
+    selected.includes("model-default-questions") &&
+    selected.some((name) => ["coded-offers", "question-cards"].includes(name))
+  ) {
+    throw new Error(
+      "model-default-questions cannot combine with coded-offers or question-cards; use --questions",
+    );
+  }
   const fragments = (config.modifiers ?? []).map((name) => {
     const path = join(BASE, "rules/modifiers", `${name}.md`);
     if (!existsSync(path)) {
