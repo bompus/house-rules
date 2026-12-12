@@ -66,11 +66,16 @@ fix ready at that point. Integrate the base only to
 resolve a conflict, pick up a fix the PR needs, or meet a landing requirement,
 and combine it with that round's fixes.
 
-Before every post-review push, check the two-round scope-cut stop (for risky
-code or non-risky pull requests whose authored diff grew by more than 50% after
-round 1) and the automated-reviewer round-limit rule in the repository-work
-reference (`rules/references/repository-work.md` or your installed
-`house-rules-references/repository-work.md`).
+Before every post-review push, check the two-round scope-cut stop and
+round-limit rule (see `rules/references/repository-work.md` or your installed
+`house-rules-references/repository-work.md` when available): on risky code
+(credentials, deletion, permissions or untrusted input), or on a non-risky pull
+request whose authored diff grew by more than 50% after round 1, if two
+consecutive rounds each raise new material defects introduced or worsened by the
+change (or unmet requirements of it, excluding non-blocking pre-existing
+follow-up notes), stop pushing and propose cutting or splitting scope to the
+user before round 3; never push new commits after an automated reviewer reaches
+its round limit without the user's direction.
 
 Before the first push and again before each later push, check whether the PR
 already has auto-merge or a merge-queue entry. A push can then merge it before
