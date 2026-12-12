@@ -224,6 +224,18 @@ For a request combining several kinds of review, account for each separately:
 Use these workflows only for the requested dimensions and within their
 invocation policies. Report unavailable or unassessed dimensions explicitly.
 
+### Optional comparison of workflows
+
+Only when the user requests a workflow comparison in a whole-repository
+review, trace the same input through paths that promise the same outcome.
+Use code or isolated fixtures. Compare what each path accepts, reports and
+would change. Keep distinct behavior that serves different product rules.
+
+For conflicting outcomes, report the input and results here, separately from
+behavior-preserving refactors. Explain who relies on each path, what keeping
+both costs and what changing either would break or shift to users. Flag
+unknowns and leave any behavior change for a separate decision.
+
 ## Tone
 
 Direct and serious. Name the problem plainly and explain the cost. Never mock
