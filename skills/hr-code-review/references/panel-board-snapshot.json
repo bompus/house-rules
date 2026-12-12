@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "fetched": "2026-12-07",
-  "boardUpdated": "2026-12-04",
+  "fetched": "2026-12-11",
+  "boardUpdated": "2026-12-11",
   "plantedTotal": 105,
   "rows": [
     {
@@ -458,51 +458,51 @@
       "model": "GPT-6 Luna",
       "harness": "Codex CLI",
       "effort": "high",
-      "runs": 1,
-      "fixed": 9,
-      "wallMinutes": 24.4,
-      "costUsd": 0.13,
-      "date": "2026-09-23"
+      "runs": 5,
+      "fixed": 8.6,
+      "wallMinutes": 13,
+      "costUsd": 0.12,
+      "date": "2026-12-08"
     },
     {
       "model": "GPT-6 Luna",
       "harness": "Codex CLI",
       "effort": "low",
-      "runs": 1,
-      "fixed": 4,
-      "wallMinutes": 19.3,
-      "costUsd": 0.2,
-      "date": "2026-09-23"
+      "runs": 3,
+      "fixed": 4.7,
+      "wallMinutes": 10.9,
+      "costUsd": 0.22,
+      "date": "2026-12-08"
     },
     {
       "model": "GPT-6 Luna",
       "harness": "Codex CLI",
       "effort": "max",
-      "runs": 3,
-      "fixed": 18.3,
-      "wallMinutes": 99.2,
-      "costUsd": 0.52,
-      "date": "2026-09-23"
+      "runs": 5,
+      "fixed": 18.6,
+      "wallMinutes": 52.8,
+      "costUsd": 0.44,
+      "date": "2026-12-08"
     },
     {
       "model": "GPT-6 Luna",
       "harness": "Codex CLI",
       "effort": "medium",
-      "runs": 1,
-      "fixed": 4,
-      "wallMinutes": 8.6,
-      "costUsd": 0.06,
-      "date": "2026-09-23"
+      "runs": 3,
+      "fixed": 3.7,
+      "wallMinutes": 7.4,
+      "costUsd": 0.07,
+      "date": "2026-12-08"
     },
     {
       "model": "GPT-6 Luna",
       "harness": "Codex CLI",
       "effort": "xhigh",
-      "runs": 1,
-      "fixed": 14,
-      "wallMinutes": 57,
-      "costUsd": 0.39,
-      "date": "2026-09-23"
+      "runs": 5,
+      "fixed": 19,
+      "wallMinutes": 53.8,
+      "costUsd": 0.45,
+      "date": "2026-12-08"
     },
     {
       "model": "GPT-6 Sol",
@@ -753,6 +753,56 @@
       "wallMinutes": 41.4,
       "costUsd": 3.89,
       "date": "2026-11-18"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "effort": "high",
+      "runs": 3,
+      "fixed": 59.7,
+      "wallMinutes": 38.9,
+      "costUsd": 19.32,
+      "date": "2026-12-11"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "effort": "low",
+      "runs": 3,
+      "fixed": 50.3,
+      "wallMinutes": 17.2,
+      "costUsd": 8.23,
+      "date": "2026-12-11"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "effort": "max",
+      "runs": 3,
+      "fixed": 64.7,
+      "wallMinutes": 54.3,
+      "costUsd": 27.16,
+      "date": "2026-12-11"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "effort": "medium",
+      "runs": 3,
+      "fixed": 52,
+      "wallMinutes": 21,
+      "costUsd": 11.1,
+      "date": "2026-12-11"
+    },
+    {
+      "model": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "effort": "xhigh",
+      "runs": 3,
+      "fixed": 63.3,
+      "wallMinutes": 45.5,
+      "costUsd": 23.27,
+      "date": "2026-12-11"
     },
     {
       "model": "Gemini 3.7 Flash",
@@ -1173,6 +1223,66 @@
       "wallMinutes": 111.1,
       "costUsd": null,
       "date": "2026-10-07"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "high",
+      "runs": 5,
+      "fixed": 34.2,
+      "wallMinutes": 37.4,
+      "costUsd": 0.42,
+      "date": "2026-12-09"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "low",
+      "runs": 3,
+      "fixed": 23.3,
+      "wallMinutes": 18.1,
+      "costUsd": 0.23,
+      "date": "2026-12-09"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "max",
+      "runs": 5,
+      "fixed": 34.8,
+      "wallMinutes": 36.9,
+      "costUsd": 0.54,
+      "date": "2026-12-09"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "medium",
+      "runs": 3,
+      "fixed": 26.3,
+      "wallMinutes": 27.6,
+      "costUsd": 0.31,
+      "date": "2026-12-09"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "minimal",
+      "runs": 3,
+      "fixed": 22,
+      "wallMinutes": 18.2,
+      "costUsd": 0.16,
+      "date": "2026-12-09"
+    },
+    {
+      "model": "Muse Ember 1.1",
+      "harness": "Muse Code / Meta API",
+      "effort": "xhigh",
+      "runs": 5,
+      "fixed": 34,
+      "wallMinutes": 48.8,
+      "costUsd": 0.55,
+      "date": "2026-12-09"
     },
     {
       "model": "Muse Spark 1.2",

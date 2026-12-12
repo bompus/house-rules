@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewed": "2026-12-07",
+  "reviewed": "2026-12-11",
   "entries": [
     {
       "id": "opus-5-5-bug-hunt",
@@ -33,7 +33,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-07",
+      "checked": "2026-12-11",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says its machines were shared with other work for some rows, so times compare loosely at best",
@@ -67,13 +67,53 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-07",
+      "checked": "2026-12-11",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says the machine was idle for these runs, so the times do not compare with the Opus entry's",
       "costDefinition": "list-rate API price estimated from usage counts, summed over both repositories; the board notes its harness priced this model on another model's table, so the dollar figure is less certain than the usage counts",
       "limitations": "Same board limits as the Opus entry; its older Sonnet 5 rows are not comparable to these; the board also lists low, medium and max rungs that this entry leaves out",
       "rationale": "xhigh fixed the most (36 of 105); high fixed 1.7 fewer for 54% less cost and 62% less time. Suggest it only where the user allows that model and effort",
+      "status": "current"
+    },
+    {
+      "id": "muse-ember-1-1-bug-hunt",
+      "kind": "board",
+      "profiles": [
+        "balanced"
+      ],
+      "task": "Find planted bugs: 105 across two repositories, count fixed",
+      "model": "muse-ember-1.1",
+      "harness": "Muse Code (Meta's agent CLI)",
+      "route": "Meta first-party API through Muse Code",
+      "efforts": [
+        {
+          "effort": "high",
+          "fixed": 34.2,
+          "listCostUsd": 0.42,
+          "wallMinutes": 37.4
+        },
+        {
+          "effort": "xhigh",
+          "fixed": 34,
+          "listCostUsd": 0.55,
+          "wallMinutes": 48.8
+        },
+        {
+          "effort": "max",
+          "fixed": 34.8,
+          "listCostUsd": 0.54,
+          "wallMinutes": 36.9
+        }
+      ],
+      "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
+      "checked": "2026-12-11",
+      "samples": "5 runs per effort, current rows; each run covers both repositories",
+      "metric": "planted bugs fixed, mean of 5, out of 105",
+      "timeDefinition": "wall clock summed over both repositories in emulated Linux containers on a Mac mini (several legs concurrently on one shared account, with rate-limit retries on xhigh and max); the board notes walls do not compare with cloud-machine rows",
+      "costDefinition": "list-rate API price estimated from usage counts at Meta's published muse-ember-1.1 rates, summed over both repositories; the board notes its runs fell in Meta's promotional free period, so the figure is a list estimate rather than a bill",
+      "limitations": "Counts planted bugs, not review quality on real changes; Muse Code reports no context accounting, so the board marks replication unverified; sub-agent calls share metering while turns and effort describe only the main loop; the board also lists minimal, low and medium rungs that this entry leaves out",
+      "rationale": "max fixed 34.8, high 34.2 and xhigh 34 of 105, a gap within the board's run-to-run spread, so the efforts are not distinguishable on fixed bugs. Suggest it as an additional seat from a different model family where the user has Muse Code access; start at max, with high or xhigh as fallbacks where max is disallowed",
       "status": "current"
     },
     {
@@ -101,14 +141,14 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-07",
+      "checked": "2026-12-11",
       "samples": "2 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 2, out of 105",
       "timeDefinition": "active wall clock summed over both repositories; the board says its machine was shared with other work, and some runs were resumed in segments, so only active time is counted",
       "costDefinition": "unknown: Meta publishes no price for this model, so no dollar figure is recorded",
       "limitations": "Few runs per effort, and the board measures a median run-to-run move of about a point and a half on three-run configurations, so a gap of that size between efforts is not a difference; the board lists no high or lower rung; reachable only through a Muse Code subscription plan, so it fits a user who already has one; its usage draws on that plan's rolling windows, which the board does not measure",
       "rationale": "max fixed 42 and xhigh 41.5 of 105, a gap within the board's run-to-run spread, so the efforts are not distinguishable on fixed bugs. Suggest it as an additional seat from a different model family where the user has a Muse Code plan and allows the effort; start at xhigh, and use max only on request",
-      "status": "current"
+      "status": "superseded"
     },
     {
       "id": "gpt-6-2-astra-bug-hunt",
@@ -141,7 +181,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-07",
+      "checked": "2026-12-11",
       "samples": "3 to 5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3 to 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories on cloud machines, not the laptop most other rows ran on, so it does not compare with them",
@@ -175,7 +215,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-07",
+      "checked": "2026-12-11",
       "samples": "5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories on a laptop, excluding the waits for the subscription's usage windows to reopen",

@@ -41,6 +41,20 @@
       "rationaleTail": "Suggest it only where the user allows that model and effort"
     },
     {
+      "id": "muse-ember-1-1-bug-hunt",
+      "profiles": ["balanced"],
+      "model": "muse-ember-1.1",
+      "boardModel": "Muse Ember 1.1",
+      "harness": "Muse Code (Meta's agent CLI)",
+      "boardHarness": "Muse Code / Meta API",
+      "route": "Meta first-party API through Muse Code",
+      "efforts": ["high", "xhigh", "max"],
+      "timeDefinition": "wall clock summed over both repositories in emulated Linux containers on a Mac mini (several legs concurrently on one shared account, with rate-limit retries on xhigh and max); the board notes walls do not compare with cloud-machine rows",
+      "costDefinition": "list-rate API price estimated from usage counts at Meta's published muse-ember-1.1 rates, summed over both repositories; the board notes its runs fell in Meta's promotional free period, so the figure is a list estimate rather than a bill",
+      "limitations": "Counts planted bugs, not review quality on real changes; Muse Code reports no context accounting, so the board marks replication unverified; sub-agent calls share metering while turns and effort describe only the main loop; the board also lists minimal, low and medium rungs that this entry leaves out",
+      "rationaleTail": "Suggest it as an additional seat from a different model family where the user has Muse Code access; start at max, with high or xhigh as fallbacks where max is disallowed"
+    },
+    {
       "id": "muse-wonder-full-bug-hunt",
       "profiles": ["balanced"],
       "model": "muse-wonder-full-1.0",
@@ -52,7 +66,8 @@
       "timeDefinition": "active wall clock summed over both repositories; the board says its machine was shared with other work, and some runs were resumed in segments, so only active time is counted",
       "costDefinition": "unknown: Meta publishes no price for this model, so no dollar figure is recorded",
       "limitations": "Few runs per effort, and the board measures a median run-to-run move of about a point and a half on three-run configurations, so a gap of that size between efforts is not a difference; the board lists no high or lower rung; reachable only through a Muse Code subscription plan, so it fits a user who already has one; its usage draws on that plan's rolling windows, which the board does not measure",
-      "rationaleTail": "Suggest it as an additional seat from a different model family where the user has a Muse Code plan and allows the effort; start at xhigh, and use max only on request"
+      "rationaleTail": "Suggest it as an additional seat from a different model family where the user has a Muse Code plan and allows the effort; start at xhigh, and use max only on request",
+      "status": "superseded"
     },
     {
       "id": "gpt-6-2-astra-bug-hunt",
