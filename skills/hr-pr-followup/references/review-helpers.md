@@ -225,7 +225,7 @@ reset, switch or delete a checkout.
   under `nice -n 10` with `RAYON_NUM_THREADS` and `UV_THREADPOOL_SIZE` at half the
   CPUs unless already set. A failing install or check, an invalid package.json, or a
   head pushed after the review refuses the merge and names the failing command and its
-  exit code. A head with neither `scripts.check` nor executable `scripts/check.sh` gets a warning and merges for now. A GitHub
+  exit code. Under `--explain`, `scripts/check.sh` is skipped and reported unmet while review feedback is open. A head with neither `scripts.check` nor executable `scripts/check.sh` gets a warning and merges for now. A GitHub
   merge passes `--match-head-commit`. It lists worktrees still on the merged branch so
   their owners clean up. The merge never waits on a local checkout; the local default is
   synchronized afterwards as `verify-landed.sh` describes.

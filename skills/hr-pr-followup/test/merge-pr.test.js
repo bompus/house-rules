@@ -324,8 +324,9 @@ exit $code
    * @param {Record<string, string>} extraEnv
    * @param {string} pr
    * @param {string[]} args
+   * @param {string} [cwd]
    */
-  const spawnHelper = (script, extraEnv, pr, args) => {
+  const spawnHelper = (script, extraEnv, pr, args, cwd = fromTask ? wt : work) => {
     // The caller's own settings must not decide what these tests see. They are removed, not
     // emptied: Bun keeps an empty variable that is already set and would not read it from a .env.
     /** @type {Record<string, string | undefined>} */
@@ -339,7 +340,7 @@ exit $code
     for (const name of ["HR_ADVISORY_CHECKS", "HR_PRIVATE_REVIEWER", "HR_REVIEW_ROUND_CAP"]) {
       delete env[name];
     }
-    const r = Bun.spawnSync(["bash", script, pr, ...args], { cwd: fromTask ? wt : work, env });
+    const r = Bun.spawnSync(["bash", script, pr, ...args], { cwd, env });
     return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
   };
   /**
@@ -360,6 +361,8 @@ exit $code
   };
   /** @param {...string} args */
   const run = (...args) => runTarget(`${repo}#7`, ...args);
+  /** @param {string} cwd @param {...string} args */
+  const runFrom = (cwd, ...args) => spawnHelper(target, {}, `${repo}#7`, args, cwd);
   return {
     remote,
     work,
@@ -372,6 +375,7 @@ exit $code
     checkerLog,
     bin,
     run,
+    runFrom,
     runTarget,
     runRelative,
     runWithEnv,
@@ -1063,6 +1067,41 @@ test("package.json scripts.check takes precedence over executable scripts/check.
   expect(r.code).toBe(0);
   expect(r.out).toContain("pkg-check");
   expect(r.out).toContain("check passed: bun run check at");
+});
+
+test("scripts/check.sh is found from a subdirectory and skipped under --explain when review is open", () => {
+  const sub = fixture({
+    check: null,
+    files: { "scripts/check.sh": "#!/usr/bin/env bash\nexit 9\n", "nested/file.txt": "x\n" },
+    executableFiles: ["scripts/check.sh"],
+  });
+  mkdirSync(join(sub.work, "nested"), { recursive: true });
+  const r1 = sub.runFrom(join(sub.work, "nested"));
+  expect(r1.code).toBe(1);
+  expect(r1.err).toContain("`./scripts/check.sh` exited 9");
+  expect(readFileSync(sub.log, "utf8")).not.toContain("pr merge");
+
+  const marker = join(dirname(sub.work), "ran.marker");
+  const openReview = fixture({
+    check: null,
+    threads: [{ isResolved: false, path: "scripts/check.sh", line: 1 }],
+    files: { "scripts/check.sh": `#!/usr/bin/env bash\ntouch "${marker}"\n` },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r2 = openReview.run("--explain");
+  expect(r2.code).toBe(1);
+  expect(r2.out).toContain("UNMET  repository check passed");
+  expect(existsSync(marker)).toBe(false);
+
+  const cleanReview = fixture({
+    check: null,
+    files: { "scripts/check.sh": `#!/usr/bin/env bash\ntouch "${marker}"\n` },
+    executableFiles: ["scripts/check.sh"],
+  });
+  const r3 = cleanReview.run("--explain");
+  expect(r3.code).toBe(0);
+  expect(r3.out).toContain("met    repository check passed: ./scripts/check.sh at");
+  expect(existsSync(marker)).toBe(true);
 });
 
 test("the check runs at the pushed head, so a local edit cannot make it pass", () => {

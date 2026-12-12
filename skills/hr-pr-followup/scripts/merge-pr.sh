@@ -512,7 +512,11 @@ run_repo_check() {
     CHECK_FAILED="refused: package.json at ${OID:0:12} is not valid JSON; PR $PR is not merged"
     return 1
   elif [ "$HAS_CHECK" != 1 ]; then
-    if [ "$(git ls-tree "$OID" -- scripts/check.sh | awk '{print $1}')" = 100755 ]; then
+    if [ "$(git ls-tree --full-tree "$OID" -- scripts/check.sh | awk '{print $1}')" = 100755 ]; then
+      if [ "$EXPLAIN" = 1 ] && [ "${REVIEW_CODE:-0}" != 0 ]; then
+        CHECK_FAILED="unevaluated: ./scripts/check.sh at ${OID:0:12} is not run under --explain while review feedback is open"
+        return 1
+      fi
       CHECK_SCRIPT=1
       NEEDS_INSTALL=0
     else
