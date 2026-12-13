@@ -335,7 +335,7 @@ exit $code
     const env = {
       ...process.env,
       ...gitEnv,
-      HR_PUSH_LANDED: "bompus/house-rules",
+      HR_PUSH_LANDED: "owner/ff-app",
       PATH: `${bin}:${process.env.PATH}`,
       ...extraEnv,
     };
@@ -482,7 +482,7 @@ test("another open PR with the same head keeps the branch, and the landing still
 test("a fast-forward landing keeps a head that another open PR uses", () => {
   const upstream = "https://github.com/upstream/app/pull/9";
   const { remote, oid, run } = fixture({
-    repo: "bompus/house-rules",
+    repo: "owner/ff-app",
     baseCurrent: true,
     sharing: [upstream],
   });
@@ -497,7 +497,7 @@ test("a fast-forward landing keeps a head that another open PR uses", () => {
 
 test("a head moved after the checks refuses a fast-forward landing that keeps the branch", () => {
   const fx = fixture({
-    repo: "bompus/house-rules",
+    repo: "owner/ff-app",
     baseCurrent: true,
     advanceHead: true,
     sharing: ["https://github.com/upstream/app/pull/9"],
@@ -538,7 +538,7 @@ test("refuses while review feedback is open", () => {
 });
 
 test("a repository that lands by fast-forward push gets its checked head pushed to the base", () => {
-  const { remote, oid, log, run } = fixture({ repo: "bompus/house-rules", baseCurrent: true });
+  const { remote, oid, log, run } = fixture({ repo: "owner/ff-app", baseCurrent: true });
   const r = run();
   expect(r.err).toBe("");
   expect(r.code).toBe(0);
@@ -549,7 +549,7 @@ test("a repository that lands by fast-forward push gets its checked head pushed 
 });
 
 test("a fast-forward landing refuses when the base moved past the head's parent", () => {
-  const { remote, squash, log, run } = fixture({ repo: "bompus/house-rules" });
+  const { remote, squash, log, run } = fixture({ repo: "owner/ff-app" });
   const r = run();
   expect(r.code).toBe(1);
   expect(r.err).toContain("main is not an ancestor of");
@@ -559,7 +559,7 @@ test("a fast-forward landing refuses when the base moved past the head's parent"
 });
 
 test("a fast-forward landing refuses when the head moved after the checks", () => {
-  const fx = fixture({ repo: "bompus/house-rules", baseCurrent: true, advanceHead: true });
+  const fx = fixture({ repo: "owner/ff-app", baseCurrent: true, advanceHead: true });
   const before = sh(fx.remote, "git", "rev-parse", "main");
   const r = fx.run();
   expect(r.code).toBe(1);
@@ -569,7 +569,7 @@ test("a fast-forward landing refuses when the head moved after the checks", () =
 });
 
 // A shell that does not stop on a failing command must not carry a refusal into a merge or push.
-for (const repo of ["bompus/house-rules", "owner/app"]) {
+for (const repo of ["owner/ff-app", "owner/app"]) {
   test(`with set -e removed, a review refusal still stops ${repo} before any merge or push`, () => {
     const thread = { isResolved: false, comments: { nodes: [{ url: "https://example.test/t1" }] } };
     const fx = fixture({ repo, threads: [thread], baseCurrent: true, errexitOff: true });
@@ -595,7 +595,7 @@ test("a bare pull request number is refused before gh is asked about any pull re
 });
 
 test("a pull request of a repository the checkout has no remote for is refused", () => {
-  const { log, remote, runTarget } = fixture({ repo: "bompus/house-rules" });
+  const { log, remote, runTarget } = fixture({ repo: "owner/ff-app" });
   const before = sh(remote, "git", "rev-parse", "main");
   const r = runTarget("owner/other#7");
   expect(r.code).toBe(1);
@@ -696,7 +696,7 @@ test("--remote names the remote without a URL match", () => {
 // Git fetches a remote's first URL and pushes to all of them, so a second URL for another
 // repository would land the change there too.
 test("a remote with a URL for another repository is not used", () => {
-  const fx = fixture({ repo: "bompus/house-rules", baseCurrent: true });
+  const fx = fixture({ repo: "owner/ff-app", baseCurrent: true });
   const other = join(dirname(fx.remote), "other.git");
   sh(dirname(fx.remote), "git", "-c", "init.defaultBranch=main", "init", "--bare", other);
   const mainBefore = sh(fx.remote, "git", "rev-parse", "main");
@@ -710,12 +710,12 @@ test("a remote with a URL for another repository is not used", () => {
   );
   let r = fx.run();
   expect(r.code).toBe(1);
-  expect(r.err).toContain("this checkout has no remote for bompus/house-rules");
+  expect(r.err).toContain("this checkout has no remote for owner/ff-app");
   sh(fx.work, "git", "config", "--unset-all", "remote.origin.url", "unrelated");
   sh(fx.work, "git", "config", "remote.origin.pushurl", other);
   r = fx.run();
   expect(r.code).toBe(1);
-  expect(r.err).toContain("this checkout has no remote for bompus/house-rules");
+  expect(r.err).toContain("this checkout has no remote for owner/ff-app");
   expect(sh(fx.remote, "git", "rev-parse", "main")).toBe(mainBefore);
   expect(sh(other, "git", "branch", "--list")).toBe("");
   expect(existsSync(fx.log)).toBe(false);
@@ -723,23 +723,23 @@ test("a remote with a URL for another repository is not used", () => {
 
 // Git rewrites the push URL after the config is read, so the URL in the config is not the one used.
 test("a remote whose push URL is rewritten to another repository is not used", () => {
-  const fx = fixture({ repo: "bompus/house-rules", baseCurrent: true });
+  const fx = fixture({ repo: "owner/ff-app", baseCurrent: true });
   sh(
     fx.work,
     "git",
     "config",
     "url.git@github.com:other/app.git.pushInsteadOf",
-    "git@github.com:bompus/house-rules.git",
+    "git@github.com:owner/ff-app.git",
   );
   const r = fx.run();
   expect(r.code).toBe(1);
-  expect(r.err).toContain("this checkout has no remote for bompus/house-rules");
+  expect(r.err).toContain("this checkout has no remote for owner/ff-app");
   expect(existsSync(fx.log)).toBe(false);
 });
 
 test("a repository named in another case still lands by fast-forward push", () => {
-  const { remote, oid, runTarget } = fixture({ repo: "bompus/house-rules", baseCurrent: true });
-  const r = runTarget("Bompus/House-Rules#7");
+  const { remote, oid, runTarget } = fixture({ repo: "owner/ff-app", baseCurrent: true });
+  const r = runTarget("Owner/Ff-App#7");
   expect(r.err).toBe("");
   expect(r.code).toBe(0);
   expect(r.out).toContain(`landed: PR 7 as ${oid} by fast-forward push to main`);
@@ -748,7 +748,7 @@ test("a repository named in another case still lands by fast-forward push", () =
 
 // --explain runs the landing conditions read-only and says which hold.
 test("--explain reports every condition met, lands nothing and exits 0", () => {
-  const { remote, log, run } = fixture({ repo: "bompus/house-rules", baseCurrent: true });
+  const { remote, log, run } = fixture({ repo: "owner/ff-app", baseCurrent: true });
   const mainBefore = sh(remote, "git", "rev-parse", "main");
   const r = run("--explain");
   expect(r.code).toBe(0);
@@ -781,7 +781,7 @@ test("--explain names each unmet condition, exits 1 and still lands nothing", ()
     { isResolved: false, comments: { nodes: [{ url: "https://example.test/t1" }] } },
   ];
   const fx = fixture({
-    repo: "bompus/house-rules",
+    repo: "owner/ff-app",
     dependents: "8\n",
     threads,
     check: "exit 7",
@@ -810,7 +810,7 @@ test("--explain reads a review checker refusal it cannot sort as unmet", () => {
 });
 
 test("--explain reports a head branch pushed after the review as a broken lease", () => {
-  const fx = fixture({ repo: "bompus/house-rules", baseCurrent: true });
+  const fx = fixture({ repo: "owner/ff-app", baseCurrent: true });
   sh(fx.wt, "git", "commit", "--allow-empty", "-m", "later work");
   sh(fx.wt, "git", "push", "origin", "feature");
   const r = fx.run("--explain");
@@ -1427,7 +1427,7 @@ for (const [moved, why] of [
   });
   test(`${why} after the checks: a fast-forward push is refused`, () => {
     const { remote, oid, run } = fixture({
-      repo: "bompus/house-rules",
+      repo: "owner/ff-app",
       baseCurrent: true,
       beforeMerge: moved,
     });
