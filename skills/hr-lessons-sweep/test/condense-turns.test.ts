@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { condense, sameFile } from "./condense-turns";
+import { condense, sameFile } from "../scripts/condense-turns";
 
 const line = (o: object) => JSON.stringify(o);
 

@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- The npm package and composed skills now omit the `hr-lessons-sweep` test file. The `condense-turns.ts` utility stays in place.
 - Guided setup selects `hr-benchmarking` when you enable `shared-host-load`. Scripted composition warns if the skill is missing and keeps your selection unchanged.
 - The review panel planner accepts JSON files with a leading UTF-8 byte order mark. Project approval still checks the SHA-256 of the original file, including the mark.
 - In guided setup, turning off the last rule that requested a skill restores its previous selection. Skills you toggle yourself keep your choice.

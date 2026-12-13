@@ -371,6 +371,9 @@ test("the example person layer composes with its skills", (t) => {
     readdirSync(join(dir, "skills")).sort(),
     [...readdirSync(join(root, "skills")), "LICENSE", "THIRD_PARTY_NOTICES.md"].sort(),
   );
+  for (const path of readdirSync(join(dir, "skills"), { recursive: true, encoding: "utf8" })) {
+    assert.doesNotMatch(path, /\.test\./);
+  }
   for (const notice of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) {
     assert.equal(
       readFileSync(join(dir, "skills", notice), "utf8"),

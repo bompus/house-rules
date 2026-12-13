@@ -60,6 +60,9 @@ try {
     assert(files.has(required), `Missing ${required}`);
   }
   for (const path of files) {
+    if (path.startsWith("skills/")) {
+      assert.doesNotMatch(path, /\.test\./);
+    }
     assert(
       !/^(?:test|evals|notes|scripts|\.github)\/|^skills\/[^/]+\/test\//.test(path),
       `Unexpected ${path}`,
