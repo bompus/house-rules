@@ -427,6 +427,23 @@ const LEGACY_SKILL_NAMES = new Set([
 ]);
 
 /**
+ * @param {unknown} value
+ * @param {string} key
+ * @returns {asserts value is string[] | undefined}
+ */
+export function stringList(value, key) {
+  if (value === undefined) {
+    return;
+  }
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || !v.trim())) {
+    throw new Error(`${key} must be an array of non-empty strings`);
+  }
+  if (new Set(value).size !== value.length) {
+    throw new Error(`${key} contains duplicates`);
+  }
+}
+
+/**
  * Later layers' skills shadow base skills of the same name.
  * @param {Config} config
  * @param {string} configDir
@@ -442,19 +459,12 @@ export function skillSources(config, configDir) {
       .filter((name) => name.startsWith("hr-") && LEGACY_SKILL_NAMES.has(name.slice(3)))
       .map((name) => [name.slice(3), name]),
   );
-  const exclude = new Set(config.skills?.exclude ?? []);
+  stringList(config.skills?.exclude, "skills.exclude");
+  const exclude = new Set(config.skills?.exclude);
   const independent = new Set(config.skills?.independent ?? []);
   const included = config.skills?.include;
+  stringList(included, "skills.include");
   if (included !== undefined) {
-    if (
-      !Array.isArray(included) ||
-      included.some((name) => typeof name !== "string" || !name.trim())
-    ) {
-      throw new Error("skills.include must be an array of non-empty strings");
-    }
-    if (new Set(included).size !== included.length) {
-      throw new Error("skills.include contains duplicates");
-    }
     for (const name of included) {
       if (!shipped.has(name)) {
         throw new Error(`unknown shipped skill "${name}" in skills.include (see config catalog)`);

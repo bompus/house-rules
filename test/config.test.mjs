@@ -855,18 +855,24 @@ test("empty include selects only personal skills and personal toggles never ente
   });
 });
 
-test("invalid shipped selections fail through both CLIs before any write", (t) => {
-  for (const include of [
-    null,
-    "hr-code-review",
-    [""],
-    ["hr-code-review", "hr-code-review"],
-    ["not-shipped"],
-    ["../skills/hr-code-review"],
+test("invalid skill lists fail through both CLIs before any write", (t) => {
+  for (const skills of [
+    { include: null },
+    { include: "hr-code-review" },
+    { include: [""] },
+    { include: ["hr-code-review", "hr-code-review"] },
+    { include: ["not-shipped"] },
+    { include: ["../skills/hr-code-review"] },
+    { exclude: "hr-code-review" },
+    { exclude: null },
+    { exclude: [" "] },
+    { exclude: [42] },
+    { exclude: ["hr-code-review", "hr-code-review"] },
   ]) {
-    const { dir, path } = fixture(t, { skills: { include } });
+    const error = "include" in skills ? /skills\.include/ : /skills\.exclude/;
+    const { dir, path } = fixture(t, { skills });
     const original = readFileSync(path, "utf8");
-    assert.throws(() => report(path), /skills.include/);
+    assert.throws(() => report(path), error);
     assert.throws(
       () =>
         cli([
@@ -879,7 +885,7 @@ test("invalid shipped selections fail through both CLIs before any write", (t) =
           "--expect",
           "unused",
         ]),
-      /skills.include/,
+      error,
     );
     assert.throws(
       () =>
@@ -896,7 +902,7 @@ test("invalid shipped selections fail through both CLIs before any write", (t) =
           ],
           { stdio: "pipe" },
         ),
-      /skills.include/,
+      error,
     );
     assert.equal(readFileSync(path, "utf8"), original);
     assert.equal(existsSync(join(dir, "out")), false);

@@ -25,6 +25,7 @@ import {
   parseFragment,
   skillSources,
   splitSections,
+  stringList,
 } from "./composition.mjs";
 import { renderConfig, renderHelp } from "./config-view.mjs";
 import { changePanelPreferences } from "./skills/hr-code-review/scripts/panel-preferences.mjs";
@@ -55,22 +56,6 @@ const revisionOf = (/** @type {string | null} */ text) =>
  * @returns {v is Record<string, unknown>}
  */
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-
-/**
- * @param {unknown} value
- * @param {string} key
- */
-function stringList(value, key) {
-  if (value === undefined) {
-    return;
-  }
-  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || !v.trim())) {
-    throw new Error(`${key} must be an array of non-empty strings`);
-  }
-  if (new Set(value).size !== value.length) {
-    throw new Error(`${key} contains duplicates`);
-  }
-}
 
 export const QUESTION_PRESETS = ["core", "default", "plain", "coded", "cards"];
 export const QUESTION_MODIFIERS = [

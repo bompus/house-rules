@@ -74,7 +74,9 @@ uses. Pass `--config` to choose another.
 no shipped skills; later shipped additions stay off unless listed. Unknown names,
 malformed lists and duplicates are errors. Personal layer skills still load and
 override shipped skills, even when the shipped name is absent from the list.
-`skills.exclude` takes precedence across every layer. Existing independent names,
+`skills.exclude` takes precedence across every layer. Supply an array of unique,
+non-empty names, even for one exclusion (for example, `["hr-code-review"]`).
+Existing independent names,
 layers and custom settings retain their behavior. The catalog remains complete
 so you can discover additions without enabling them.
 
