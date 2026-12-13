@@ -182,6 +182,9 @@ const invalidCases = {
   "missing owner reference": (s) => {
     delete s.items[0].reference;
   },
+  "impossible future recheck": (s) => {
+    s.items[0].recheck = "2030-02-29";
+  },
   "overdue wait": (s) => {
     s.items[0].recheck = "2029-12-31";
   },

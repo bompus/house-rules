@@ -89,6 +89,16 @@ export function maskCodeSpans(text) {
   return out;
 }
 
+/** @param {unknown} value @returns {value is string} */
+export function calendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  // JavaScript rolls some impossible dates into the next month.
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 const RECHECK_MARK = /(?<![\w-])recheck:[ \t]*`?[ \t]*(\d{4}-\d{2}-\d{2}\p{N}*)?/giu;
 /**
  * The item's `recheck:` field: the last one written outside a code span, whatever its value (a line is a log, and the
@@ -111,13 +121,7 @@ export function recheckField(text) {
         ? dated[0]
         : undefined;
   const written = found?.[1] ?? null;
-  const stamp = written === null ? Number.NaN : Date.parse(`${written}T00:00:00Z`);
-  const real =
-    written !== null &&
-    /^\d{4}-\d{2}-\d{2}$/.test(written) &&
-    !Number.isNaN(stamp) &&
-    new Date(stamp).toISOString().slice(0, 10) === written;
-  return { written, date: real ? written : null };
+  return { written, date: calendarDate(written) ? written : null };
 }
 
 /**

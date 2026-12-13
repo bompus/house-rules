@@ -1,7 +1,7 @@
 // Validates current coverage and producer attestations, not semantic readiness or permission.
 import { isDeepStrictEqual } from "node:util";
 import { uppercaseCodes } from "../evals/end-of-reply/offer.mjs";
-import { planSnapshot } from "../skills/hr-what-next/scripts/plan-ledger.mjs";
+import { calendarDate, planSnapshot } from "../skills/hr-what-next/scripts/plan-ledger.mjs";
 export const DISPOSITIONS = ["continue", "offer", "blocked", "complete", "paused"];
 
 // The shapes below are what a valid adapter input looks like. The checks still test every field, because
@@ -145,15 +145,6 @@ export function checkBoundary(reply, state, context) {
  * @returns {value is string}
  */
 const nonempty = (value) => typeof value === "string" && value.trim().length > 0;
-/**
- * @param {unknown} value
- * @returns {value is string}
- */
-const calendarDate = (value) =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
-  new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
 
 /**
  * @param {string} reply

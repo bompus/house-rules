@@ -130,22 +130,6 @@ const HANDBACK =
   /(?<!\b(?:not|never|no|n't) (?:yet )?)\bhand(?:ed|ing)? (?:this |it |the work )?(?:back|off|over)\b|\bhandback\b/i;
 
 /**
- * An open `[ ]` item carries a wait when it names a trigger, a `recheck:` date that is still ahead, an owner other
- * than the plan's own, or something it waits on. A due re-check date is work to do, not a wait.
- * @param {string} text
- * @param {string | undefined} planOwner
- * @param {string} today
- */
-function waits(text, planOwner, today) {
-  const recheck = recheckField(text).date;
-  // A re-check date that has come is the time to look again, whatever else the line says it waits on.
-  if (recheck !== null && recheck <= today) {
-    return false;
-  }
-  return declaredWait(text, planOwner) || recheck !== null;
-}
-
-/**
  * Whether the item names a wait besides its `recheck:` date: a trigger, a blocker, an owner other than the plan's
  * own, or something it waits on.
  * @param {string} text
@@ -193,7 +177,20 @@ export function decide({ reply, planPath, planText, today = localDate() }) {
     return { block: false };
   }
   const open = plan.items.filter((item) => item.mark === " ");
-  const ready = open.filter((item) => !waits(item.text, plan.owner, today));
+  const ready = [];
+  const due = [];
+  for (const item of open) {
+    const { date } = recheckField(item.text);
+    const waiting = declaredWait(item.text, plan.owner);
+    // A due recheck makes even a declared wait ready for another look.
+    if (date ? date > today : waiting) {
+      continue;
+    }
+    ready.push(item);
+    if (date && waiting) {
+      due.push(`L${item.line} recheck ${date}`);
+    }
+  }
   if (strict ? ready.length === 0 : ready.length < open.length || open.length === 0) {
     return { block: false };
   }
@@ -215,12 +212,6 @@ export function decide({ reply, planPath, planText, today = localDate() }) {
     .slice(0, 3)
     .map((item) => `L${item.line} ${item.text.replace(/\s+/g, " ").slice(0, 80)}`)
     .join("; ");
-  const due = ready.flatMap((item) => {
-    const date = recheckField(item.text).date;
-    return date !== null && date <= today && declaredWait(item.text, plan.owner)
-      ? [`L${item.line} recheck ${date}`]
-      : [];
-  });
   const what =
     (strict
       ? `${ready.length} ready open item(s) that name no wait`

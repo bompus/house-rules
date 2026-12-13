@@ -44,6 +44,7 @@ import { githubStates } from "./github-state.mjs";
 import { openStageOffers, splitStage } from "./stage-line.mjs";
 import {
   MARKS,
+  calendarDate,
   droppedByUserUnasked,
   parsePlan,
   planSnapshot,
@@ -150,16 +151,6 @@ const LEDGER_BUDGET = { open: 100, kib: 256 };
 // Monthly: items in a full audit were lost within two to four weeks of being promised.
 const AUDIT_DAYS = 30;
 const PROJECT_NAME = /^\w[\w.-]*$/;
-// A real calendar date: "2026-02-31" has the shape but not the round trip.
-/** @param {string} value */
-function validDate(value) {
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-  );
-}
 
 /** @param {string[]} argv */
 function parseArguments(argv) {
@@ -213,7 +204,7 @@ function parseArguments(argv) {
         }
         options.repo = value;
       } else if (argument === "--today") {
-        if (!validDate(value)) {
+        if (!calendarDate(value)) {
           throw new Error(`--today needs YYYY-MM-DD\n${usage}`);
         }
         options.today = value;
@@ -489,7 +480,7 @@ function auditWarning(project, roots, today) {
   try {
     record = JSON.parse(readFileSync(path, "utf8"));
     if (
-      !validDate(record?.date) ||
+      !calendarDate(record?.date) ||
       typeof record.scope !== "string" ||
       typeof record.result !== "string"
     ) {
@@ -525,12 +516,11 @@ function rechecks(open, today, warnings) {
   const undated = [];
   const soon = addDays(today, 7);
   for (const item of open) {
-    const written = recheckField(item.text).written ?? undefined;
-    if (written && !validDate(written)) {
+    const { written, date } = recheckField(item.text);
+    if (written && !date) {
       undated.push(`L${item.line} has \`recheck: ${written}\`, which is not a calendar date`);
       continue;
     }
-    const date = written;
     if (date && date < today) {
       due.push(`${row(item)} — overdue since ${date}`);
     } else if (date && date <= soon) {
