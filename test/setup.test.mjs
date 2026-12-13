@@ -247,6 +247,38 @@ test(
   },
 );
 
+test("undoing a rule restores the original skill selection", interactive, async (t) => {
+  const { path } = fixture(t, { skills: { include: ["hr-what-next"], exclude: ["hr-handoff"] } });
+  const original = readFileSync(path, "utf8");
+  const session = terminal(t, path);
+  await session.wait();
+  await session.command("toggle plan-files");
+  await session.command("toggle plan-files");
+  await session.command("next");
+  await session.command("next");
+  assert.equal((await session.finish("save")).code, 0);
+  assert.equal(readFileSync(path, "utf8"), original);
+});
+
+test("undo keeps shared skills and respects explicit skill toggles", interactive, async (t) => {
+  const { path } = fixture(t, { skills: { include: [] } });
+  const session = terminal(t, path);
+  await session.wait();
+  await session.command("toggle plan-files low-quota-handoff");
+  await session.command("toggle hr-what-next");
+  await session.command("toggle plan-files");
+  await session.command("toggle backlog-outline hr-agent-guidance-refresh");
+  await session.command("toggle cross-session-relay");
+  await session.command("toggle cross-session-relay");
+  await session.command("next");
+  await session.command("next");
+  assert.equal((await session.finish("save")).code, 0);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  assert.deepEqual(saved.modifiers, ["low-quota-handoff", "backlog-outline"]);
+  assert.deepEqual(saved.skills.exclude, ["hr-what-next"]);
+  assert.deepEqual(saved.skills.include, ["hr-handoff", "hr-agent-guidance-refresh"]);
+});
+
 test(
   "a skill typed in the same toggle command as its rule keeps the typed choice",
   interactive,

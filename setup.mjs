@@ -44,6 +44,9 @@ For scripting, use house-rules config help and config set --apply --expect.
  * @property {string} [requires]
  */
 
+/** @param {Row} row */
+const requiredSkills = (row) => row.requires?.split(",").map((name) => name.trim()) ?? [];
+
 const message = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
 
@@ -418,24 +421,35 @@ export async function setupCommand(argv) {
                 );
               }
             } else {
-              const enabled = !(intent.get(`${row.kind}:${row.name}`)?.enabled ?? row.enabled);
+              row.enabled = !row.enabled;
+              const { enabled } = row;
               intent.set(`${row.kind}:${row.name}`, { kind: row.kind, name: row.name, enabled });
               // A rule that expects a skill would otherwise warn on every compose.
-              for (const need of enabled ? (row.requires ?? "").split(",") : []) {
-                const skill = available.find((r) => r.kind === "skill" && r.name === need.trim());
+              for (const need of enabled ? requiredSkills(row) : []) {
+                const skill = available.find((r) => r.kind === "skill" && r.name === need);
                 // A skill listed in the same command keeps the toggle the user typed.
                 if (!skill || chosen.includes(skill)) {
                   continue;
                 }
-                if (intent.get(`skill:${skill.name}`)?.enabled ?? skill.enabled) {
+                if (intent.has(`skill:${skill.name}`) || skill.enabled) {
                   continue;
                 }
                 intent.set(`skill:${skill.name}`, {
                   kind: "skill",
                   name: skill.name,
                   enabled: true,
+                  automatic: true,
                 });
                 print(`Also selected the ${skill.name} skill, which ${row.name} expects.`);
+              }
+            }
+          }
+          // Let the snapshot supply the prior choice once the last requesting rule is off.
+          if (!help) {
+            const needed = new Set(available.filter((row) => row.enabled).flatMap(requiredSkills));
+            for (const [key, choice] of intent) {
+              if (choice.automatic && !needed.has(choice.name)) {
+                intent.delete(key);
               }
             }
           }

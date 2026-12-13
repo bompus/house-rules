@@ -19,6 +19,10 @@ or `toggle NAME`, with several choices separated by spaces. `search TEXT`,
 Excluding a skill name excludes its personal override as well as the shipped
 copy. Exclusions without a current source remain in the configuration.
 
+Turning on a rule also selects the skills it expects. During the same setup
+session, turning off the last rule that needs a skill restores its previous
+selection. If you toggle a skill yourself, your choice takes precedence.
+
 Use `questions core|default|plain|coded|cards` for question preferences; these modifiers
 are handled together rather than as individual toggles. `next` moves from
 modifiers to skills, then review. `back` keeps the draft. Only `save` on review

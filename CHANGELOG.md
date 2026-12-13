@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- In guided setup, turning off the last rule that requested a skill restores its previous selection. Skills you toggle yourself keep your choice.
 - Direct composition now rejects malformed or duplicate `skills.exclude` entries before writing output. Use a list such as `["hr-code-review"]` even for one skill.
 - Guided setup reuses one selection report per screen and reads each skill’s description and invocation setting together.
 - `hr-maintainability-review` can, on request during a whole-repository review, compare two workflows that promise the same outcome and report conflicting behavior separately from safe refactors.
