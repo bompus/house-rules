@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+## 0.30.0 - 2026-12-13
+
 - `rules/core.md` (`§ End of every reply`, `§ Offers`, `§ Finishing work`, `§ Implementation economy` pointer), `rules/modifiers/coded-offers.md`, `rules/modifiers/model-default-questions.md`, `rules/references/implementation-economy.md`, `hr-what-next`, and `hr-maintainability-review` add a post-landing stopping and goal-reassessment rule: reconcile only the original goal and already-approved or recorded open work rather than hunting for adjacent edge cases to fill an offer; require concrete real-world impact and an explicit stopping condition rather than a synthetic offline reproduction alone before recommending another fix, isolated validation round, or test-only follow-up (keeping real correctness checks and required review gates intact); group related low-value findings instead of splitting micro-PRs; and recommend stopping, closing out, or returning to the primary goal as `(Recommended)` when the goal is met and remaining ideas are optional diminishing-returns hardening (preserving follow-through on approved stages, real blockers, material risks, and explicit user requests).
 - The npm package and composed skills now omit the `hr-lessons-sweep` test file. The `condense-turns.ts` utility stays in place.
 - Guided setup selects `hr-benchmarking` when you enable `shared-host-load`. Scripted composition warns if the skill is missing and keeps your selection unchanged.
