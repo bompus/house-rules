@@ -1,6 +1,7 @@
 ---
 description: Only benchmarks and other performance measurements wait for a quiet host. Other work runs whatever the load; while an isolated measurement runs, competing work follows its isolation rules. Very large jobs still run under a memory cap.
 after: Coordination and isolation
+requires: hr-benchmarking
 reference: ../references/shared-machine-load.md
 core: true
 ---

@@ -573,6 +573,37 @@ test("the skills the core rules name are declared, shipped and selected by defau
   assert.deepEqual(composeConfiguration(sample, dir).warnings, []);
 });
 
+test("modifiers declare skills needed by their text and references unless core already does", () => {
+  const dir = join(root, "rules/modifiers");
+  const coreSkills = parseFragment(core, "core").meta.requires;
+  for (const { name, requires, reference } of modifierList()) {
+    const { body } = parseFragment(readFileSync(join(dir, name + ".md"), "utf8"), name);
+    const procedure = reference ? readFileSync(join(dir, reference), "utf8") : "";
+    const declared = new Set(
+      [coreSkills, requires]
+        .join(",")
+        .split(",")
+        .map((s) => s.trim()),
+    );
+    // The codec procedure spells out the sampling defaults in full.
+    const text =
+      body + "\n" + procedure.replace("Use `hr-benchmarking`'s defaults: 3 runs per codec", "");
+    for (const skill of text.match(/hr-[a-z][a-z-]*/g) ?? []) {
+      assert.ok(declared.has(skill), name + " needs " + skill);
+    }
+  }
+});
+
+test("scripted composition warns about missing benchmarking without adding it", (t) => {
+  const dir = scratch(t);
+  const config = { modifiers: ["shared-host-load"], skills: { exclude: ["hr-benchmarking"] } };
+  const { warnings, skills } = composeConfiguration(config, dir);
+  assert.equal(skills.has("hr-benchmarking"), false);
+  assert.deepEqual(warnings, [
+    'modifier shared-host-load expects the "hr-benchmarking" skill, which is not in the composed set',
+  ]);
+});
+
 // The fresh install is what a new user's agent loads in every session, so growth past this
 // ceiling needs a reason stated in the change that raises it. v0.10.0 was 18 KB, v0.11.0 26 KB.
 const FRESH_INSTALL_CEILING_BYTES = 33_800;

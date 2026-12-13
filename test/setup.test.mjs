@@ -247,6 +247,18 @@ test(
   },
 );
 
+test("guided setup selects benchmarking with shared host load", interactive, async (t) => {
+  const { path } = fixture(t, { skills: { include: [] } });
+  const session = terminal(t, path);
+  await session.wait();
+  await session.command("toggle shared-host-load");
+  await session.command("next");
+  await session.command("next");
+  assert.equal((await session.finish("save")).code, 0);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  assert.deepEqual(saved.skills.include, ["hr-benchmarking"]);
+});
+
 test("undoing a rule restores the original skill selection", interactive, async (t) => {
   const { path } = fixture(t, { skills: { include: ["hr-what-next"], exclude: ["hr-handoff"] } });
   const original = readFileSync(path, "utf8");
