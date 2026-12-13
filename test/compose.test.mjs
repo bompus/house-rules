@@ -36,6 +36,7 @@ const OFFERS_SENTENCES_EVERY_VERSION_CARRIES = [
   /For each decision, explain what would change and why it matters to the user, then recommend an option/,
   /three or more offers are open and unanswered, present no further offer/,
   /creates a rule, skill, document or script also names the owning repository, whether any project could use it unchanged, and what you searched/,
+  /when the goal is met and only optional hardening or repeated validation remains, stopping or returning to the primary goal finishes the work properly/,
 ];
 
 test("every version of the Offers section carries the sentences core's Offers section requires", () => {
@@ -52,6 +53,75 @@ test("every version of the Offers section carries the sentences core's Offers se
     for (const sentence of OFFERS_SENTENCES_EVERY_VERSION_CARRIES) {
       assert.match(text.replace(/\s+/g, " "), sentence, source);
     }
+  }
+});
+
+test("post-landing stopping and goal-reassessment rules survive composition, splitting and skills", (t) => {
+  const dir = scratch(t, "stopping-rules-");
+  const skills = { include: ["hr-what-next", "hr-maintainability-review"] };
+  /** @type {[string, import("../composition.mjs").Config, { referencesDirectory?: string }][]} */
+  const cases = [
+    ["default pointer", { layers: [], skills }, { referencesDirectory: "house-rules-references" }],
+    ["default inline", { layers: [], skills }, {}],
+    [
+      "coded-offers coreFirst",
+      { layers: [], modifiers: ["coded-offers"], coreFirst: true, skills },
+      { referencesDirectory: "house-rules-references" },
+    ],
+    [
+      "model-default-questions",
+      { layers: [], modifiers: ["model-default-questions"], skills },
+      { referencesDirectory: "house-rules-references" },
+    ],
+  ];
+  for (const [label, config, opts] of cases) {
+    const composed = composeConfiguration(config, dir, opts);
+    const flatRules = composed.rules.replace(/\s+/g, " ");
+    assert.match(
+      flatRules,
+      /After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer/,
+      `${label}: End of every reply keeps post-landing scope`,
+    );
+    assert.match(
+      flatRules,
+      /stopping or returning to the primary goal finishes the work properly/,
+      `${label}: Offers keeps stopping recommendation`,
+    );
+    assert.match(
+      flatRules,
+      /recommend stopping, closing out or returning to the primary goal as "\(Recommended\)"/,
+      `${label}: Finishing work keeps diminishing-returns stopping rule`,
+    );
+    const whatNext = readFileSync(
+      join(composed.skills.get("hr-what-next") ?? "", "SKILL.md"),
+      "utf8",
+    ).replace(/\s+/g, " ");
+    assert.match(whatNext, /do not hunt for adjacent edge cases/, `${label}: hr-what-next`);
+    assert.match(whatNext, /synthetic offline reproduction alone/, `${label}: hr-what-next`);
+    assert.match(
+      whatNext,
+      /before recommending another fix, proof, isolated validation round or test-only follow-up/,
+      `${label}: hr-what-next`,
+    );
+    assert.match(
+      whatNext,
+      /recommend stopping, completion or returning to the primary goal as the top option/,
+      `${label}: hr-what-next`,
+    );
+    const maint = readFileSync(
+      join(composed.skills.get("hr-maintainability-review") ?? "", "SKILL.md"),
+      "utf8",
+    ).replace(/\s+/g, " ");
+    assert.match(
+      maint,
+      /reassess the original goal after each landing/,
+      `${label}: hr-maintainability-review`,
+    );
+    assert.match(
+      maint,
+      /recommend stopping or returning to the primary goal as the top option once simplification goals are met/,
+      `${label}: hr-maintainability-review`,
+    );
   }
 });
 

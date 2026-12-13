@@ -17,7 +17,9 @@ completed state before the completion message; a report alone does not do so.
 1. Choose the review scope from the request and its context, applying
    § Session purpose. Routine next-step and backlog requests stay within the
    selected session purpose; invoking this skill does not request parked or
-   other-project work. For a short "next?", check the current task, its ledger
+   other-project work. After landing work, reconcile only the original goal and
+   already-approved or recorded open work; do not hunt for adjacent edge cases
+   just to manufacture a next step. For a short "next?", check the current task, its ledger
    and latest results, plus this
    floor whatever the scope: every question from an earlier offer in this
    conversation that the user has not answered, every item deferred with only the
@@ -105,11 +107,17 @@ completed state before the completion message; a report alone does not do so.
    waiting item stays in the ledger and in the report with its trigger, but it
    is not work this session can do yet: do not recommend it as a next step
    before its trigger fires.
-4. Rank remaining items toward the current goal and explicit priorities.
-   Explain the objective and weigh expected impact, next-decision value,
-   urgency, dependencies, effort and evidence confidence. Keep priority,
-   readiness and authority separate. Label unknown gains rather than
-   inventing scores or measurements.
+4. Rank remaining items toward the original goal and explicit priorities.
+   Explain the objective and weigh credible real-world impact, likelihood, user
+   pain or net simplification, next-decision value, urgency, dependencies,
+   effort, evidence confidence and cumulative code and test maintenance cost. A
+   synthetic offline reproduction alone does not establish priority; require
+   concrete real-world impact and an explicit stopping condition before
+   recommending another fix, proof, isolated validation round or test-only
+   follow-up (keeping real correctness checks and required review gates intact).
+   Group related low-value findings instead of splitting them into separate
+   micro-PRs. Keep priority, readiness and authority separate. Label unknown
+   gains rather than inventing scores or measurements.
 5. Lead with what is complete, what remains and the next unfinished selected
    step. Show one row per remaining item with rank, state, expected impact
    and its reason, next action or decision, and owner/source where needed.
@@ -127,7 +135,12 @@ completed state before the completion message; a report alone does not do so.
    or as a walk-through when three or more eligible questions are open,
    instead of only counting it. Keep parked observations outside that offer
    unless § Session purpose admits them through an explicit request or a
-   demonstrated blocker. Completion of selected work alone does not admit them. Record each answer as yes, no
+   demonstrated blocker. Completion of selected work alone does not admit them.
+   When the original goal is met and remaining candidates are optional
+   diminishing-returns hardening or repeated validation, recommend stopping,
+   completion or returning to the primary goal as the top option (preserving
+   follow-through on approved stages, real blockers, material risks and explicit
+   user requests). Record each answer as yes, no
    (dropped) or defer with a trigger other than the user's selection, so the
    item is not asked again on every run. A no is dropped, even when it names
    what would make the user reconsider. Defer only work the user wants done later. Items waiting on others stay listed

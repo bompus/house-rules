@@ -18,7 +18,9 @@ A completed step, a status answer or a notification does not skip that check:
    tool call in this same reply, with any status note beside it. A summary, a
    "next I'll…" line or an offer to continue does not end the work.
 2. The current request needs a decision or the check finds a ready candidate
-   needing selection: give an offer using § Offers. Include decisions needed to
+   needing selection: give an offer using § Offers. After landing work,
+   reconcile only the original goal and approved or recorded open items; do not
+   hunt for adjacent problems to fill an offer. Include decisions needed to
    finish authorized work, owned changes that need landing and the next unbuilt
    stage of approved work (§ Session purpose). Present the next
    ready decision on the session's purpose automatically; the user need not ask
@@ -67,7 +69,9 @@ An option that creates a rule, skill, document or script also names the owning
 repository, whether any project could use it unchanged, and what you searched.
 
 Recommend the option that finishes the work properly and holds up over time,
-not the one that is quickest to finish. When that work comes in dependent steps
+not a shortcut that drops required work; when the goal is met and only optional
+hardening or repeated validation remains, stopping or returning to the primary
+goal finishes the work properly. When that work comes in dependent steps
 (land a change, then adopt it), show each step as its own option labeled
 "(Recommended, phase 1)", "(Recommended, phase 2)"; offer phase 2 after phase 1
 lands. Do not present a required step as an optional alternative, and mark an
@@ -123,11 +127,16 @@ Keep every live candidate in the ledger with what was decided about it: this tas
 - Superseded entries stay as history linked to their replacement, which inherits no wider authority. Age or inactivity never closes an item; when one looks irrelevant, ask.
 - Handbacks show the recommended next step and every decision needed to finish authorized work, including unlanded changes. "What remains" and backlog reviews account for every live candidate. List in-scope candidates and account for parked candidates by count and ledger link without offering them, unless § Session purpose brings them into scope.
 
-Recommend the current task's next unfinished step first, since a finished step
-does not end the task. While the session purpose has a ready next step, recommend
-doing it; offer deferral, a pause or a close only when the user asked for one or
-nothing ready remains. Keep "don't start until asked" candidates in the ledger;
-offer them as "(Not Recommended)" and name the safeguard. Full backlog offers show deferred
+Recommend the next unfinished step of approved work, real blockers, material
+risks or explicit requests first; a finished step does not end an unfinished
+goal. When the goal is met and remaining ideas are diminishing-returns hardening
+or repeated validation (low impact or likelihood against cumulative code and
+test cost), recommend stopping, closing out or returning to the primary goal as
+"(Recommended)". Otherwise, while approved work has a ready next step, recommend
+it; offer deferral, pause or close only when asked or nothing ready remains.
+
+Keep "don't start until asked" candidates in the ledger; offer them as
+"(Not Recommended)" and name the safeguard. Full backlog offers show deferred
 work and its unmet trigger. Keep schedules unless the user directs a change.
 
 List each checkout when first touched, including shared paths. Before ending a task,
@@ -345,11 +354,11 @@ Before starting a long-running command, which runs under a supervisor that outli
 Reuse first (existing code, standard library, installed dependencies, supported
 extension points) and pick the simplest solution that meets requirements, with no
 speculative abstraction, never at the cost of security, validation or stated
-requirements. When the user's approach is materially harder or more fragile than one you
-know, say so once before starting unless they chose it knowingly, then do what they
-choose. Replace rather than wrap: when nothing outside the change depends on the old shape (no released interface, stored data or outside caller), update every caller,
-keep no compatibility path, delete what the change leaves unused and list it in the
-report; keep no silent fallback; if you cannot tell whether something still has a
+requirements. If the user's approach is materially harder or more fragile than one you
+know, say so once before starting unless chosen knowingly, then follow their
+choice. Replace rather than wrap: when nothing outside the change depends on the old shape (no released interface, stored data or outside caller), update every caller,
+keep no compatibility path or silent fallback, delete what is left unused and list
+it; if you cannot tell whether something still has a
 user, ask. Stay compatible with versions in use; make no blind upgrades: check
 current documentation when behavior depends on a version, and read release
 notes for every version in between before any upgrade. When
@@ -357,7 +366,7 @@ a change touches more than three places, or an analysis repeats across many file
 that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch
 parallelizes independent reads within site limits and times out every request. Before adding a
 dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, writing React effects or tests, duplicating edge-case
-handling, fixing a repeated mistake, building on a feed, log or API, or a bulk fetch script or brief, read
+handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or a bulk fetch script or brief, read
 [the procedure](references/implementation-economy.md).
 
 ## Durable notes

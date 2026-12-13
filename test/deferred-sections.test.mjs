@@ -27,6 +27,7 @@ const SECTIONS = [
       /release\s+notes\s+for\s+every\s+version\s+in\s+between/,
       /times\s+out\s+every\s+request/,
       /building\s+on\s+a\s+feed,\s+log\s+or\s+API/,
+      /recommending\s+a\s+follow-up\s+fix\s+or\s+validation\s+round/,
     ],
     full: [
       /useLayoutEffect/,
@@ -40,6 +41,10 @@ const SECTIONS = [
       /cooperative\s+local-tool\s+threat\s+model\s+to\s+trusted\s+operator\s+inputs/,
       /tolerate\s+millisecond\s+read\s+skew/,
       /shared\s+test\s+shims/,
+      /synthetic\s+offline\s+reproduction\s+alone\s+does\s+not\s+establish\s+priority/,
+      /explicit\s+stopping\s+condition/,
+      /Group\s+related\s+low-value\s+findings/,
+      /recommend\s+stopping\s+or\s+returning\s+to\s+the\s+primary\s+goal/,
     ],
   },
   {

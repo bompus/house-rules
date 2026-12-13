@@ -202,6 +202,18 @@ goes under "Before merge" unless the author gives a clear reason to keep it:
 - a near-copy of an existing helper, or logic placed outside the module
   that owns the concept.
 
+### Acting on review findings
+
+This skill reports findings without editing code. When a follow-up session acts
+on its findings, reassess the original goal after each landing: verify that the
+next candidate genuinely reduces complexity or fixes a demonstrated real-world
+problem rather than adding defensive code, isolated proofs or test-only
+follow-ups for unmeasured edge cases. Group related low-value findings instead
+of splitting them into separate micro-PRs, and recommend stopping or returning
+to the primary goal as the top option once simplification goals are met (while
+preserving follow-through on approved stages, real blockers, material risks and
+explicit user requests).
+
 ## Other assessments
 
 For a request combining several kinds of review, account for each separately:

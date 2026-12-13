@@ -64,7 +64,9 @@ one line each.
 
 Use plain numbers for steps and codes for options. Recommend one mutually
 exclusive option: the one that finishes the work properly and holds up over
-time, not the one quickest to finish. Independent options may each be
+time, not a shortcut that drops required work; when the goal is met and only
+optional hardening or repeated validation remains, stopping or returning to the
+primary goal finishes the work properly. Independent options may each be
 recommended; list their codes in the acceptance line. When the proper work comes
 in dependent steps (land a change, then adopt it), label each step's option
 "(Recommended, phase 1)", "(Recommended, phase 2)"; never present a required
