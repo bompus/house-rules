@@ -144,7 +144,9 @@ export function readConfiguration(path) {
  */
 export function selectionReport(config, path) {
   const catalog = validateSelection(config);
-  const result = composeConfiguration(config, dirname(path));
+  /** @type {import("./composition.mjs").SectionReport} */
+  const report = { sources: new Map(), openFence: false };
+  const result = composeConfiguration(config, dirname(path), { report });
   const allSkills = skillSources(
     { ...config, skills: { ...config.skills, include: undefined, exclude: [] } },
     dirname(path),
@@ -163,24 +165,16 @@ export function selectionReport(config, path) {
     };
   });
   const unavailable = (config.skills?.exclude ?? []).filter((name) => !allSkills.has(name));
-  const rules = splitSections(result.rules).sections.map((s) => ({
-    heading: s.heading,
-    source: "core",
-    origin: "core",
-  }));
-  const origins = new Map();
-  for (const f of result.fragments) {
-    for (const section of splitSections(f.body).sections) {
-      origins.set(section.heading, f.source);
-    }
-  }
-  for (const rule of rules) {
-    rule.source = origins.get(rule.heading) ?? "core";
-    rule.origin =
-      rule.source === "core" || rule.source.startsWith("modifier ")
-        ? rule.source
-        : relative(dirname(path), rule.source);
-  }
+  // An unclosed fence can hide headings across fragment boundaries.
+  const { sections } = report.openFence ? splitSections(result.rules) : result.parts;
+  const rules = sections.map(({ heading }) => {
+    const source = report.sources.get(heading) ?? "core";
+    const origin =
+      source === "core" || source.startsWith("modifier ")
+        ? source
+        : relative(dirname(path), source);
+    return { heading, source, origin };
+  });
   return {
     modifiers,
     skills,

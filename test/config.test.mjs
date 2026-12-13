@@ -452,6 +452,8 @@ test("text-only-questions cannot combine with another question choice", (t) => {
 
 test("status shows effective personal origins including excluded overrides without exposing custom values", (t) => {
   const { dir, path } = fixture(t, {
+    modifiers: ["shared-host-load"],
+    coreFirst: true,
     skills: { exclude: ["hr-handoff"], privateToken: "DO_NOT_PRINT" },
   });
   mkdirSync(join(dir, "skills", "hr-handoff"), { recursive: true });
@@ -470,13 +472,35 @@ test("status shows effective personal origins including excluded overrides witho
     join(dir, "skills", "hr-handoff"),
   );
   assert.equal(out.skills.find((s) => s.name === "hr-handoff")?.enabled, false);
-  assert.equal(
-    out.rules.find((s) => s.heading === "Offers")?.source,
-    join(dir, "rules", "mine.md"),
+  assert.deepEqual(
+    out.rules.filter((s) => ["Offers", "Shared machine load", "Reporting"].includes(s.heading)),
+    [
+      {
+        heading: "Offers",
+        source: join(dir, "rules", "mine.md"),
+        origin: join("rules", "mine.md"),
+      },
+      {
+        heading: "Shared machine load",
+        source: "modifier shared-host-load",
+        origin: "modifier shared-host-load",
+      },
+      { heading: "Reporting", source: "core", origin: "core" },
+    ],
   );
   assert.equal(
     JSON.stringify(report(path, ["--enable-skill", "hr-handoff"])).includes("DO_NOT_PRINT"),
     false,
+  );
+});
+
+test("a personal rule with an open code fence hides subsequent headings in the report", (t) => {
+  const { dir, path } = fixture(t);
+  mkdirSync(join(dir, "rules"));
+  writeFileSync(join(dir, "rules", "notes.md"), "---\nafter: Offers\n---\n## Notes\n~~~\nExample");
+  assert.deepEqual(
+    report(path).rules.map((s) => s.heading),
+    ["End of every reply", "Offers", "Notes"],
   );
 });
 

@@ -22,6 +22,7 @@ const KEYS = [...OPS, "description", "requires", "reference", "core"];
  * @property {string} [root] the layer directory a reference must stay inside
  * @property {ReferenceOutput} [referenceOutput] the procedure written beside the rules
  * @typedef {{ heading: string, text: string, after?: string, core?: boolean, referenceOutput?: ReferenceOutput }} Section
+ * @typedef {{ sources: Map<string, string>, openFence: boolean }} SectionReport
  * @typedef {object} Config
  * @property {string[]} [modifiers]
  * @property {string[]} [layers]
@@ -62,9 +63,10 @@ export function parseFragment(rawText, source) {
 /**
  * Splits on level-2 headings outside fenced code blocks; level-3 and deeper stay inside their section.
  * @param {string} rawText
+ * @param {SectionReport} [report]
  * @returns {{ preamble: string, sections: Section[] }}
  */
-export function splitSections(rawText) {
+export function splitSections(rawText, report) {
   /** @type {string[][]} */
   const parts = [[]];
   /** @type {string | null} */
@@ -80,6 +82,9 @@ export function splitSections(rawText) {
     }
     parts.at(-1)?.push(line);
   }
+  if (report && fence) {
+    report.openFence = true;
+  }
   const preamble = (parts.shift() ?? []).join("\n").trim();
   const sections = parts.map((lines) => ({
     heading: (lines[0] ?? "").slice(3).trim(),
@@ -93,9 +98,10 @@ export function splitSections(rawText) {
  * @param {Fragment[]} fragments
  * @param {string | undefined} referencesDirectory
  * @param {Map<string, ReferenceOutput>} candidates
- * @param {boolean} [coreFirst] put the sections marked core before the others
+ * @param {boolean} coreFirst put the sections marked core before the others
+ * @param {SectionReport} [report]
  */
-function composeParts(coreText, fragments, referencesDirectory, candidates, coreFirst = false) {
+function composeParts(coreText, fragments, referencesDirectory, candidates, coreFirst, report) {
   const core = parseFragment(coreText, "core");
   if ("reference" in core.meta && "references" in core.meta) {
     throw new Error("core: use reference or references, not both");
@@ -114,16 +120,16 @@ function composeParts(coreText, fragments, referencesDirectory, candidates, core
   if (paths.length) {
     core.path = join(BASE, "rules/core.md");
     core.root = BASE;
+    const short = splitSections(core.body);
     for (const path of paths) {
-      const output = renderReference(core, referencesDirectory, true, path);
+      const output = renderReference(core, referencesDirectory, short, path);
       if (outputs.has(output.heading)) {
         throw new Error(`core: duplicate reference section "${output.heading}"`);
       }
       outputs.set(output.heading, output);
     }
   }
-  coreText = core.body;
-  const { preamble, sections } = splitSections(coreText);
+  const { preamble, sections } = splitSections(core.body, report);
   // The core rules list the headings of their sections that must stay in the always-on text.
   // A comma inside a heading is written \, in the list.
   for (const heading of (core.meta.core ?? "")
@@ -182,8 +188,9 @@ function composeParts(coreText, fragments, referencesDirectory, candidates, core
       sections.splice(find(target, f), 1);
       continue;
     }
-    const { preamble: stray, sections: added } = splitSections(f.body);
+    const { preamble: stray, sections: added } = splitSections(f.body, report);
     for (const section of added) {
+      report?.sources.set(section.heading, f.source);
       section.referenceOutput = f.referenceOutput;
       if (f.meta.core !== undefined) {
         section.core = f.meta.core === "true";
@@ -245,10 +252,11 @@ function composeParts(coreText, fragments, referencesDirectory, candidates, core
       ...rest.filter((s) => !s.core),
     ];
   }
-  return {
+  const parts = {
     preamble,
     sections: ordered.map(({ heading, text, core }) => ({ heading, text, core: core === true })),
   };
+  return { parts, core };
 }
 
 /**
@@ -258,7 +266,7 @@ function composeParts(coreText, fragments, referencesDirectory, candidates, core
  * @param {{ coreFirst?: boolean }} [options]
  */
 export function composeSections(coreText, fragments, { coreFirst = false } = {}) {
-  return composeParts(coreText, inlineReferences(fragments), undefined, new Map(), coreFirst);
+  return composeParts(coreText, inlineReferences(fragments), undefined, new Map(), coreFirst).parts;
 }
 
 /** @param {{ preamble: string, sections: { text: string }[] }} parts */
@@ -305,8 +313,7 @@ function inlineReferences(fragments) {
  * @param {Fragment[]} fragments
  */
 export function compose(coreText, fragments) {
-  const inline = inlineReferences(fragments);
-  return joinParts(composeParts(coreText, inline, undefined, new Map()));
+  return joinParts(composeSections(coreText, fragments));
 }
 
 const mdFiles = (/** @type {string} */ dir) =>
@@ -530,11 +537,11 @@ export function configurationPath(path) {
 /**
  * @param {Fragment} f
  * @param {string | undefined} referencesDirectory
- * @param {boolean} [core]
+ * @param {ReturnType<typeof splitSections>} [core]
  * @param {string} [reference]
  * @returns {ReferenceOutput}
  */
-function renderReference(f, referencesDirectory, core = false, reference = f.meta.reference) {
+function renderReference(f, referencesDirectory, core, reference = f.meta.reference) {
   const invalidReference = `${f.source}: reference must be a regular file within its source layer`;
   if (!reference || f.path === undefined || f.root === undefined) {
     throw new Error(invalidReference);
@@ -553,30 +560,24 @@ function renderReference(f, referencesDirectory, core = false, reference = f.met
   }
   const text = readFileSync(path, "utf8");
   const original = splitSections(text);
-  const parts = splitSections(f.body);
-  const section = core
-    ? parts.sections.find((s) => s.heading === original.sections[0]?.heading)
-    : null;
-  const short = core ? splitSections(section?.text ?? "") : parts;
+  const parts = core ?? splitSections(f.body);
   const heading = original.sections[0]?.heading;
+  const section = parts.sections.find((s) => s.heading === heading);
   if (
     original.preamble ||
-    short.preamble ||
     original.sections.length !== 1 ||
-    short.sections.length !== 1 ||
+    (!core && (parts.preamble || parts.sections.length !== 1)) ||
     heading === undefined ||
-    heading !== short.sections[0]?.heading
+    !section
   ) {
     throw new Error(`${f.source}: reference must contain the same single section heading`);
   }
   const sourceLink = `](${reference})`;
-  // In core mode the check above found the section, since short came from its text.
-  const sectionText = section?.text ?? "";
-  if (!(core ? sectionText : f.body).includes(sourceLink)) {
+  if (!section.text.includes(sourceLink)) {
     throw new Error(`${f.source}: reference link missing from body`);
   }
   if (referencesDirectory === undefined) {
-    f.body = core ? f.body.replace(sectionText, text.trim()) : text.trim();
+    f.body = core ? f.body.replace(section.text, text.trim()) : text.trim();
   } else {
     const href = encodeURI(
       `${referencesDirectory.replace(/\\/g, "/").replace(/\/$/, "")}/${name}`,
@@ -625,9 +626,9 @@ export function loadFragments(config, configDir) {
 /**
  * @param {Config} config
  * @param {string} configDir
- * @param {{ referencesDirectory?: unknown }} [options]
+ * @param {{ referencesDirectory?: unknown, report?: SectionReport }} [options]
  */
-export function composeConfiguration(config, configDir, { referencesDirectory } = {}) {
+export function composeConfiguration(config, configDir, { referencesDirectory, report } = {}) {
   const {
     fragments,
     candidates,
@@ -636,26 +637,27 @@ export function composeConfiguration(config, configDir, { referencesDirectory } 
   if (config.coreFirst !== undefined && typeof config.coreFirst !== "boolean") {
     throw new Error("coreFirst must be true or false");
   }
-  const parts = composeParts(
+  const { parts, core } = composeParts(
     readFileSync(join(BASE, "rules/core.md"), "utf8"),
     fragments,
     directory,
     candidates,
     config.coreFirst === true,
+    report,
   );
   const rules = joinParts(parts);
   const references = new Map([...candidates].map(([name, value]) => [name, value.text]));
   const skills = skillSources(config, configDir);
   /** @type {string[]} */
   const warnings = [];
-  const core = parseFragment(readFileSync(join(BASE, "rules/core.md"), "utf8"), "rules/core.md");
   for (const f of [core, ...fragments]) {
+    const source = f === core ? "rules/core.md" : f.source;
     for (const need of (f.meta.requires ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)) {
       if (!skills.has(need)) {
-        warnings.push(`${f.source} expects the "${need}" skill, which is not in the composed set`);
+        warnings.push(`${source} expects the "${need}" skill, which is not in the composed set`);
       }
     }
   }
