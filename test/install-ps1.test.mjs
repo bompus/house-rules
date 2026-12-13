@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -9,6 +8,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
+import { installAndReconfigure } from "./install-fixture.mjs";
 import { scratch } from "./fixture.mjs";
 import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
@@ -189,52 +189,9 @@ for (const shell of shells) {
     slow,
     (t) => {
       const home = homeFixture(t);
-      const checkout = join(home, "house-rules");
-      cpSync(root, checkout, {
-        recursive: true,
-        filter: (src) => ![".git", "node_modules"].includes(basename(src)),
-      });
-      const env = { HOUSE_RULES_DIR: checkout, HOUSE_RULES_RUNTIME: process.execPath };
-      const config = join(home, ".config", "house-rules");
-
-      const first = run(shell, home, [], [], env);
-      assert.equal(first.status, 0, first.stderr);
-      assert.ok(existsSync(join(config, "house-rules.json")));
-      assert.ok(existsSync(join(config, "rules.md")));
-      assert.ok(readdirSync(join(config, "composed-skills")).length > 0);
-      assert.match(first.stdout, /@~\/\.config\/house-rules\/rules\.md/);
-      assert.equal(
-        JSON.parse(readFileSync(join(config, "house-rules.json"), "utf8")).skills.include.length,
-        8,
+      const { config, referenceManifest, install } = installAndReconfigure(home, (env) =>
+        run(shell, home, [], [], env),
       );
-      assert.equal(existsSync(join(config, "composed-skills", "hr-handoff")), false);
-      const existing = JSON.stringify({
-        modifiers: ["no-attribution", "release-batching"],
-        skills: { exclude: ["hr-read-reddit"] },
-        custom: "keep",
-      });
-      writeFileSync(join(config, "house-rules.json"), existing);
-
-      const second = run(shell, home, [], [], env);
-      assert.equal(second.status, 0, second.stderr);
-      assert.equal(readFileSync(join(config, "house-rules.json"), "utf8"), existing);
-      assert.match(
-        readFileSync(join(config, "rules.md"), "utf8"),
-        /house-rules-references\/release-batching.md/,
-      );
-      assert.match(
-        readFileSync(join(config, "house-rules-references", "release-batching.md"), "utf8"),
-        /Every release's notes must/,
-      );
-      const referenceManifest = readFileSync(
-        join(config, "house-rules-references", "manifest.json"),
-        "utf8",
-      );
-      assert.equal(existsSync(join(config, "composed-skills", "hr-handoff", "SKILL.md")), true);
-      assert.equal(existsSync(join(config, "composed-skills", "hr-read-reddit")), false);
-      const kept = readdirSync(config).filter((f) => f.startsWith("composed-skills.previous-"));
-      assert.equal(kept.length, 1);
-      assert.ok(readdirSync(join(config, "composed-skills")).length > 0);
 
       // A run that produces the same skills keeps the installed ones and adds no backup.
       /** @param {string} dir */
@@ -248,7 +205,7 @@ for (const shell of shells) {
           .sort(([a], [b]) => (a < b ? -1 : 1));
       const installed = snapshot(join(config, "composed-skills"));
       assert.ok(installed.length > 0);
-      const third = run(shell, home, [], [], env);
+      const third = install();
       assert.equal(third.status, 0, third.stderr);
       assert.match(third.stdout, /The skills are unchanged/);
       assert.deepEqual(snapshot(join(config, "composed-skills")), installed);

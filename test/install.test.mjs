@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -10,8 +9,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { copyCheckout, installAndReconfigure } from "./install-fixture.mjs";
 import { scratch } from "./fixture.mjs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -131,55 +131,12 @@ test("refuses a non-empty directory that is not a checkout", unix, (t) => {
 
 test("installs from a checkout, then recomposes without deleting the old skills", unix, (t) => {
   const home = scratch(t, "house-rules-install-");
-  const checkout = join(home, "house-rules");
-  cpSync(root, checkout, {
-    recursive: true,
-    filter: (src) => ![".git", "node_modules"].includes(basename(src)),
-  });
-  const env = { HOUSE_RULES_DIR: checkout, HOUSE_RULES_RUNTIME: process.execPath };
-  const config = join(home, ".config/house-rules");
-
-  const first = run(home, [], [], env);
-  assert.equal(first.status, 0, first.stderr);
-  assert.ok(existsSync(join(config, "house-rules.json")));
-  assert.ok(existsSync(join(config, "rules.md")));
-  assert.ok(readdirSync(join(config, "composed-skills")).length > 0);
-  assert.match(first.stdout, /@~\/\.config\/house-rules\/rules\.md/);
-  assert.equal(
-    JSON.parse(readFileSync(join(config, "house-rules.json"), "utf8")).skills.include.length,
-    8,
+  const { config, existing, referenceManifest, install } = installAndReconfigure(home, (env) =>
+    run(home, [], [], env),
   );
-  assert.equal(existsSync(join(config, "composed-skills", "hr-handoff")), false);
-  const existing = JSON.stringify({
-    modifiers: ["no-attribution", "release-batching"],
-    skills: { exclude: ["hr-read-reddit"] },
-    custom: "keep",
-  });
-  writeFileSync(join(config, "house-rules.json"), existing);
-
-  const second = run(home, [], [], env);
-  assert.equal(second.status, 0, second.stderr);
-  assert.equal(readFileSync(join(config, "house-rules.json"), "utf8"), existing);
-  assert.match(
-    readFileSync(join(config, "rules.md"), "utf8"),
-    /house-rules-references\/release-batching.md/,
-  );
-  assert.match(
-    readFileSync(join(config, "house-rules-references", "release-batching.md"), "utf8"),
-    /Every release's notes must/,
-  );
-  const referenceManifest = readFileSync(
-    join(config, "house-rules-references", "manifest.json"),
-    "utf8",
-  );
-  assert.equal(existsSync(join(config, "composed-skills", "hr-handoff", "SKILL.md")), true);
-  assert.equal(existsSync(join(config, "composed-skills", "hr-read-reddit")), false);
-  const kept = readdirSync(config).filter((f) => f.startsWith("composed-skills.previous-"));
-  assert.equal(kept.length, 1);
-  assert.ok(readdirSync(join(config, "composed-skills")).length > 0);
 
   // Skills that did not change leave no extra backup.
-  const unchanged = run(home, [], [], env);
+  const unchanged = install();
   assert.equal(unchanged.status, 0, unchanged.stderr);
   assert.match(unchanged.stdout, /The skills are unchanged/);
   assert.equal(readdirSync(config).filter((f) => f.includes(".previous-")).length, 1);
@@ -193,7 +150,7 @@ test("installs from a checkout, then recomposes without deleting the old skills"
       skills: { exclude: ["hr-read-reddit", "hr-sqlite"] },
     }),
   );
-  const third = run(home, [], [], env);
+  const third = install();
   assert.equal(third.status, 0, third.stderr);
   assert.equal(
     readFileSync(join(config, "house-rules-references", "manifest.json"), "utf8"),
@@ -209,10 +166,7 @@ test("installs from a checkout, then recomposes without deleting the old skills"
 test("prints the setup command with quotes when the checkout path has a space", unix, (t) => {
   const home = scratch(t, "house-rules-install-");
   const checkout = join(home, "my house-rules");
-  cpSync(root, checkout, {
-    recursive: true,
-    filter: (src) => ![".git", "node_modules"].includes(basename(src)),
-  });
+  copyCheckout(checkout);
   const r = run(home, [], [], { HOUSE_RULES_DIR: checkout, HOUSE_RULES_RUNTIME: process.execPath });
   assert.equal(r.status, 0, r.stderr);
   assert(r.stdout.includes(` '${join(checkout, "compose.mjs")}' setup --config `), r.stdout);
@@ -250,10 +204,7 @@ test("says what to check when the repository cannot be downloaded", unix, (t) =>
 test("names paths with ~ and a failed compose points at the config", unix, (t) => {
   const home = scratch(t, "house-rules-install-");
   const checkout = join(home, "house-rules");
-  cpSync(root, checkout, {
-    recursive: true,
-    filter: (src) => ![".git", "node_modules"].includes(basename(src)),
-  });
+  copyCheckout(checkout);
   const env = { HOUSE_RULES_DIR: checkout, HOUSE_RULES_RUNTIME: process.execPath };
   const first = run(home, [], [], env);
   assert.match(
