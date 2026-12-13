@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- The review panel planner accepts JSON files with a leading UTF-8 byte order mark. Project approval still checks the SHA-256 of the original file, including the mark.
 - In guided setup, turning off the last rule that requested a skill restores its previous selection. Skills you toggle yourself keep your choice.
 - Direct composition now rejects malformed or duplicate `skills.exclude` entries before writing output. Use a list such as `["hr-code-review"]` even for one skill.
 - Guided setup reuses one selection report per screen and reads each skill’s description and invocation setting together.

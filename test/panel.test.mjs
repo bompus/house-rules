@@ -49,7 +49,8 @@ test("invalid panel versions, fields, aliases and policies refuse", () => {
 });
 
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const bindings = {
@@ -265,15 +266,14 @@ test("the command prints the plan, honours the project approval revision and exi
     ...preferences,
     roles: [{ id: "correctness", candidates: ["review-primary"] }],
   });
-  const stale = run(
-    "--author-family",
-    "openai",
-    "--project",
-    project,
-    "--approve-project",
-    "0".repeat(64),
-  );
+  const revision = () => createHash("sha256").update(readFileSync(project)).digest("hex");
+  const approve = (/** @type {string} */ hash) =>
+    run("--author-family", "openai", "--project", project, "--approve-project", hash);
+  const original = revision();
+  writeFileSync(project, "\uFEFF" + readFileSync(project, "utf8"));
+  const stale = approve(original);
   assert.equal(stale.status, 1);
   assert.match(JSON.parse(stale.stdout).blockers[0].message, /not approved/);
+  assert.equal(approve(revision()).status, 0);
   assert.equal(run("--config", join(dir, "missing.json")).status, 2);
 });

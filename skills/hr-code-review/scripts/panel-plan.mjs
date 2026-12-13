@@ -18,7 +18,10 @@ function readJson(path, label) {
   }
   const text = readFileSync(file, "utf8");
   try {
-    return { value: JSON.parse(text), revision: createHash("sha256").update(text).digest("hex") };
+    return {
+      value: JSON.parse(text.replace(/^\uFEFF/, "")),
+      revision: createHash("sha256").update(text).digest("hex"),
+    };
   } catch {
     throw new Error(`invalid JSON in ${label}`);
   }
