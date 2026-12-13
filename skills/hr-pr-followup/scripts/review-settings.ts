@@ -1,9 +1,7 @@
-// Settings the review gate cannot know. Both read the environment at call time; unset means none.
-
 // A private review App posts as its own bot, so its review and any check named for it are
 // review-bot output rather than ordinary CI that must pass. HR_PRIVATE_REVIEWER names its login
 // (with or without "[bot]"); unset means there is no private reviewer and none is required.
-export function privateReviewerLogin(): string | undefined {
+function privateReviewerLogin(): string | undefined {
   const raw = process.env.HR_PRIVATE_REVIEWER?.trim();
   if (raw === undefined || raw === "") {
     return undefined;
@@ -16,15 +14,10 @@ export function privateReviewerLogin(): string | undefined {
   return login;
 }
 
-export function isPrivateReviewer(name: string): boolean {
-  const login = privateReviewerLogin();
-  return login !== undefined && name.toLowerCase().replace(/\[bot\]$/, "") === login;
-}
-
 // Checks that only observe a pull request. Queued, running or failed, they never refuse a landing.
 // HR_ADVISORY_CHECKS is a JSON array of their names, since a check name can hold a comma
 // ("test (ubuntu, 20)").
-export function advisoryChecks(): Set<string> {
+function advisoryChecks(): Set<string> {
   const raw = process.env.HR_ADVISORY_CHECKS?.trim();
   if (raw === undefined || raw === "") {
     return new Set();
@@ -43,8 +36,14 @@ export function advisoryChecks(): Set<string> {
   return new Set(names);
 }
 
-// Read both settings once, so a malformed value fails before any review state is judged.
-export function validateReviewSettings(): void {
-  privateReviewerLogin();
-  advisoryChecks();
+// Validate before reading the PR. Each poll gets a fresh set of settings.
+export function readReviewSettings() {
+  const login = privateReviewerLogin();
+  return {
+    login,
+    isPrivateReviewer: (name: string) =>
+      login !== undefined && name.toLowerCase().replace(/\[bot\]$/, "") === login,
+    advisory: advisoryChecks(),
+    suspended: process.env.HR_CODERABBIT_SUSPENDED === "1",
+  };
 }

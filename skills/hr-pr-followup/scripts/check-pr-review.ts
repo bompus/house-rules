@@ -59,13 +59,11 @@
 // The reader makes a final head check, not an atomic snapshot of changing review feedback.
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import * as cfg from "./review-settings.ts";
+import { readReviewSettings } from "./review-settings.ts";
 import { author, date, record, requiredCheckNames, text } from "./review-values.ts";
 
 const CODERABBIT = /coderabbit/i;
 const CUBIC = /^cubic · AI code reviewer$/i;
-const isReviewBot = (name: string) =>
-  CODERABBIT.test(name) || CUBIC.test(name) || cfg.isPrivateReviewer(name);
 const REVIEW_BOT_CONFIG = ".coderabbit.yaml";
 const BODY_FINDINGS = /Outside diff range comments|Nitpick comments|Duplicate comments/;
 const REVIEWED = /^Review completed/;
@@ -157,20 +155,7 @@ export type ReviewState = {
       commit: {
         committedDate: string;
         tree: { entries: { name: string }[] };
-        statusCheckRollup: {
-          contexts: {
-            nodes: {
-              context?: string;
-              state?: string;
-              description?: string | null;
-              name?: string;
-              status?: string;
-              conclusion?: string | null;
-              title?: string | null;
-              completedAt?: string | null;
-            }[];
-          };
-        } | null;
+        statusCheckRollup: { contexts: { nodes: Context[] } } | null;
       };
     }[];
   };
@@ -318,13 +303,11 @@ export function githubGraphQL(
 
 /**
  * Whether this App has ever reviewed a pull request in the repository, from GitHub's search index.
- * One request, and complete - unlike a sample of recent pull requests, which can miss earlier
- * activity and let a landing pass before the App's first review of a new pull request. An
- * unreadable answer is treated as "not active", so a search failure cannot block every landing.
+ * A failed search leaves activity unknown. A review on this PR or a previous positive
+ * search during the wait still establishes the requirement.
  * Without HR_PRIVATE_REVIEWER there is no App to ask about, so it is not active.
  */
-function reviewedByApp(owner: string, name: string): boolean | null {
-  const login = cfg.privateReviewerLogin();
+function reviewedByApp(owner: string, name: string, login: string | undefined): boolean | null {
   if (login === undefined) {
     return false;
   }
@@ -363,7 +346,12 @@ const validReviewCommit = (node: unknown) => {
   return commit == null || /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(String(record(commit).oid ?? ""));
 };
 /** Reads complete connections; rejects partial responses and head changes during pagination. */
-function readReviewState(owner: string, name: string, n: number): ReviewState {
+function readReviewState(
+  owner: string,
+  name: string,
+  n: number,
+  login: string | undefined,
+): ReviewState {
   const collected: Record<Connection, unknown[]> = {
     reviewThreads: [],
     reviews: [],
@@ -383,7 +371,7 @@ function readReviewState(owner: string, name: string, n: number): ReviewState {
   let viewerPermission: string | null = null;
   let requiredChecks: string[] = [];
   // The App index is complete; a recent-PR sample can miss activity before a first review.
-  const appActive = reviewedByApp(owner, name);
+  const appActive = reviewedByApp(owner, name, login);
   let tree: ReviewState["commits"]["nodes"][number]["commit"]["tree"];
   let committedDate: string;
   for (;;) {
@@ -705,7 +693,14 @@ export function openFeedback(pr: ReviewState): string[] {
  * Splits review feedback into reasons that refuse the landing and review bots skipped because
  * they reported no quota or capacity, each with the reason.
  */
-export function reviewFeedback(pr: ReviewState): { open: string[]; skipped: string[] } {
+export function reviewFeedback(pr: ReviewState) {
+  return evaluate(pr, readReviewSettings());
+}
+
+function evaluate(
+  pr: ReviewState,
+  { isPrivateReviewer, advisory, suspended }: ReturnType<typeof readReviewSettings>,
+) {
   const open: string[] = [];
   const skipped: string[] = [];
   for (const thread of pr.reviewThreads.nodes) {
@@ -720,7 +715,7 @@ export function reviewFeedback(pr: ReviewState): { open: string[]; skipped: stri
   // Only a Bot account can satisfy this: a user login that happens to match the App's slug is a
   // different namespace and must not clear the requirement.
   const appReviews = pr.reviews.nodes.filter(
-    (review) => review.author?.__typename === "Bot" && cfg.isPrivateReviewer(review.author.login),
+    (review) => review.author?.__typename === "Bot" && isPrivateReviewer(review.author.login),
   );
   // An App review already on this pull request is evidence the App is in use here, whatever the
   // repository search says; a search that reports no matches must not clear the requirement.
@@ -731,7 +726,6 @@ export function reviewFeedback(pr: ReviewState): { open: string[]; skipped: stri
     );
   }
   const hasConfig = head?.tree.entries.some((e) => e.name === REVIEW_BOT_CONFIG) ?? false;
-  const suspended = process.env.HR_CODERABBIT_SUSPENDED === "1";
   const seen = contexts.some((ctx) => CODERABBIT.test(ctx.context ?? ctx.name ?? ""));
   if (suspended ? hasConfig || seen : hasConfig && !seen) {
     (suspended ? skipped : open).push(
@@ -740,12 +734,12 @@ export function reviewFeedback(pr: ReviewState): { open: string[]; skipped: stri
   }
   for (const ctx of contexts) {
     const name = ctx.context ?? ctx.name ?? "";
-    if (cfg.advisoryChecks().has(name) || (suspended && CODERABBIT.test(name))) {
+    if (advisory.has(name) || (suspended && CODERABBIT.test(name))) {
       continue;
     }
     const running =
       ctx.state === "PENDING" || (ctx.status !== undefined && ctx.status !== "COMPLETED");
-    if (!isReviewBot(name)) {
+    if (!CODERABBIT.test(name) && !CUBIC.test(name) && !isPrivateReviewer(name)) {
       if (ctx.status !== undefined) {
         if (ctx.status !== "COMPLETED") {
           open.push(`${CHECK_RUNNING}${name}`);
@@ -830,7 +824,7 @@ export function reviewFeedback(pr: ReviewState): { open: string[]; skipped: stri
   }
   const reported = new Set(contexts.map((ctx) => ctx.context ?? ctx.name ?? ""));
   for (const required of pr.requiredChecks) {
-    if (!reported.has(required) && !cfg.advisoryChecks().has(required)) {
+    if (!reported.has(required) && !advisory.has(required)) {
       open.push(`${REQUIRED_MISSING}${required}`);
     }
   }
@@ -845,43 +839,48 @@ const reviewRunning = (open: string[]) =>
       line.startsWith(RUNNING) || line.startsWith(CHECK_RUNNING) || line.startsWith(APP_PENDING),
   );
 
-/** Re-reads until a review finishes or time runs out; a known App requirement stays required. */
+type WaitOptions = {
+  timeoutMs: number;
+  pollMs?: number;
+  /** A read of any other head ends the wait as open. */
+  expectHead?: string;
+  sleep?: (ms: number) => Promise<unknown>;
+  now?: () => number;
+};
+
 export async function waitForReview(
   read: () => ReviewState,
-  {
-    timeoutMs,
-    pollMs = POLL_MS,
-    sleep = Bun.sleep,
-    now = Date.now,
-    expectHead,
-  }: {
-    timeoutMs: number;
-    pollMs?: number;
-    /** The head the caller means to land: a read of any other head ends the wait as open. */
-    expectHead?: string;
-    sleep?: (ms: number) => Promise<unknown>;
-    now?: () => number;
-  },
+  options: WaitOptions,
 ): Promise<string[]> {
+  return (await checkReview(() => read(), options)).open;
+}
+
+/** Keep a known App requirement across polls and report the final evaluation exactly once. */
+async function checkReview(
+  read: (login: string | undefined) => ReviewState,
+  { timeoutMs, pollMs = POLL_MS, sleep = Bun.sleep, now = Date.now, expectHead }: WaitOptions,
+) {
   const start = now();
   const pending = (open: string[]) =>
     reviewRunning(open) ||
     (now() - start < NO_CHECK_GRACE_MS &&
       open.some((line) => line.startsWith(NO_CHECK) || line.startsWith(REQUIRED_MISSING)));
   let appSeen = false;
-  const readOpen = (s = read()) => {
-    if (expectHead && s.headRefOid !== expectHead) {
-      return [headMoved(expectHead, s.headRefOid)];
+  for (;;) {
+    const settings = readReviewSettings();
+    const state = read(settings.login);
+    const head = state.headRefOid;
+    appSeen ||= state.appActive === true;
+    const { open, skipped } = evaluate(appSeen ? { ...state, appActive: true } : state, settings);
+    if (expectHead && head !== expectHead) {
+      return { head, open: [headMoved(expectHead, head)], skipped };
     }
-    appSeen = appSeen || s.appActive === true;
-    return openFeedback(appSeen ? { ...s, appActive: true } : s);
-  };
-  let open = readOpen();
-  while (pending(open) && now() - start < timeoutMs) {
-    await sleep(pollMs);
-    open = readOpen();
+    if (timeoutMs > 0 && pending(open) && now() - start < timeoutMs) {
+      await sleep(pollMs);
+      continue;
+    }
+    return { head, open, skipped };
   }
-  return open;
 }
 
 if (import.meta.main) {
@@ -913,27 +912,20 @@ if (import.meta.main) {
     process.exit(2);
   }
   const [owner, name] = values.repo ? values.repo.split("/") : ["{owner}", "{repo}"];
-  let state: ReviewState | undefined, open: string[] | undefined;
+  let result;
   try {
-    cfg.validateReviewSettings();
-    const read = () => (state = readReviewState(owner!, name!, pr));
-    if (values.wait) {
-      open = await waitForReview(read, { timeoutMs: waitMinutes * 60_000, expectHead });
-    } else {
-      read();
-    }
+    result = await checkReview((login) => readReviewState(owner!, name!, pr, login), {
+      timeoutMs: values.wait ? waitMinutes * 60_000 : 0,
+      expectHead,
+    });
   } catch (error) {
     console.error(
       `cannot verify PR ${pr} review feedback: ${error instanceof Error ? error.message : "API read failed"}`,
     );
     process.exit(2);
   }
-  const { open: current, skipped } = reviewFeedback(state!);
-  open ??= current;
-  if (expectHead && state!.headRefOid !== expectHead) {
-    open = [headMoved(expectHead, state!.headRefOid)];
-  }
-  console.log(`judged head: ${state!.headRefOid}`);
+  const { head, open, skipped } = result;
+  console.log(`judged head: ${head}`);
   for (const line of skipped) {
     console.log(`skipped review bot ${line}`);
   }

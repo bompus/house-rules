@@ -535,6 +535,27 @@ test("blocks a commit status that is not SUCCESS", () => {
   }
 });
 
+test("each poll uses the current advisory checks", async () => {
+  const saved = process.env.HR_ADVISORY_CHECKS;
+  const state = pr({ contexts: [{ name: "build", status: "IN_PROGRESS" }] });
+  let clock = 0;
+  try {
+    const open = await waitForReview(() => state, {
+      timeoutMs: 2,
+      pollMs: 1,
+      now: () => clock,
+      sleep: async () => {
+        clock++;
+        process.env.HR_ADVISORY_CHECKS = '["build"]';
+      },
+    });
+    expect(clock).toBe(1);
+    expect(open).toEqual([]);
+  } finally {
+    process.env.HR_ADVISORY_CHECKS = saved;
+  }
+});
+
 test("waitForReview polls while another check runs and returns its failure", async () => {
   const running = pr({ contexts: [{ name: "build", status: "IN_PROGRESS", conclusion: null }] });
   const failed = pr({ contexts: [{ name: "build", status: "COMPLETED", conclusion: "FAILURE" }] });
