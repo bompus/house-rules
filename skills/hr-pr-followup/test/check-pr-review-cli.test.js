@@ -332,7 +332,6 @@ test("CLI refuses a malformed cubic check title or completion time", () => {
     { startedAt: "not a date" },
     { databaseId: "123" },
     { checkSuite: { id: 123 } },
-    { checkSuite: { id: "CS_1", workflowRun: { event: "pull_request", workflow: null } } },
   ]) {
     const node = {
       name: "cubic · AI code reviewer",

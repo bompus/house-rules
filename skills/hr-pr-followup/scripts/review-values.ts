@@ -25,11 +25,6 @@ export function author(value: unknown): boolean {
 }
 export type CheckSuite = {
   id: string;
-  app?: { slug: string } | null;
-  workflowRun?: {
-    event: string;
-    workflow: { id: string };
-  } | null;
 };
 export type CheckContext = {
   context?: string;
@@ -49,19 +44,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 export function validCheckSuite(value: unknown): boolean {
-  if (!isRecord(value) || !text(value.id)) {
-    return false;
-  }
-  const appOk =
-    value.app === undefined || value.app === null || (isRecord(value.app) && text(value.app.slug));
-  const workflowRunOk =
-    value.workflowRun === undefined ||
-    value.workflowRun === null ||
-    (isRecord(value.workflowRun) &&
-      text(value.workflowRun.event) &&
-      isRecord(value.workflowRun.workflow) &&
-      text(value.workflowRun.workflow.id));
-  return appOk && workflowRunOk;
+  return isRecord(value) && text(value.id);
 }
 
 function parseTime(value: string | null | undefined): number | undefined {
@@ -71,59 +54,73 @@ function parseTime(value: string | null | undefined): number | undefined {
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? ms : undefined;
 }
+function parseId(ctx: CheckContext): number | undefined {
+  return typeof ctx.databaseId === "number" && Number.isSafeInteger(ctx.databaseId)
+    ? ctx.databaseId
+    : undefined;
+}
 function checkRunKey(ctx: CheckContext): string | undefined {
-  if (ctx.name === undefined || ctx.status === undefined || !ctx.checkSuite) {
+  if (ctx.name === undefined || ctx.status === undefined || !ctx.checkSuite?.id) {
     return undefined;
   }
-  const suite = ctx.checkSuite;
-  if (suite.workflowRun?.workflow.id && suite.workflowRun.event) {
-    return JSON.stringify([
-      "workflow",
-      suite.workflowRun.workflow.id,
-      suite.workflowRun.event,
-      ctx.name,
-    ]);
-  }
-  if (suite.app?.slug && suite.app.slug !== "github-actions") {
-    return JSON.stringify(["app", suite.app.slug, ctx.name]);
-  }
-  if (suite.id) {
-    return JSON.stringify(["suite", suite.id, ctx.name]);
-  }
-  return undefined;
+  return JSON.stringify([ctx.checkSuite.id, ctx.name]);
 }
-function compareCheckRuns(a: CheckContext, b: CheckContext): number {
-  const aStart = parseTime(a.startedAt);
-  const bStart = parseTime(b.startedAt);
-  if (aStart !== undefined && bStart !== undefined && aStart !== bStart) {
-    return aStart - bStart;
+function maxBy<T>(items: T[], score: (item: T) => number): T[] {
+  let best = -Infinity;
+  let winners: T[] = [];
+  for (const item of items) {
+    const value = score(item);
+    if (value > best) {
+      best = value;
+      winners = [item];
+    } else if (value === best) {
+      winners.push(item);
+    }
   }
-  const aId =
-    typeof a.databaseId === "number" && Number.isSafeInteger(a.databaseId)
-      ? a.databaseId
-      : undefined;
-  const bId =
-    typeof b.databaseId === "number" && Number.isSafeInteger(b.databaseId)
-      ? b.databaseId
-      : undefined;
-  if (aId !== undefined && bId !== undefined && aId !== bId) {
-    return aId - bId;
+  return winners;
+}
+function selectLatestAttempts<T extends CheckContext>(group: T[]): T[] {
+  const starts = group.map((ctx) => parseTime(ctx.startedAt));
+  const ids = group.map(parseId);
+  const ends = group.map((ctx) => parseTime(ctx.completedAt));
+  const allStarts = starts.every((t) => t !== undefined);
+  const noStarts = starts.every((t) => t === undefined);
+  const allIds = ids.every((id) => id !== undefined);
+  const allEnds = ends.every((t) => t !== undefined);
+
+  // If databaseId and startedAt disagree on any pair that has both, keep the whole group fail-closed.
+  if (allIds) {
+    const withStart = group
+      .map((_, i) => ({ id: ids[i]!, start: starts[i] }))
+      .filter((entry): entry is { id: number; start: number } => entry.start !== undefined)
+      .toSorted((a, b) => a.id - b.id || b.start - a.start);
+    for (let i = 1; i < withStart.length; i += 1) {
+      if (withStart[i]!.start < withStart[i - 1]!.start) {
+        return group;
+      }
+    }
   }
-  const aEnd = parseTime(a.completedAt);
-  const bEnd = parseTime(b.completedAt);
-  if (
-    (aStart === undefined) === (bStart === undefined) &&
-    aEnd !== undefined &&
-    bEnd !== undefined &&
-    aEnd !== bEnd
-  ) {
-    return aEnd - bEnd;
+  if (allStarts) {
+    let winners = maxBy(group, (ctx) => parseTime(ctx.startedAt)!);
+    if (winners.length > 1 && winners.every((ctx) => parseId(ctx) !== undefined)) {
+      winners = maxBy(winners, (ctx) => parseId(ctx)!);
+    }
+    if (winners.length > 1 && winners.every((ctx) => parseTime(ctx.completedAt) !== undefined)) {
+      winners = maxBy(winners, (ctx) => parseTime(ctx.completedAt)!);
+    }
+    return winners;
   }
-  return 0;
+  if (allIds) {
+    return maxBy(group, (ctx) => parseId(ctx)!);
+  }
+  if (noStarts && allEnds) {
+    return maxBy(group, (ctx) => parseTime(ctx.completedAt)!);
+  }
+  return group;
 }
 /**
  * Deduplicates superseded check-run attempts on the same head commit, keeping the latest attempt
- * per (workflow, event, name) or (app, name) and keeping ambiguous ties fail-closed.
+ * per (checkSuite.id, name) and keeping ambiguous or conflicting metadata fail-closed.
  */
 export function latestContexts<T extends CheckContext>(contexts: T[]): T[] {
   const groups = new Map<string, T[]>();
@@ -138,18 +135,26 @@ export function latestContexts<T extends CheckContext>(contexts: T[]): T[] {
       }
     }
   }
-  const superseded = new Set<T>();
+  const keep = new Set<T>();
+  let dropped = false;
   for (const group of groups.values()) {
     if (group.length < 2) {
       continue;
     }
-    for (const ctx of group) {
-      if (group.some((other) => other !== ctx && compareCheckRuns(other, ctx) > 0)) {
-        superseded.add(ctx);
-      }
+    const winners = selectLatestAttempts(group);
+    if (winners.length < group.length) {
+      dropped = true;
+    }
+    for (const ctx of winners) {
+      keep.add(ctx);
     }
   }
-  return superseded.size === 0 ? contexts : contexts.filter((ctx) => !superseded.has(ctx));
+  return dropped
+    ? contexts.filter((ctx) => {
+        const key = checkRunKey(ctx);
+        return key === undefined || (groups.get(key)?.length ?? 0) < 2 || keep.has(ctx);
+      })
+    : contexts;
 }
 
 /** Names of the checks the base branch requires; rejects a missing base ref or a partial rule list. */
