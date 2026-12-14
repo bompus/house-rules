@@ -93,6 +93,15 @@
   multi-layer parsers, shell-evasion decoders or speculative symlink-hardening
   machinery; keep strict validation when those tools ingest untrusted
   third-party files or data).
+- Skip boilerplate defensive checks on plain internal, freshly constructed,
+  trusted JSON-parsed or spread objects whose shape or own properties are
+  already guaranteed—such as redundant `Object.hasOwn` guards inside `for..in`
+  loops over plain records or trusted JSON/spread objects (prefer
+  `Object.keys()`, `Object.entries()` or direct iteration/access) or redundant
+  existence, null or `typeof` guards on locals created in the same scope. Keep
+  genuine own-property, `Object.create(null)` and prototype-pollution checks
+  when keys or objects come from untrusted or user-controlled input, or when
+  iterating over objects with custom or unknown prototypes.
 - For authenticated web or AJAX write endpoints behind a shared dispatcher,
   prefer one central CSRF gate—requiring an allowed state-changing method such
   as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,

@@ -55,6 +55,9 @@ const SECTIONS = [
       /repeated\s+alternated\s+trials/,
       /following\s+`hr-benchmarking`\s+when\s+installed/,
       /no\s+clear\s+winner\s+within\s+run-to-run\s+variation/,
+      /Skip\s+boilerplate\s+defensive\s+checks/,
+      /redundant\s+`Object\.hasOwn`\s+guards/,
+      /prototype-pollution\s+checks/,
     ],
   },
   {

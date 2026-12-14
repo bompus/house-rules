@@ -6,7 +6,7 @@ metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail-review/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names"
+  house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names; flag boilerplate defensive checks on plain or local objects"
 ---
 
 # Ponytail review
@@ -35,6 +35,7 @@ safeguards still apply.
 - Remove dead code or speculative flexibility when consumers and current contracts do not need it.
 - Simplify indirection when it serves no current boundary, isolation or adaptation need. One caller or implementation is not itself evidence of waste.
 - Retain validation, retries, tests and other safeguards that serve required behavior. Idempotence alone does not make retries unnecessary.
+- Flag boilerplate defensive checks on plain internal, freshly constructed, trusted JSON-parsed or spread objects—such as redundant `Object.hasOwn` inside `for..in` where `Object.keys()`, `Object.entries()` or direct access suffices, or redundant existence/`typeof` guards on locals created in the same scope—while retaining genuine own-property and prototype-pollution checks on untrusted, user-controlled or non-plain-prototype objects.
 - Prefer clear control flow over compressed expressions. Do not add abstractions merely to remove textual duplication.
 
 Examples of evidence-based findings:
