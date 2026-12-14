@@ -169,7 +169,7 @@ const CONNECTIONS = {
   reviewThreads: `reviewThreads(first:100,after:$reviewThreadsCursor){${PAGE_INFO} nodes{isResolved comments(first:1){nodes{url}}}}`,
   reviews: `reviews(first:100,after:$reviewsCursor){${PAGE_INFO} nodes{author{__typename login} body submittedAt lastEditedAt url commit{oid}}}`,
   comments: `comments(first:100,after:$commentsCursor){${PAGE_INFO} nodes{author{__typename login} editor{__typename login} body createdAt lastEditedAt isMinimized}}`,
-  contexts: `statusCheckRollup{contexts(first:100,after:$contextsCursor){${PAGE_INFO} nodes{... on StatusContext{context state description} ... on CheckRun{name status conclusion title completedAt startedAt databaseId checkSuite{id}}}}}`,
+  contexts: `statusCheckRollup{contexts(first:100,after:$contextsCursor){${PAGE_INFO} nodes{... on StatusContext{context state description} ... on CheckRun{name status conclusion title completedAt startedAt databaseId checkSuite{id workflowRun{runAttempt}}}}}}`,
 };
 // The checks the base branch requires: classic branch protection and active rulesets.
 const REQUIRED_CHECKS_FIELDS = `baseRef{branchProtectionRule{requiredStatusCheckContexts requiredStatusChecks{context}} rules(first:100){pageInfo{hasNextPage} nodes{type parameters{... on RequiredStatusChecksParameters{requiredStatusChecks{context}}}}}}`;

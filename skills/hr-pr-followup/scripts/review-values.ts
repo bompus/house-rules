@@ -25,6 +25,7 @@ export function author(value: unknown): boolean {
 }
 export type CheckSuite = {
   id: string;
+  workflowRun?: { runAttempt: number } | null;
 };
 export type CheckContext = {
   context?: string;
@@ -44,7 +45,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 export function validCheckSuite(value: unknown): boolean {
-  return isRecord(value) && text(value.id);
+  if (!isRecord(value) || !text(value.id)) {
+    return false;
+  }
+  return (
+    value.workflowRun === undefined ||
+    value.workflowRun === null ||
+    (isRecord(value.workflowRun) &&
+      typeof value.workflowRun.runAttempt === "number" &&
+      Number.isSafeInteger(value.workflowRun.runAttempt) &&
+      value.workflowRun.runAttempt >= 1)
+  );
 }
 
 function parseTime(value: string | null | undefined): number | undefined {
@@ -61,6 +72,13 @@ function parseId(ctx: CheckContext): number | undefined {
 }
 function checkRunKey(ctx: CheckContext): string | undefined {
   if (ctx.name === undefined || ctx.status === undefined || !ctx.checkSuite?.id) {
+    return undefined;
+  }
+  const workflowRun = ctx.checkSuite.workflowRun;
+  if (workflowRun === undefined) {
+    return undefined;
+  }
+  if (workflowRun !== null && workflowRun.runAttempt < 2) {
     return undefined;
   }
   return JSON.stringify([ctx.checkSuite.id, ctx.name]);

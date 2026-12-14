@@ -1456,6 +1456,7 @@ test("HR_ADVISORY_CHECKS is a JSON array, so a check name can hold a comma", () 
 });
 
 test("a later passing rerun supersedes an earlier failure in the same check suite", () => {
+  const rerunSuite = { id: "CS_1", workflowRun: { runAttempt: 2 } };
   const failed = {
     databaseId: 101,
     name: "check",
@@ -1463,7 +1464,7 @@ test("a later passing rerun supersedes an earlier failure in the same check suit
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:00:00Z",
     completedAt: "2026-10-18T10:02:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const passed = {
     databaseId: 102,
@@ -1472,7 +1473,7 @@ test("a later passing rerun supersedes an earlier failure in the same check suit
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:05:00Z",
     completedAt: "2026-10-18T10:07:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   expect(openFeedback(pr({ contexts: [failed, passed] }))).toEqual([]);
   // A newer queued rerun without timestamps supersedes an earlier passing run via databaseId.
@@ -1483,7 +1484,7 @@ test("a later passing rerun supersedes an earlier failure in the same check suit
     conclusion: null,
     startedAt: null,
     completedAt: null,
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   expect(openFeedback(pr({ contexts: [passed, queued] }))).toEqual(["check still running: check"]);
   // Non-Actions app reruns in the same suite (such as @cubic review) supersede earlier attempts.
@@ -1494,7 +1495,7 @@ test("a later passing rerun supersedes an earlier failure in the same check suit
     conclusion: "NEUTRAL",
     startedAt: "2026-10-18T10:00:00Z",
     completedAt: "2026-10-18T10:01:00Z",
-    checkSuite: { id: "CS_cubic" },
+    checkSuite: { id: "CS_cubic", workflowRun: null },
   };
   const cubicPass = {
     ...cubicNeutral,
@@ -1507,6 +1508,7 @@ test("a later passing rerun supersedes an earlier failure in the same check suit
 });
 
 test("separate check suites stay independent and ambiguous or conflicting orderings fail closed", () => {
+  const rerunSuite = { id: "CS_1", workflowRun: { runAttempt: 2 } };
   // Different check suites (separate workflows, events, apps, or another PR sharing the head)
   // never supersede each other even when the job name matches.
   const failedSuite1 = {
@@ -1516,7 +1518,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:00:00Z",
     completedAt: "2026-10-18T10:02:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const passedSuite2 = {
     databaseId: 102,
@@ -1525,18 +1527,44 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:05:00Z",
     completedAt: "2026-10-18T10:07:00Z",
-    checkSuite: { id: "CS_2" },
+    checkSuite: { id: "CS_2", workflowRun: { runAttempt: 2 } },
   };
   expect(openFeedback(pr({ contexts: [failedSuite1, passedSuite2] }))).toEqual([
     "check check concluded FAILURE",
   ]);
+  // Sequential same-name sibling jobs inside a single workflow attempt (runAttempt: 1) never clear each other.
+  const firstAttemptSuite = { id: "CS_seq", workflowRun: { runAttempt: 1 } };
+  const seqFail = {
+    databaseId: 401,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:01:00Z",
+    completedAt: "2026-10-18T10:01:59Z",
+    checkSuite: firstAttemptSuite,
+  };
+  const seqPass = {
+    databaseId: 402,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:02:00Z",
+    completedAt: "2026-10-18T10:03:00Z",
+    checkSuite: firstAttemptSuite,
+  };
+  for (const contexts of [
+    [seqFail, seqPass],
+    [seqPass, seqFail],
+  ]) {
+    expect(openFeedback(pr({ contexts }))).toEqual(["check check concluded FAILURE"]);
+  }
   // Ambiguous ties with no databaseId and identical timestamps fail closed.
   const tiedFail = {
     name: "check",
     status: "COMPLETED",
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:00:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const tiedPass = { ...tiedFail, conclusion: "SUCCESS" };
   expect(openFeedback(pr({ contexts: [tiedFail, tiedPass] }))).toEqual([
@@ -1550,7 +1578,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:03:00Z",
     completedAt: "2026-10-18T10:04:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const b = {
     databaseId: 2,
@@ -1559,7 +1587,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: null,
     startedAt: null,
     completedAt: null,
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const c = {
     databaseId: 3,
@@ -1568,7 +1596,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:02:00Z",
     completedAt: "2026-10-18T10:05:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const orders = [
     [a, b, c],
@@ -1591,7 +1619,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:01:00Z",
     completedAt: "2026-10-18T10:05:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const overlappingPass = {
     databaseId: 302,
@@ -1600,7 +1628,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:02:00Z",
     completedAt: "2026-10-18T10:03:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const overlappingRunning = {
     ...overlappingFail,
@@ -1628,7 +1656,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:00:00Z",
     completedAt: "2026-10-18T10:01:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const conflictFail = {
     databaseId: 2,
@@ -1637,7 +1665,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "FAILURE",
     startedAt: "2026-10-18T10:02:00Z",
     completedAt: "2026-10-18T10:02:30Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   const conflictPass = {
     databaseId: 1,
@@ -1646,7 +1674,7 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     conclusion: "SUCCESS",
     startedAt: "2026-10-18T10:03:00Z",
     completedAt: "2026-10-18T10:04:00Z",
-    checkSuite: { id: "CS_1" },
+    checkSuite: rerunSuite,
   };
   for (const contexts of [
     [olderNoId, conflictFail, conflictPass],
