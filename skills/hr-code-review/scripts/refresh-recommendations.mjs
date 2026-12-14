@@ -122,6 +122,39 @@ function boardRationale(rows, total, noisePoints) {
   return `${best.effort} fixed the most (${best.fixed} of ${total}); ${clauses.join("; ")}.`;
 }
 
+/** @param {any} spec @param {any} entry @param {any} item */
+function storedBoardSummary(spec, entry, item) {
+  const totalMatch = /out of (\d+)$/.exec(typeof item?.metric === "string" ? item.metric : "");
+  const plantedTotal = totalMatch ? Number(totalMatch[1]) : 0;
+  const rows = Array.isArray(item?.efforts)
+    ? item.efforts.map((/** @type {any} */ r) => ({
+        effort: r?.effort,
+        fixed: r?.fixed,
+        costUsd: r?.listCostUsd === "unknown" ? null : r?.listCostUsd,
+        wallMinutes: r?.wallMinutes === "unknown" ? null : r?.wallMinutes,
+      }))
+    : [];
+  const valid =
+    plantedTotal > 0 &&
+    rows.length > 0 &&
+    rows.every(
+      (/** @type {any} */ r) =>
+        typeof r.effort === "string" &&
+        typeof r.fixed === "number" &&
+        Number.isFinite(r.fixed) &&
+        (r.costUsd === null || (typeof r.costUsd === "number" && Number.isFinite(r.costUsd))) &&
+        (r.wallMinutes === null ||
+          (typeof r.wallMinutes === "number" && Number.isFinite(r.wallMinutes))),
+    );
+  return {
+    valid,
+    task: valid ? spec.board.task.replaceAll("{plantedTotal}", String(plantedTotal)) : "",
+    rationale: valid
+      ? `${boardRationale(rows, plantedTotal, spec.board.noisePoints)} ${entry.rationaleTail}`
+      : "",
+  };
+}
+
 /**
  * Builds the catalog from a source spec, a Bug Hunt board payload, the fetch date, and any existing catalog.
  * @param {any} spec
@@ -156,10 +189,17 @@ export function buildCatalog(spec, board, fetched, existing) {
     );
     if (rows.some((/** @type {any} */ r) => r === undefined)) {
       const prior = priorById.get(entry.id);
-      if (entry.status === "superseded" && prior) {
+      if (entry.status === "superseded" && prior?.kind === "board") {
+        const derived = storedBoardSummary(spec, entry, prior);
+        if (!derived.valid) {
+          throw new Error(
+            `${entry.id}: existing superseded catalog entry has invalid metric or efforts`,
+          );
+        }
         return {
           ...prior,
           profiles: entry.profiles,
+          task: derived.task,
           model: entry.model,
           harness: entry.harness,
           route: entry.route,
@@ -167,6 +207,7 @@ export function buildCatalog(spec, board, fetched, existing) {
           timeDefinition: entry.timeDefinition ?? spec.board.timeDefinition,
           costDefinition: entry.costDefinition ?? spec.board.costDefinition,
           limitations: entry.limitations,
+          rationale: derived.rationale,
           status: "superseded",
         };
       }
@@ -296,26 +337,12 @@ export function checkCatalog(spec, raw) {
       limitations: have.limitations,
       status: have.status,
     };
-    const totalMatch = /out of (\d+)$/.exec(typeof have.metric === "string" ? have.metric : "");
-    const plantedTotal = totalMatch ? Number(totalMatch[1]) : 0;
-    const rows = (have.efforts ?? []).map((/** @type {any} */ r) => ({
-      effort: r?.effort,
-      fixed: r?.fixed,
-      costUsd: r?.listCostUsd === "unknown" ? null : r?.listCostUsd,
-      wallMinutes: r?.wallMinutes === "unknown" ? null : r?.wallMinutes,
-    }));
-    const expectedTask = spec.board.task.replaceAll("{plantedTotal}", String(plantedTotal));
-    const expectedRationale =
-      plantedTotal > 0 &&
-      rows.length > 0 &&
-      rows.every((/** @type {any} */ r) => typeof r.fixed === "number")
-        ? `${boardRationale(rows, plantedTotal, spec.board.noisePoints)} ${entry.rationaleTail}`
-        : "";
+    const derived = storedBoardSummary(spec, entry, have);
     if (
       JSON.stringify(actual) !== JSON.stringify(expected) ||
-      plantedTotal < 1 ||
-      have.task !== expectedTask ||
-      have.rationale !== expectedRationale ||
+      !derived.valid ||
+      have.task !== derived.task ||
+      have.rationale !== derived.rationale ||
       !isDate(have.checked) ||
       have.checked > catalog.reviewed
     ) {

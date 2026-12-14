@@ -178,6 +178,69 @@ test("buildCatalog picks newest current rows, computes rationale, and preserves 
   );
 });
 
+test("buildCatalog recomputes task and rationale for preserved superseded entries when spec changes", () => {
+  const existing = {
+    version: 1,
+    reviewed: "2026-11-01",
+    entries: [
+      {
+        id: "retired-bug-hunt",
+        kind: "board",
+        profiles: ["balanced"],
+        task: "Find planted bugs: 100 across two repositories, count fixed",
+        model: "retired-1",
+        harness: "Alpha CLI",
+        route: "Alpha API",
+        efforts: [
+          { effort: "medium", fixed: 28, listCostUsd: 5, wallMinutes: 10 },
+          { effort: "high", fixed: 30, listCostUsd: 10, wallMinutes: 20 },
+        ],
+        sourceUrl: "https://example.org/benchmark.json",
+        checked: "2026-11-01",
+        samples: "2 runs per effort, current rows; each run covers both repositories",
+        metric: "planted bugs fixed, mean of 2, out of 100",
+        timeDefinition: "wall clock",
+        costDefinition: "list-rate API price",
+        limitations: "Old text",
+        rationale: "Old rationale",
+        status: "superseded",
+      },
+    ],
+  };
+  const updatedSpec = {
+    ...SPEC,
+    board: {
+      ...SPEC.board,
+      task: "Updated task for {plantedTotal} bugs",
+      noisePoints: 3,
+    },
+    entries: [
+      SPEC.entries[0],
+      {
+        ...SPEC.entries[1],
+        efforts: ["medium", "high"],
+        rationaleTail: "Replaced by Alpha 1.",
+      },
+    ],
+  };
+  const biggerBoard = { ...BOARD, meta: { ...BOARD.meta, planted_total: 120 } };
+  const catalog = buildCatalog(updatedSpec, biggerBoard, "2026-12-11", existing);
+  assert.equal(catalog.entries[1].task, "Updated task for 100 bugs");
+  assert.equal(
+    catalog.entries[1].rationale,
+    "high fixed 30 and medium 28 of 100, a gap within the board's run-to-run spread, so the efforts are not distinguishable on fixed bugs. Replaced by Alpha 1.",
+  );
+  assert.doesNotThrow(() => checkCatalog(updatedSpec, serialize(catalog)));
+  assert.throws(
+    () =>
+      buildCatalog(updatedSpec, biggerBoard, "2026-12-11", {
+        ...existing,
+        entries: [{ ...existing.entries[0], metric: "no total here" }],
+      }),
+    /invalid metric or efforts/,
+  );
+});
+
 test("run writes catalog from --board-file, passes --check, and refuses invalid inputs without writing", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "refresh-recs-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
