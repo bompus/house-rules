@@ -29,7 +29,9 @@
 // rate-limit case. A failure that states a reason keeps the usual refusal.
 // Every other check on the head commit must have finished and passed too: a check run that is not
 // COMPLETED, or that concluded anything but SUCCESS, NEUTRAL or SKIPPED, and a commit status that
-// is not SUCCESS, refuse. A head commit with no checks is not blocked.
+// is not SUCCESS, refuse. Check runs are deduplicated to the latest attempt per workflow/event or
+// app and check name, so a passing rerun supersedes an earlier failure on the same head while
+// distinct workflows sharing a job name stay independent. A head commit with no checks is not blocked.
 // A check the base branch requires (branch protection or an active ruleset) that has not reported on
 // the head commit refuses as well, so a required check that never started does not pass as green;
 // --wait gives it a few minutes to appear after a push, like the CodeRabbit check. Only what the
@@ -60,7 +62,16 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { readReviewSettings } from "./review-settings.ts";
-import { author, date, record, requiredCheckNames, text } from "./review-values.ts";
+import {
+  author,
+  type CheckContext,
+  date,
+  latestContexts,
+  record,
+  requiredCheckNames,
+  text,
+  validCheckSuite,
+} from "./review-values.ts";
 
 const CODERABBIT = /coderabbit/i;
 const CUBIC = /^cubic · AI code reviewer$/i;
@@ -110,16 +121,7 @@ const headMoved = (pinned: string, read: string) =>
 const NO_CHECK_GRACE_MS = 180_000;
 
 type Author = { __typename: string; login: string } | null;
-type Context = {
-  context?: string;
-  state?: string;
-  description?: string | null;
-  name?: string;
-  status?: string;
-  conclusion?: string | null;
-  title?: string | null;
-  completedAt?: string | null;
-};
+type Context = CheckContext;
 export type ReviewState = {
   headRefOid: string;
   /** Whether the App reviews this repository, or null when the search failed. Unknown is not "inactive". */
@@ -166,7 +168,7 @@ const CONNECTIONS = {
   reviewThreads: `reviewThreads(first:100,after:$reviewThreadsCursor){${PAGE_INFO} nodes{isResolved comments(first:1){nodes{url}}}}`,
   reviews: `reviews(first:100,after:$reviewsCursor){${PAGE_INFO} nodes{author{__typename login} body submittedAt lastEditedAt url commit{oid}}}`,
   comments: `comments(first:100,after:$commentsCursor){${PAGE_INFO} nodes{author{__typename login} editor{__typename login} body createdAt lastEditedAt isMinimized}}`,
-  contexts: `statusCheckRollup{contexts(first:100,after:$contextsCursor){${PAGE_INFO} nodes{... on StatusContext{context state description} ... on CheckRun{name status conclusion title completedAt}}}}`,
+  contexts: `statusCheckRollup{contexts(first:100,after:$contextsCursor){${PAGE_INFO} nodes{... on StatusContext{context state description} ... on CheckRun{name status conclusion title completedAt startedAt databaseId checkSuite{id app{slug} workflowRun{event workflow{id}}}}}}}`,
 };
 // The checks the base branch requires: classic branch protection and active rulesets.
 const REQUIRED_CHECKS_FIELDS = `baseRef{branchProtectionRule{requiredStatusCheckContexts requiredStatusChecks{context}} rules(first:100){pageInfo{hasNextPage} nodes{type parameters{... on RequiredStatusChecksParameters{requiredStatusChecks{context}}}}}}`;
@@ -225,8 +227,15 @@ function validNode(key: Connection, value: unknown): boolean {
                 "SUCCESS",
                 "TIMED_OUT",
               ].includes(n.conclusion))) &&
+          (n.databaseId === undefined ||
+            n.databaseId === null ||
+            (typeof n.databaseId === "number" &&
+              Number.isSafeInteger(n.databaseId) &&
+              n.databaseId >= 0)) &&
           (n.title === undefined || n.title === null || text(n.title)) &&
-          (n.completedAt === undefined || n.completedAt === null || date(n.completedAt)))
+          (n.startedAt === undefined || n.startedAt === null || date(n.startedAt)) &&
+          (n.completedAt === undefined || n.completedAt === null || date(n.completedAt)) &&
+          (n.checkSuite === undefined || n.checkSuite === null || validCheckSuite(n.checkSuite)))
       );
   }
 }
@@ -709,7 +718,7 @@ function evaluate(
     }
   }
   const head = pr.commits.nodes[0]?.commit;
-  const contexts = head?.statusCheckRollup?.contexts.nodes ?? [];
+  const contexts = latestContexts(head?.statusCheckRollup?.contexts.nodes ?? []);
   // Once the private reviewer has reviewed this repository, a landing must wait for its review of
   // the current head. Its review is the only record that a model actually read this diff.
   // Only a Bot account can satisfy this: a user login that happens to match the App's slug is a

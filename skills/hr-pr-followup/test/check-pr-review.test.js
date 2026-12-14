@@ -1454,3 +1454,122 @@ test("HR_ADVISORY_CHECKS is a JSON array, so a check name can hold a comma", () 
     process.env.HR_ADVISORY_CHECKS = saved;
   }
 });
+
+test("a later passing rerun supersedes an earlier failure in the same workflow and event", () => {
+  const ciPullRequest = (/** @type {string} */ id) => ({
+    id,
+    app: { slug: "github-actions" },
+    workflowRun: { event: "pull_request", workflow: { id: "W_ci" } },
+  });
+  const failed = {
+    databaseId: 101,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:00:00Z",
+    completedAt: "2026-10-18T10:02:00Z",
+    checkSuite: ciPullRequest("CS_1"),
+  };
+  const passedSameSuite = {
+    databaseId: 102,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:05:00Z",
+    completedAt: "2026-10-18T10:07:00Z",
+    checkSuite: ciPullRequest("CS_1"),
+  };
+  expect(openFeedback(pr({ contexts: [failed, passedSameSuite] }))).toEqual([]);
+  // A new check suite for the same workflow and event also supersedes the failed attempt.
+  expect(
+    openFeedback(
+      pr({ contexts: [failed, { ...passedSameSuite, checkSuite: ciPullRequest("CS_2") }] }),
+    ),
+  ).toEqual([]);
+  // A newer queued rerun without timestamps supersedes an earlier passing run via databaseId.
+  const queued = {
+    databaseId: 103,
+    name: "check",
+    status: "QUEUED",
+    conclusion: null,
+    startedAt: null,
+    completedAt: null,
+    checkSuite: ciPullRequest("CS_1"),
+  };
+  expect(openFeedback(pr({ contexts: [passedSameSuite, queued] }))).toEqual([
+    "check still running: check",
+  ]);
+});
+
+test("distinct workflows, events, or apps with the same job name stay independent, and ties fail closed", () => {
+  const wfSuite = (
+    /** @type {string} */ suiteId,
+    /** @type {string} */ workflowId,
+    event = "pull_request",
+  ) => ({
+    id: suiteId,
+    app: { slug: "github-actions" },
+    workflowRun: { event, workflow: { id: workflowId } },
+  });
+  const failedOtherWorkflow = {
+    databaseId: 101,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:00:00Z",
+    completedAt: "2026-10-18T10:02:00Z",
+    checkSuite: wfSuite("CS_1", "W_security"),
+  };
+  const passedCi = {
+    databaseId: 102,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:05:00Z",
+    completedAt: "2026-10-18T10:07:00Z",
+    checkSuite: wfSuite("CS_2", "W_ci"),
+  };
+  expect(openFeedback(pr({ contexts: [failedOtherWorkflow, passedCi] }))).toEqual([
+    "check check concluded FAILURE",
+  ]);
+  // A passing push run does not mask a failing pull_request run of the same workflow.
+  const passedPush = { ...passedCi, checkSuite: wfSuite("CS_3", "W_security", "push") };
+  expect(openFeedback(pr({ contexts: [failedOtherWorkflow, passedPush] }))).toEqual([
+    "check check concluded FAILURE",
+  ]);
+  // Non-Actions app reruns supersede older attempts from the same app, not a different app.
+  const cubicNeutral = {
+    databaseId: 201,
+    name: CUBIC,
+    status: "COMPLETED",
+    conclusion: "NEUTRAL",
+    startedAt: "2026-10-18T10:00:00Z",
+    completedAt: "2026-10-18T10:01:00Z",
+    checkSuite: { id: "CS_cubic", app: { slug: "cubic-dev-ai" }, workflowRun: null },
+  };
+  const cubicPass = {
+    ...cubicNeutral,
+    databaseId: 202,
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:04:00Z",
+    completedAt: "2026-10-18T10:05:00Z",
+  };
+  expect(openFeedback(pr({ contexts: [cubicNeutral, cubicPass] }))).toEqual([]);
+  const otherAppPass = {
+    ...cubicPass,
+    checkSuite: { id: "CS_other", app: { slug: "other-app" }, workflowRun: null },
+  };
+  expect(openFeedback(pr({ contexts: [cubicNeutral, otherAppPass] }))).toHaveLength(1);
+  // Ambiguous ties with no databaseId and identical timestamps fail closed.
+  const tiedFail = {
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:00:00Z",
+    checkSuite: wfSuite("CS_1", "W_ci"),
+  };
+  const tiedPass = { ...tiedFail, conclusion: "SUCCESS" };
+  expect(openFeedback(pr({ contexts: [tiedFail, tiedPass] }))).toEqual([
+    "check check concluded FAILURE",
+  ]);
+});

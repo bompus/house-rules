@@ -326,7 +326,14 @@ test("CLI lands past a review bot with no quota and names it", () => {
 });
 
 test("CLI refuses a malformed cubic check title or completion time", () => {
-  for (const bad of [{ title: ["AI review line limit reached"] }, { completedAt: "not a date" }]) {
+  for (const bad of [
+    { title: ["AI review line limit reached"] },
+    { completedAt: "not a date" },
+    { startedAt: "not a date" },
+    { databaseId: "123" },
+    { checkSuite: { id: 123 } },
+    { checkSuite: { id: "CS_1", workflowRun: { event: "pull_request", workflow: null } } },
+  ]) {
     const node = {
       name: "cubic · AI code reviewer",
       status: "COMPLETED",
