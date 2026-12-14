@@ -342,8 +342,14 @@ Omit operational measurement details unless the reader needs them to interpret
 the result or asks for them. A claimed difference with unknown limits, unequal
 work or missing repetitions is unverified or inconclusive.
 
-Show numeric before/after results in a table with a benefit column containing
-percent change or a times improvement. Use the metric's direction and label
+For every performance improvement and comparative evaluation, surface both a
+numeric before/after benchmark table (baseline, after, benefit as percent change
+or a times improvement, latency or throughput, and memory and CPU where
+applicable) and, unless every row is no clear change or the host cannot display
+visuals, a visual chart directly in the user-facing reply or report (using the
+host's preview or render tool or an inline image when available, with the text
+table beside it), never only headline multipliers in chat or numbers left only
+in a pull request body or disk file. Use the metric's direction and label
 worsening, unchanged or inconclusive results. With a zero or missing baseline,
 show an absolute change or state that the benefit cannot be calculated.
 
@@ -357,12 +363,13 @@ Report memory and CPU costs beside the gain. If the variation criterion cannot s
 separate and label unsupported differences inconclusive. Changing presentation
 does not change frozen acceptance or rejection gates.
 
-Show a comparison of three or more variants or conditions as a chart beside the
-before/after table, unless every row is no clear change. Choose the chart for the
-question:
+Show a chart beside the before/after table for every performance improvement and
+comparative evaluation, unless every row is no clear change or the host cannot
+display visuals. Choose the chart for the question:
 
 | Question                         | Chart                                      |
 | -------------------------------- | ------------------------------------------ |
+| Before/after or two variants     | Grouped or paired bars, baseline marked    |
 | Repeated runs of each variant    | Dot plot of every run, mean marked         |
 | Conditions crossed with variants | Grouped bars, baseline as a reference line |
 | Ranking of options               | Sorted horizontal bars                     |
@@ -372,8 +379,9 @@ question:
 Put units and run counts on the axes, start bars at zero, mark a gap inside the
 variation criterion as no clear change, and give the chart an explicit background colour so
 it reads the same on a light or a dark page.
-In a pull request, the headline chart and when it may be skipped come from
-`hr-writing-pr`; this table applies to any other chart.
+In a pull request body, follow `hr-writing-pr` for the headline chart and when
+it may be skipped; this table applies to any other chart, and the user-facing
+reply still follows the direct table-and-chart rule above.
 
 For agent, model, rule or skill comparisons, distinguish development cases
 from held-out cases and report runs per case. Check each case for a ceiling: a
