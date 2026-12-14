@@ -120,7 +120,10 @@ const SECTIONS = [
       /WebP/,
       /SVG/,
     ],
-    full: [/does not authorize downloading, transcoding or rehosting/],
+    full: [
+      /does not authorize downloading, transcoding or rehosting/,
+      /repository-relative\s+README\s+image\s+paths/,
+    ],
   },
   {
     heading: "Writing",
