@@ -58,7 +58,7 @@ a:hover {
 
 ```tsx
 // 13px rendered from a 16px font-size: 13 / 16 = 0.8125
-<div className="flex h-10 items-center overflow-hidden rounded-[10px] bg-gray-300 px-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-style:solid] focus-within:[outline-color:auto]">
+<div className="flex h-10 items-center overflow-hidden rounded-[10px] bg-gray-300 px-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-style:solid] focus-within:outline-[var(--focus-ring)]">
   <input
     className="h-full w-[calc(100%/0.8125)] shrink-0 origin-left rtl:origin-right scale-[0.8125] bg-transparent text-base leading-[calc(1.125/0.8125)] outline-none sm:w-full sm:scale-100 sm:text-[13px]"
     type="email"
@@ -66,7 +66,7 @@ a:hover {
 </div>
 ```
 
-`shrink-0` preserves the compensated width inside the flex wrapper. The wrapper clips the oversized layout box and draws an unscaled focus outline. How the focus ring looks is `hr-better-accessibility`'s.
+`shrink-0` preserves the compensated width inside the flex wrapper. The wrapper clips the oversized layout box and draws an unscaled focus outline using the project's focus token; how the focus ring looks and its 3:1 contrast check belong to `hr-better-accessibility`.
 
 The transform shrinks the whole box, not only the glyphs, so let a wrapper draw the field's surface and keep the input transparent. A background, border or ring on the scaled element shrinks with the text and misses the intended hit area.
 
