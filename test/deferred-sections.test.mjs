@@ -52,6 +52,8 @@ const SECTIONS = [
       /simple,\s+narrow\s+utilities\s+outside\s+those\s+complex\s+or\s+security-sensitive\s+domains/,
       /prefer\s+a\s+small,\s+tested\s+in-repo\s+helper/,
       /anti-DCE\s+sinks/,
+      /repeated\s+alternated\s+trials/,
+      /following\s+`hr-benchmarking`\s+when\s+installed/,
       /no\s+clear\s+winner\s+within\s+run-to-run\s+variation/,
     ],
   },

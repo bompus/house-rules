@@ -25,13 +25,16 @@
     installed options in the comparison, check existing benchmark records first,
     then benchmark candidates on the target runtime with realistic input shapes
     and anti-DCE sinks (consuming outputs so dead-code elimination cannot skip
-    the work, using the measurement discipline in `hr-benchmarking`). Ship the
-    fastest behavior-equivalent option without compromising correctness,
-    edge-case parity or security; when measurements show no clear winner within
-    run-to-run variation, prefer reuse and the simplest adequate option and
-    report no clear change. Record why you chose it, and label any unmeasured
-    candidate unmeasured. When asked to audit dependencies a project already has,
-    `hr-dependency-audit` (manual invocation) covers it.
+    the work): run repeated alternated trials on equivalent work (3 runs per
+    candidate, extending to 5 if ranges overlap), verify output equivalence
+    outside the timed region and report median and range (following
+    `hr-benchmarking` when installed). Ship the fastest behavior-equivalent
+    option without compromising correctness, edge-case parity or security; when
+    measurements show no clear winner within run-to-run variation, prefer reuse
+    and the simplest adequate option and report no clear change. Record why you
+    chose it, and label any unmeasured candidate unmeasured. When asked to audit
+    dependencies a project already has, `hr-dependency-audit` (manual
+    invocation) covers it.
 - Pick the simplest solution that meets the requirements, with no speculative
   abstraction, never at the cost of security, validation or stated
   requirements. When proposing extra defensive machinery, describe the concrete
