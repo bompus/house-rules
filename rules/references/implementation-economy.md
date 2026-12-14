@@ -95,21 +95,23 @@
   third-party files or data).
 - Skip boilerplate defensive checks on plain internal, freshly constructed,
   trusted JSON-parsed or spread objects and internal or trusted lookup tables
-  (such as build manifests or static/server-authored maps) whose shape or own
-  properties are already guaranteed—never add `Object.hasOwn` on trusted lookup
-  tables or inside `for..in` loops over plain records or trusted JSON/spread
-  objects (prefer `Object.keys()`, `Object.entries()` or direct
-  lookup/iteration), and skip redundant existence, null or `typeof` guards on
-  locals created in the same scope. Even on untrusted-key lookups into plain
-  `{}` maps (such as `Record<string, string>` or `Record<string, 1>`), prefer a
-  primitive value/type check (`typeof map[key] === "string"`, `idx[key] === 1`),
-  `Map` or `Object.create(null)` over `Object.hasOwn`: every `Object.prototype`
-  property is a function or object, so primitive value/type checks are simpler,
-  faster and immune to prototype collisions. Reserve `Object.hasOwn` strictly
-  for untrusted-key lookups on plain `{}` where a prototype property could
-  satisfy the check (such as `key in obj`, unguarded truthy checks, or
-  `unknown`/function-valued maps) and for iterating over objects with custom or
-  unknown prototypes, while still blocking prototype-polluting writes.
+  (such as build manifests or static/server-authored maps) whose keys and shape
+  are already guaranteed—never add `Object.hasOwn` on trusted lookup tables
+  whose keys cannot collide with `Object.prototype` or inside `for..in` loops
+  over plain records or trusted JSON/spread objects (prefer `Object.keys()`,
+  `Object.entries()` or direct lookup/iteration), and skip redundant existence,
+  null or `typeof` guards on locals created in the same scope. Even when a
+  lookup key can be untrusted or missing on a plain `{}` map (such as
+  `Record<string, string>` or `Record<string, 1>`), prefer a primitive
+  value/type check (`typeof map[key] === "string"`, `idx[key] === 1`), `Map` or
+  `Object.create(null)` over `Object.hasOwn`: every `Object.prototype` property
+  is a function or object, so primitive value/type checks are simpler, faster
+  and immune to prototype collisions. Reserve `Object.hasOwn` strictly for
+  plain `{}` lookups where an untrusted or valid missing key could resolve to
+  an inherited `Object.prototype` property accepted by the consumer (such as
+  `key in obj`, unguarded truthy or `!== undefined` checks, or
+  `unknown`/object/function-valued maps) and for iterating over objects with
+  custom or unknown prototypes, while still blocking prototype-polluting writes.
 - Do not regress tuned, hot-path or per-request code with speculative guards,
   `Object.hasOwn`, extra `Set` or array-copy allocations, or unnecessary
   `async`/`await` wrapper frames on internal or trusted data: keep the fastest
