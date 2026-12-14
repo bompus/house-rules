@@ -94,14 +94,22 @@
   machinery; keep strict validation when those tools ingest untrusted
   third-party files or data).
 - Skip boilerplate defensive checks on plain internal, freshly constructed,
-  trusted JSON-parsed or spread objects whose shape or own properties are
-  already guaranteed—such as redundant `Object.hasOwn` guards inside `for..in`
-  loops over plain records or trusted JSON/spread objects (prefer
-  `Object.keys()`, `Object.entries()` or direct iteration/access) or redundant
-  existence, null or `typeof` guards on locals created in the same scope. Keep
-  genuine own-property, `Object.create(null)` and prototype-pollution checks
-  when keys or objects come from untrusted or user-controlled input, or when
-  iterating over objects with custom or unknown prototypes.
+  trusted JSON-parsed or spread objects and internal or trusted lookup tables
+  (such as build manifests or static/server-authored maps) whose shape or own
+  properties are already guaranteed—never add `Object.hasOwn` on trusted lookup
+  tables or inside `for..in` loops over plain records or trusted JSON/spread
+  objects (prefer `Object.keys()`, `Object.entries()` or direct
+  lookup/iteration), and skip redundant existence, null or `typeof` guards on
+  locals created in the same scope. Even on untrusted-key lookups into plain
+  `{}` maps (such as `Record<string, string>` or `Record<string, 1>`), prefer a
+  primitive value/type check (`typeof map[key] === "string"`, `idx[key] === 1`),
+  `Map` or `Object.create(null)` over `Object.hasOwn`: every `Object.prototype`
+  property is a function or object, so primitive value/type checks are simpler,
+  faster and immune to prototype collisions. Reserve `Object.hasOwn` strictly
+  for untrusted-key lookups on plain `{}` where a prototype property could
+  satisfy the check (such as `key in obj`, unguarded truthy checks, or
+  `unknown`/function-valued maps) and for iterating over objects with custom or
+  unknown prototypes, while still blocking prototype-polluting writes.
 - For authenticated web or AJAX write endpoints behind a shared dispatcher,
   prefer one central CSRF gate—requiring an allowed state-changing method such
   as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,

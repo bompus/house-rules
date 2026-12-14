@@ -56,8 +56,11 @@ const SECTIONS = [
       /following\s+`hr-benchmarking`\s+when\s+installed/,
       /no\s+clear\s+winner\s+within\s+run-to-run\s+variation/,
       /Skip\s+boilerplate\s+defensive\s+checks/,
-      /redundant\s+`Object\.hasOwn`\s+guards/,
-      /prototype-pollution\s+checks/,
+      /internal\s+or\s+trusted\s+lookup\s+tables/,
+      /never\s+add\s+`Object\.hasOwn`\s+on\s+trusted\s+lookup\s+tables/,
+      /primitive\s+value\/type\s+check/,
+      /Reserve\s+`Object\.hasOwn`\s+strictly\s+for\s+untrusted-key\s+lookups/,
+      /blocking\s+prototype-polluting\s+writes/,
     ],
   },
   {
