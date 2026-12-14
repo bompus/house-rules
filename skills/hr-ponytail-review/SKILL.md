@@ -6,7 +6,7 @@ metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail-review/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names; flag boilerplate defensive checks on plain or local objects"
+  house_rules_patches: "Portable provenance; hr- skill names; preserve readable variable names; flag boilerplate defensive checks and hot-path regressions on trusted data"
 ---
 
 # Ponytail review
@@ -36,6 +36,7 @@ safeguards still apply.
 - Simplify indirection when it serves no current boundary, isolation or adaptation need. One caller or implementation is not itself evidence of waste.
 - Retain validation, retries, tests and other safeguards that serve required behavior. Idempotence alone does not make retries unnecessary.
 - Flag boilerplate defensive checks on plain internal, freshly constructed, trusted JSON-parsed or spread objects and internal or trusted lookup tables (such as build manifests or static/server-authored maps)—never add `Object.hasOwn` on trusted lookup tables or inside `for..in` where `Object.keys()`, `Object.entries()` or direct lookup/access suffices, skip redundant existence/`typeof` guards on locals created in the same scope, and even on untrusted-key lookups into plain `{}` primitive-valued maps (such as `Record<string, string>` or `Record<string, 1>`) prefer a primitive value/type check (`typeof map[key] === "string"`, `idx[key] === 1`), `Map` or `Object.create(null)` over `Object.hasOwn`—reserving `Object.hasOwn` strictly for untrusted-key lookups on plain `{}` where a prototype property could satisfy the check (`key in obj`, unguarded truthy checks, or `unknown`/function-valued maps) and for custom/unknown-prototype iteration, while keeping prototype-polluting writes blocked.
+- Flag regressions on tuned, hot-path or per-request code that add speculative guards, `Object.hasOwn`, extra `Set` or array-copy allocations, or unnecessary `async`/`await` wrapper frames on internal or trusted data; keep the fastest simple form (returning an inner promise directly, or direct array and property access on trusted manifests or tables) unless a concrete, proven defect or untrusted-input boundary requires the guard.
 - Prefer clear control flow over compressed expressions. Do not add abstractions merely to remove textual duplication.
 
 Examples of evidence-based findings:

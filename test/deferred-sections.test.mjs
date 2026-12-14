@@ -61,6 +61,9 @@ const SECTIONS = [
       /primitive\s+value\/type\s+check/,
       /Reserve\s+`Object\.hasOwn`\s+strictly\s+for\s+untrusted-key\s+lookups/,
       /blocking\s+prototype-polluting\s+writes/,
+      /Do\s+not\s+regress\s+tuned,\s+hot-path\s+or\s+per-request\s+code/,
+      /extra\s+`Set`\s+or\s+array-copy\s+allocations/,
+      /unnecessary\s+`async`\/`await`\s+wrapper\s+frames/,
     ],
   },
   {

@@ -110,6 +110,12 @@
   satisfy the check (such as `key in obj`, unguarded truthy checks, or
   `unknown`/function-valued maps) and for iterating over objects with custom or
   unknown prototypes, while still blocking prototype-polluting writes.
+- Do not regress tuned, hot-path or per-request code with speculative guards,
+  `Object.hasOwn`, extra `Set` or array-copy allocations, or unnecessary
+  `async`/`await` wrapper frames on internal or trusted data: keep the fastest
+  simple form (returning an inner promise directly, or direct array and property
+  access on trusted manifests or tables) unless a concrete, proven defect or
+  untrusted-input boundary requires the guard.
 - For authenticated web or AJAX write endpoints behind a shared dispatcher,
   prefer one central CSRF gate—requiring an allowed state-changing method such
   as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,
