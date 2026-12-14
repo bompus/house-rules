@@ -89,34 +89,58 @@ function selectLatestAttempts<T extends CheckContext>(group: T[]): T[] {
   const allEnds = ends.every((t) => t !== undefined);
 
   // If databaseId and startedAt disagree on any pair that has both, keep the whole group fail-closed.
-  if (allIds) {
-    const withStart = group
-      .map((_, i) => ({ id: ids[i]!, start: starts[i] }))
-      .filter((entry): entry is { id: number; start: number } => entry.start !== undefined)
-      .toSorted((a, b) => a.id - b.id || b.start - a.start);
-    for (let i = 1; i < withStart.length; i += 1) {
-      if (withStart[i]!.start < withStart[i - 1]!.start) {
-        return group;
-      }
+  const withBoth = group
+    .map((_, i) => ({ id: ids[i], start: starts[i] }))
+    .filter(
+      (entry): entry is { id: number; start: number } =>
+        entry.id !== undefined && entry.start !== undefined,
+    )
+    .toSorted((a, b) => a.id - b.id || b.start - a.start);
+  for (let i = 1; i < withBoth.length; i += 1) {
+    if (withBoth[i]!.start < withBoth[i - 1]!.start) {
+      return group;
     }
   }
+
+  let winners: T[];
   if (allStarts) {
-    let winners = maxBy(group, (ctx) => parseTime(ctx.startedAt)!);
+    winners = maxBy(group, (ctx) => parseTime(ctx.startedAt)!);
     if (winners.length > 1 && winners.every((ctx) => parseId(ctx) !== undefined)) {
       winners = maxBy(winners, (ctx) => parseId(ctx)!);
     }
     if (winners.length > 1 && winners.every((ctx) => parseTime(ctx.completedAt) !== undefined)) {
       winners = maxBy(winners, (ctx) => parseTime(ctx.completedAt)!);
     }
-    return winners;
+  } else if (allIds) {
+    winners = maxBy(group, (ctx) => parseId(ctx)!);
+  } else if (noStarts && allEnds) {
+    winners = maxBy(group, (ctx) => parseTime(ctx.completedAt)!);
+  } else {
+    return group;
   }
-  if (allIds) {
-    return maxBy(group, (ctx) => parseId(ctx)!);
+
+  // A later run supersedes an earlier attempt only when every discarded attempt had already
+  // completed before the selected run started, so overlapping same-name sibling jobs stay active.
+  const winnerSet = new Set(winners);
+  const winnerStarts = winners.map((ctx) => parseTime(ctx.startedAt));
+  const minWinnerStart = winnerStarts.every((t) => t !== undefined)
+    ? Math.min(...winnerStarts)
+    : undefined;
+  for (const ctx of group) {
+    if (winnerSet.has(ctx)) {
+      continue;
+    }
+    if (ctx.status !== "COMPLETED") {
+      return group;
+    }
+    if (minWinnerStart !== undefined) {
+      const ctxEnd = parseTime(ctx.completedAt);
+      if (ctxEnd === undefined || ctxEnd > minWinnerStart) {
+        return group;
+      }
+    }
   }
-  if (noStarts && allEnds) {
-    return maxBy(group, (ctx) => parseTime(ctx.completedAt)!);
-  }
-  return group;
+  return winners;
 }
 /**
  * Deduplicates superseded check-run attempts on the same head commit, keeping the latest attempt

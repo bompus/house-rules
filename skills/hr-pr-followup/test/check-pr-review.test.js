@@ -1583,4 +1583,79 @@ test("separate check suites stay independent and ambiguous or conflicting orderi
     expect(open).toContain("check still running: check");
     expect(open).toContain("check check concluded FAILURE");
   }
+  // Overlapping same-suite, same-name sibling jobs (failed or still running) stay blocking.
+  const overlappingFail = {
+    databaseId: 301,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:01:00Z",
+    completedAt: "2026-10-18T10:05:00Z",
+    checkSuite: { id: "CS_1" },
+  };
+  const overlappingPass = {
+    databaseId: 302,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:02:00Z",
+    completedAt: "2026-10-18T10:03:00Z",
+    checkSuite: { id: "CS_1" },
+  };
+  const overlappingRunning = {
+    ...overlappingFail,
+    status: "IN_PROGRESS",
+    conclusion: null,
+    completedAt: null,
+  };
+  for (const contexts of [
+    [overlappingFail, overlappingPass],
+    [overlappingPass, overlappingFail],
+  ]) {
+    expect(openFeedback(pr({ contexts }))).toEqual(["check check concluded FAILURE"]);
+  }
+  for (const contexts of [
+    [overlappingRunning, overlappingPass],
+    [overlappingPass, overlappingRunning],
+  ]) {
+    expect(openFeedback(pr({ contexts }))).toEqual(["check still running: check"]);
+  }
+  // A missing databaseId on an older run must not suppress ID/start conflict detection.
+  const olderNoId = {
+    databaseId: null,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:00:00Z",
+    completedAt: "2026-10-18T10:01:00Z",
+    checkSuite: { id: "CS_1" },
+  };
+  const conflictFail = {
+    databaseId: 2,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+    startedAt: "2026-10-18T10:02:00Z",
+    completedAt: "2026-10-18T10:02:30Z",
+    checkSuite: { id: "CS_1" },
+  };
+  const conflictPass = {
+    databaseId: 1,
+    name: "check",
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+    startedAt: "2026-10-18T10:03:00Z",
+    completedAt: "2026-10-18T10:04:00Z",
+    checkSuite: { id: "CS_1" },
+  };
+  for (const contexts of [
+    [olderNoId, conflictFail, conflictPass],
+    [olderNoId, conflictPass, conflictFail],
+    [conflictFail, olderNoId, conflictPass],
+    [conflictFail, conflictPass, olderNoId],
+    [conflictPass, olderNoId, conflictFail],
+    [conflictPass, conflictFail, olderNoId],
+  ]) {
+    expect(openFeedback(pr({ contexts }))).toEqual(["check check concluded FAILURE"]);
+  }
 });
