@@ -359,12 +359,12 @@ know, say so once before starting unless chosen knowingly, then follow their
 choice. Replace rather than wrap: when nothing outside the change depends on the old shape (no released interface, stored data or outside caller), update every caller,
 keep no compatibility path or silent fallback, delete what is left unused and list
 it; if you cannot tell whether something still has a
-user, ask. Stay compatible with versions in use; make no blind upgrades: check
+user, ask. Support versions in use; make no blind upgrades: check
 current documentation when behavior depends on a version, and read release
 notes for every version in between before any upgrade. When
 a change touches more than three places, or an analysis repeats across many files or records, write the script
 that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch
-parallelizes independent reads within site limits and times out every request. Before adding a
+parallelizes independent reads within site limits and times out every request. Before adding or replacing functionality, a
 dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, writing React effects or tests, duplicating edge-case
 handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or a bulk fetch script or brief, read
 [the procedure](references/implementation-economy.md).

@@ -28,6 +28,7 @@ const SECTIONS = [
       /times\s+out\s+every\s+request/,
       /building\s+on\s+a\s+feed,\s+log\s+or\s+API/,
       /recommending\s+a\s+follow-up\s+fix\s+or\s+validation\s+round/,
+      /Before\s+adding\s+or\s+replacing\s+functionality,\s+a\s+dependency/,
     ],
     full: [
       /useLayoutEffect/,
@@ -47,6 +48,11 @@ const SECTIONS = [
       /recommend\s+stopping\s+or\s+returning\s+to\s+the\s+primary\s+goal/,
       /real-engine\s+`EXPLAIN`\s+at\s+realistic\s+scale/,
       /affected\s+role\s+×\s+caller\/screen\s+path/,
+      /fastest\s+adequate\s+library\s+rather\s+than\s+hand-rolling/,
+      /simple,\s+narrow\s+utilities\s+outside\s+those\s+complex\s+or\s+security-sensitive\s+domains/,
+      /prefer\s+a\s+small,\s+tested\s+in-repo\s+helper/,
+      /anti-DCE\s+sinks/,
+      /no\s+clear\s+winner\s+within\s+run-to-run\s+variation/,
     ],
   },
   {

@@ -12,7 +12,26 @@
   custom hooks wrapping effects need the same justification. Explain why the
   effect is needed and preserve cleanup. Do not use effects to copy derived
   state or sequence application logic that belongs in handlers.
-- Before adding a dependency, compare maintained alternatives, existing code and a small direct implementation against the requirements, counting maintenance, transitive dependencies and shipped size. Measure performance only when it could change the choice; otherwise call it unmeasured. Record why you chose. When asked to audit the dependencies a project already has, `hr-dependency-audit` (manual invocation) covers it.
+- When adding or replacing functionality, always weigh performance alongside
+  maintenance, transitive dependencies and shipped size:
+  - For complex or security-sensitive domains (such as crypto, auth/JOSE,
+    rich-text editors, image codecs, database drivers or HTTP routers), compare
+    maintained third-party options and prefer the fastest adequate library rather
+    than hand-rolling.
+  - For simple, narrow utilities outside those complex or security-sensitive
+    domains (especially when only a small slice of a larger package is needed),
+    prefer a small, tested in-repo helper over adding a dependency.
+  - In both cases, include suitable existing code, standard-library and
+    installed options in the comparison, check existing benchmark records first,
+    then benchmark candidates on the target runtime with realistic input shapes
+    and anti-DCE sinks (consuming outputs so dead-code elimination cannot skip
+    the work, using the measurement discipline in `hr-benchmarking`). Ship the
+    fastest behavior-equivalent option without compromising correctness,
+    edge-case parity or security; when measurements show no clear winner within
+    run-to-run variation, prefer reuse and the simplest adequate option and
+    report no clear change. Record why you chose it, and label any unmeasured
+    candidate unmeasured. When asked to audit dependencies a project already has,
+    `hr-dependency-audit` (manual invocation) covers it.
 - Pick the simplest solution that meets the requirements, with no speculative
   abstraction, never at the cost of security, validation or stated
   requirements. When proposing extra defensive machinery, describe the concrete
