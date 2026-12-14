@@ -45,6 +45,8 @@ const SECTIONS = [
       /explicit\s+stopping\s+condition/,
       /Group\s+related\s+low-value\s+findings/,
       /recommend\s+stopping\s+or\s+returning\s+to\s+the\s+primary\s+goal/,
+      /real-engine\s+`EXPLAIN`\s+at\s+realistic\s+scale/,
+      /affected\s+role\s+×\s+caller\/screen\s+path/,
     ],
   },
   {

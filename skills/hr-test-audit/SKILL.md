@@ -104,6 +104,14 @@ Directly seeded view state proves rendering only. Use the application's commands
 or APIs to prove backend behavior, including persistence and event history.
 Fixture isolation depends on the application; no shared checker enforces it.
 
+Do not trust small, in-memory or alternate-engine fixtures to prove SQL query
+plans, real DOM/CSS interactions or framework capability semantics. Verify
+non-trivial SQL rewrites with real-engine `EXPLAIN` at realistic scale and
+UI/DOM wiring against real DOM behavior where feasible. When tightening
+authorization, capability checks or route/action allowlists, check every
+affected role × caller/screen path (including framework capability quirks)
+rather than relying solely on synthetic unit tests of the new check.
+
 ## Junk patterns
 
 Authoring rejects new tests that match; audits hunt for existing ones that do.

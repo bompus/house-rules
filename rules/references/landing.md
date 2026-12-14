@@ -44,6 +44,9 @@ After integration:
 - When the change landed by squash, verify the pull request's recorded squash
   commit is in the fetched default branch and the intended changes landed; the
   original feature commits need not be ancestors.
+- After deploying authorization, SQL or UI-wiring changes (especially multi-PR
+  waves), sweep live error, HTTP 4xx/5xx and slow-query logs before declaring
+  the deploy clean.
 
 Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale first; an urgent release may limit only the materials to what it affects.
 

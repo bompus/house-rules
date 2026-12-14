@@ -48,7 +48,10 @@ const SECTIONS = [
       /Before the first publish step of a version bump/,
       /search every place that states it for the old claim/,
     ],
-    full: [/Where the project can, add a check that fails on the old claim/],
+    full: [
+      /Where the project can, add a check that fails on the old claim/,
+      /sweep\s+live\s+error,\s+HTTP\s+4xx\/5xx\s+and\s+slow-query\s+logs/,
+    ],
   },
   {
     heading: "Coordination and isolation",

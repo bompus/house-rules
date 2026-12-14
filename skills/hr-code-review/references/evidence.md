@@ -13,6 +13,16 @@ verification limits. A passing static check or mock does not prove
 runtime behavior it never exercises. Reuse existing evidence; this does not
 require a new test, screenshot or artifact for each behavior.
 
+Do not treat small, in-memory or alternate-engine fixtures as proof of SQL
+query plans, real DOM/CSS interactions or framework capability semantics: look
+for real-engine `EXPLAIN` at realistic scale on non-trivial SQL rewrites, real
+DOM verification on UI/DOM wiring changes where feasible, and affected role ×
+caller/screen path checks (including framework capability quirks) when
+authorization, capability checks or route/action allowlists are tightened. When
+verifying a completed deploy of auth, SQL or UI-wiring changes (especially
+multi-PR waves), check for a post-deploy sweep of live error, HTTP 4xx/5xx and
+slow-query logs before declaring the deploy clean.
+
 Use an existing review packet when supplied; do not require a particular
 artifact path or release workflow. Read applicable repository guidance not
 already in context. Report missing scope or required evidence. Apply the

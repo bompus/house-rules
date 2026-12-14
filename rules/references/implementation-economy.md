@@ -145,6 +145,13 @@
   testing complex query logic, and avoid speculative micro-race suites that
   push test-to-production ratios past roughly 2× without clear justification
   tied to real failure modes.
+- Do not trust small, in-memory or alternate-engine fixtures to prove SQL query
+  plans, real DOM/CSS interactions or framework capability semantics: verify
+  non-trivial SQL rewrites with real-engine `EXPLAIN` at realistic scale and
+  UI/DOM wiring against real DOM behavior where feasible. When tightening
+  authorization, capability checks or route/action allowlists, check every
+  affected role × caller/screen path (including framework capability quirks)
+  rather than relying solely on synthetic unit tests of the new check.
 - The second time the same mistake or instruction comes up, encode it in
   structure before prose: a type, then a lint rule, then a test or check
   script, then a shared helper, then a runtime check. Write a rule only when
