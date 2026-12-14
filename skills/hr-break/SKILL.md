@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
+  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
   upstream_path: skills/break/
   local_patches: "Explicit-only; routes findings to the hr-better-* skills; conditional Next server-client boundary, viewport versus containers, owned-server stop; schema/plural/missing-data axes; upstream skipped-observation/fixture/explicit-cleanup refinements; upstream's viewport-audit pointer not ported (not vendored); no state-machine install"
   house_rules_patches: "Portable provenance; hr- skill names"
@@ -19,7 +19,7 @@ It observes rather than judges. A finding here is something that visibly broke o
 
 Where `hr-design-exploration` compares component variants in the real page, this skill isolates on purpose. You are not judging how the component looks in context. You are checking whether it defends itself when the content is worst-case.
 
-The whole run is build, look once, report: minutes, not a session. The work is rendering an existing component with different props, and nothing in it justifies instrumentation, browser debugging or a second pass.
+The whole run is build, look once, report. It takes minutes, not a session. Nothing in it justifies instrumentation, browser debugging or a second pass.
 
 ## 1. Scope one component
 
@@ -64,7 +64,7 @@ Report findings as a table, broken scenarios first:
 | One unbreakable 60-character string | Overflows the card, no wrap and no truncation | `hr-better-typography` |
 | Zero items                          | Blank region with no message                  | `hr-better-writing`    |
 
-The owner column names the domain skill whose rules diagnose the break, so the fix starts in the right place. This skill owns no domain rules and issues no verdict.
+The owner column names the domain skill whose rules diagnose the break, so the fix starts in the right place.
 
 "Everything survived" is a complete and useful report. Say which scenarios are on the page and where it is running, so the user can see every one themselves. End there rather than padding the result with preferences.
 

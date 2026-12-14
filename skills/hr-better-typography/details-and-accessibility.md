@@ -48,7 +48,7 @@ a:hover {
 
 ### iOS input zoom
 
-**Size up on mobile.** The input renders at `16px` on small screens and drops to the design size from the `sm` breakpoint up. Nothing to compensate, but the mobile input no longer matches the desktop one.
+**Size up on mobile.** The input renders at `16px` on small screens and drops to the design size from the `sm` breakpoint up.
 
 ```tsx
 <input className="text-base sm:text-sm" type="email" />
@@ -58,7 +58,7 @@ a:hover {
 
 ```tsx
 // 13px rendered from a 16px font-size: 13 / 16 = 0.8125
-<div className="flex h-10 items-center overflow-hidden rounded-[10px] bg-gray-300 px-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-style:solid]">
+<div className="flex h-10 items-center overflow-hidden rounded-[10px] bg-gray-300 px-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:[outline-style:solid] focus-within:[outline-color:auto]">
   <input
     className="h-full w-[calc(100%/0.8125)] shrink-0 origin-left rtl:origin-right scale-[0.8125] bg-transparent text-base leading-[calc(1.125/0.8125)] outline-none sm:w-full sm:scale-100 sm:text-[13px]"
     type="email"
@@ -66,19 +66,19 @@ a:hover {
 </div>
 ```
 
-`shrink-0` preserves the compensated width inside the flex wrapper. The wrapper clips the oversized layout box and draws an unscaled focus outline. Use the project's focus color and verify its contrast against the surrounding surface.
+`shrink-0` preserves the compensated width inside the flex wrapper. The wrapper clips the oversized layout box and draws an unscaled focus outline. How the focus ring looks is `hr-better-accessibility`'s.
 
 The transform shrinks the whole box, not only the glyphs, so let a wrapper draw the field's surface and keep the input transparent. A background, border or ring on the scaled element shrinks with the text and misses the intended hit area.
 
 ## Decorative text
 
-| Property                | Effect                                                                    |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `::first-letter`        | Drop cap, widely supported                                                |
-| `::first-line`          | Styles only the first line                                                |
-| `initial-letter`        | Sizes the drop cap; Safari needs `-webkit-initial-letter`, no Firefox yet |
-| `background-clip: text` | Clips a background or gradient to the letter shapes                       |
-| `-webkit-text-stroke`   | Outlines the letters; works across modern browsers despite the prefix     |
-| `text-shadow`           | Like `box-shadow` but follows the character shapes                        |
+| Property                | Effect                                                                |
+| ----------------------- | --------------------------------------------------------------------- |
+| `::first-letter`        | Drop cap, widely supported                                            |
+| `::first-line`          | Styles only the first line                                            |
+| `initial-letter`        | Sizes the drop cap; Safari needs `-webkit-initial-letter`             |
+| `background-clip: text` | Clips a background or gradient to the letter shapes                   |
+| `-webkit-text-stroke`   | Outlines the letters; works across modern browsers despite the prefix |
+| `text-shadow`           | Like `box-shadow` but follows the character shapes                    |
 
 A text stroke can expose overlapping font contours inside the letters. Variable fonts may retain overlaps for interpolation, and static fonts can contain them too. Inspect the specific font before treating a static cut as a fix.

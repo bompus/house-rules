@@ -4,7 +4,7 @@ Search by property signature, not by guessing the element. You rarely know the m
 
 Run these through whatever browser tooling is available: `evaluate_script` in the Chrome DevTools MCP, the console, a Playwright `page.evaluate`.
 
-## Three things that cost you the answer
+## What costs you the answer
 
 **Pseudo-elements carry the effect more often than elements do.** A gradient, a noise overlay, a hairline border, a glow all commonly live on `::before` or `::after`. `getComputedStyle(el)` alone never sees them, so pass the pseudo as the second argument and check all three.
 

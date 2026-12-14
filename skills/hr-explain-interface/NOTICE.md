@@ -4,9 +4,9 @@ This notice accompanies the hr-explain-interface bundle when copied on its own.
 
 ## jakubkrehel/skills
 
-Source: https://github.com/jakubkrehel/skills/tree/185cb53a3035d48212cb9b553770400c89e249f3/skills/explain-interface
+Source: https://github.com/jakubkrehel/skills/tree/f8457b0f6c786ae1342d20ecd85ef8e332d652a2/skills/explain-interface
 
-Adapted from `skills/explain-interface/` at revision `185cb53a3035d48212cb9b553770400c89e249f3`.
+Adapted from `skills/explain-interface/` at revision `f8457b0f6c786ae1342d20ecd85ef8e332d652a2`.
 
 Copyright (c) 2026 Jakub Krehel
 

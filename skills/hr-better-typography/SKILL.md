@@ -4,7 +4,7 @@ description: "Typography rules for web UI: type scale, line-height, wrapping, tr
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
+  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
   upstream_path: skills/better-typography/
   local_patches: "Use-when description; scaled-input recipe keeps a focus ring and cannot shrink; enforce the scale with a lint or guard; per-field wrap/truncate choice and middle truncation (from emilkowalski/skills break-ui); text-stroke overlap note keeps static cuts as possibly overlapping; text-box Firefox 154+ support; review verdict says Report Block"
   house_rules_patches: "Portable provenance and review verdict"

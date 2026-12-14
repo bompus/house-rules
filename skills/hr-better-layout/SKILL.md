@@ -4,7 +4,7 @@ description: "Layout rules for web UI: grouping, alignment, spacing, reading ord
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
+  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
   upstream_path: skills/better-layout/
   local_patches: "Use-when description; better-ui handoff dropped (not vendored); dvh/svh, viewport-fit, theme-color and row-squeeze rules (from emilkowalski/skills)"
   house_rules_patches: "Portable provenance and review verdict"
@@ -16,9 +16,11 @@ metadata:
 
 This skill sets grouping, alignment, spacing and responsive structure. It then stress-tests that structure by resizing it, translating it and mirroring it for RTL.
 
-Write every fix in the project's styling system. The numbers below apply only where the project has no spacing scale or density system; otherwise use its tokens. A finding needs a failure you can show, such as a clip, an overlap, a broken mirror or a misread group. A value that differs from these starting points is not one.
-
 Hit areas and focus behavior belong to `hr-better-accessibility`. Radius, shadows and animation are outside this skill. Line length, text spacing and truncation mechanics belong to `hr-better-typography`. The words themselves belong to `hr-better-writing`.
+
+## Show the failure, not the difference
+
+Write every fix in the project's styling system. The numbers below apply only where the project has no spacing scale or density system; otherwise use its tokens. A finding needs a failure you can show, such as a clip, an overlap, a broken mirror or a misread group. A value that differs from these starting points is not one.
 
 ## Group with space, not lines
 
@@ -99,7 +101,7 @@ Never park a critical action where resizing, zoom or scrolling clips it. Keep it
 | `inset-inline-*` or `*-inline-*` combined with `safe-area-inset-left` or `-right`               | Physical `left` or `right` with the matching inset, plus a `[dir="rtl"]` override |
 | `float: left` on mirrored UI                                                                    | `float: inline-start`                                                             |
 | `translateX` or `background-position: left` on mirrored UI                                      | A `[dir="rtl"]` override; neither has a logical form                              |
-| Sticky header with no `scroll-padding-block-start`                                              | Set it to the header height                                                       |
+| `position: sticky` or `fixed` header with no `scroll-padding-block-start` on its scroller       | Set it to the header height                                                       |
 
 ## Reporting
 

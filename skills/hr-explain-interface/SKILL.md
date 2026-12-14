@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
+  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
   upstream_path: skills/explain-interface/
   local_patches: "Explicit-only; routes findings to the hr-better-* skills; follows the host's browser and scratch rules; stacking-context and CSSImportRule guards; selected callable/token/range/keyframe/inference recipes; passive media inventory avoids context creation; screenshot-description reconstruction boundary"
   house_rules_patches: "Portable provenance; hr- skill names; theme tokens compared by computed value; pseudo-element geometry from its own computed style; translucent and overlay background colors in the layer search; live-session browser fail-closed rule"
@@ -106,7 +106,7 @@ A hero gradient is commonly four things at once:
 
 Report the stack in paint order with the declaration doing the work on each layer. A reader who has the stack understands the effect. A reader given only the `linear-gradient()` does not, because the blur and the oversize produce most of what they were looking at.
 
-[find-the-effect.md](find-the-effect.md) holds the search recipes. It also names the three things that otherwise cost you the answer: pseudo-element layers, the idle values animation libraries leave behind and generated stop lists.
+[find-the-effect.md](find-the-effect.md) holds the search recipes. It also names the traps that otherwise cost you the answer: pseudo-element layers, the idle values animation libraries leave behind and generated stop lists.
 
 ## Explain the mechanism, not the readout
 

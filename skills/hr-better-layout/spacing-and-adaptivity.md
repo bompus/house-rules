@@ -27,8 +27,6 @@ Nothing marks where one borderless target ends and the next begins, so the space
 </div>
 ```
 
-Target sizes and hit-area expansion belong to `hr-better-accessibility`. Space controls so their expanded hit areas never overlap.
-
 ## Inset buttons from the edges
 
 A button pressed against the viewport looks like system chrome and clips against curved corners and gesture zones.
@@ -122,6 +120,8 @@ html {
   scroll-padding-block-start: var(--header-height);
 }
 ```
+
+Where the scroller sets no `scroll-padding-block-start`, give in-page anchor targets `scroll-margin-block-start`, such as `80px` under a sticky header. The two add up, so never set both for one header. A sticky footer or cookie banner takes `scroll-padding-block-end` the same way.
 
 `env(safe-area-inset-*)` reads `0px` unless the viewport meta includes `viewport-fit=cover`.
 
@@ -234,8 +234,6 @@ Badges and trailing actions take `flex-shrink: 0` like the avatar, so long text 
   overflow: hidden;
 }
 ```
-
-Fixed-height containers clip text at 200% zoom and in long locales. Use `min-height` where a floor is needed. Where a box must cap its height, pair `max-height` with `overflow-y: auto`.
 
 Typical clip-prone spots are the bottom edge of a resizable pane, the bottom of a modal taller than the viewport and anything the on-screen keyboard covers:
 

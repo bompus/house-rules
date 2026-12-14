@@ -89,6 +89,6 @@ Breaks land in `hr-better-accessibility`; purely visual state polish is outside 
 
 ## Environment
 
-**Cue: the project supports the mode.** These are viewing modes, not page content, so the page renders nothing for them. Name them in the report for the user to toggle while viewing: OS dark mode where a dark theme exists, browser zoom, reduced motion. Simulating one on the page, such as re-declaring dark tokens under a class, observes a different component.
+**Cue: the project supports the mode.** These are viewing modes, not page content, so the page renders nothing for them. Name them in the report for the user to toggle while viewing: OS dark mode where a dark theme exists, browser zoom, reduced motion.
 
 Dark-mode breaks land in `hr-better-colors`; zoom and motion land in `hr-better-accessibility`.

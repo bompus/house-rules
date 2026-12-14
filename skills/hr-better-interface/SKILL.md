@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: 185cb53a3035d48212cb9b553770400c89e249f3
+  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
   upstream_path: skills/better-interface/
   local_patches: "Explicit-only; routes findings to the hr-better-* skills (better-ui is not included); count-first inventory, stock scanner and read-only review; selective upstream verdict/evidence-format clarity; upstream heading flattening, verify-first section order and description rewording not ported, motion and better-motion not included (numbered principles and the stock-scan step stay)"
   house_rules_patches: "Portable provenance; hr- skill names"
@@ -98,9 +98,7 @@ Within a severity, rank by how many places the finding reaches and how much one 
 - A semantic color used against its meaning, such as the danger hue on a non-destructive action.
 - A state change carried by motion alone, with no color, icon, or label left behind when the animation does not run.
 
-Triggers rank above every other finding and are exempt from the cap, so list every one. A cap may shorten a report; it may never be why a blocker went unreported.
-
-These set severity, not new rules. The owning skill decides whether the symptom is present; this list decides what it costs.
+Triggers rank above every other finding and are exempt from the cap, so list every one.
 
 ### 7. Prefer the cheaper fix
 
@@ -132,12 +130,9 @@ Treat a review request as read-only. Do not edit source unless the user also ask
 
 | Mistake                                                  | Fix                                                            |
 | -------------------------------------------------------- | -------------------------------------------------------------- |
-| Six disconnected domain reports                          | One ranked findings table                                      |
 | Visual claim inferred only from source                   | Inspect the rendered state, or mark it not verified            |
 | A coverage row naming no file, component, state or check | Inspect that domain, or mark it `Not reviewed` with the reason |
 | Missing owning skill treated as covered                  | Mark the domain `Not reviewed` and name it in the verdict      |
-| The same symptom reported once per component             | Report its shared cause once, with every confirmed location    |
-| A proposed fix adds a wrapper, token or ARIA attribute   | Check deletion and the native element first                    |
 
 ## Review output format
 
