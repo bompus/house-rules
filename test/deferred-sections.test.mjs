@@ -64,6 +64,7 @@ const SECTIONS = [
       /Do\s+not\s+regress\s+tuned,\s+hot-path\s+or\s+per-request\s+code/,
       /extra\s+`Set`\s+or\s+array-copy\s+allocations/,
       /give\s+distinct\s+failure\s+branches\s+distinct\s+error\s+codes/,
+      /verify\s+the\s+actual\s+live\s+deployment\s+topology\s+or\s+state/,
       /unnecessary\s+`async`\/`await`\s+wrapper\s+frames/,
     ],
   },

@@ -154,6 +154,12 @@
   loudly when it misses. Ordinary defaults and a second source the product
   needs on purpose are not fallbacks.
   When you cannot tell whether something still has a user, ask.
+- Before deleting, pruning or retiring any deployed service, serverless worker,
+  route, handler, cron job or deployment script as unused or duplicate, verify
+  the actual live deployment topology or state and any recorded deployment
+  inventory first. Never assume an entry is unused solely from in-repo
+  references or a sibling or experimental directory; ask when live deployment
+  state cannot be verified.
 - When a change touches more than three places, or an analysis repeats across
   many files or records, write the script that does or proves it. Do
   the first unit by hand and confirm the script reproduces it. A second run of

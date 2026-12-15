@@ -40,6 +40,10 @@ bug fix, look for evidence that its regression test failed on the pre-fix code
 for the intended reason and passed after the fix. Missing evidence is a
 verification limit; whether it blocks follows the project's gate rules.
 
+Flag deletions of services, workers, routes, handlers, cron jobs or deployment
+scripts that are justified only by in-repo searches or an apparent duplicate
+without verifying the live deployment topology or recorded deployment inventory.
+
 ## Account for weakened tests
 
 Before judging the change, list each existing test the diff deletes, skips,
