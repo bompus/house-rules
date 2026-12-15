@@ -31,7 +31,7 @@ import {
  * been checked on a live adapter to take its directory from the session.
  * @type {Record<string, { exe?: string, args: string[], start: "private" | "root" }>}
  */
-export const PROFILES = {
+const PROFILES = {
   codex: { args: [], start: "private" },
   claude: { args: [], start: "private" },
   devin: { exe: "devin", args: ["acp"], start: "private" },

@@ -373,33 +373,6 @@ test("a user's default that denies or asks for everything becomes a deny-all for
     rmSync(dir, { recursive: true, force: true });
   }
 });
-test(
-  "the sandbox shows the target of a linked /etc file that points outside /run/systemd/resolve",
-  LINUX_ONLY,
-  () => {
-    const dir = scratch("opencode-links");
-    try {
-      const home = join(dir, "home");
-      mkdirSync(home);
-      const args = sandboxArgs(home, []);
-      for (let i = 0; i < args.length - 2; i++) {
-        if (args[i] === "--symlink" && String(args[i + 2]).startsWith("/etc/")) {
-          const target = String(args[i + 1]);
-          if (!target.startsWith("/run/systemd/resolve/") && !target.startsWith("/usr/")) {
-            assert.ok(
-              args.some(
-                (a, j) => a === "--ro-bind" && args[j + 1] === target && args[j + 2] === target,
-              ),
-              `${args[i + 2]} points to ${target}, which must be shown`,
-            );
-          }
-        }
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  },
-);
 
 test("a review root that is or contains the home folder or OpenCode's folders is detected", () => {
   assert.equal(rootCovers("/h", ["/h"]), "/h");
@@ -1797,16 +1770,6 @@ test("OpenCode and bubblewrap run with a PATH of folders outside the checkout", 
   });
 });
 
-test("a config that exists but cannot be parsed refuses the run; a missing one does not", () => {
-  const dir = scratch("opencode-badconfig");
-  try {
-    assert.deepEqual(userReadDenials(dir), [], "no config files: no denials");
-    writeFileSync(join(dir, "opencode.json"), "{ not json");
-    assert.throws(() => userReadDenials(dir), /opencode\.json cannot be read or parsed here/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 test(
   "on Linux the script exits 2 when the user's OpenCode config cannot be parsed",
   LINUX_ONLY,

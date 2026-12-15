@@ -14,13 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import {
-  PROFILES,
-  SEAT_AGENTS,
-  launchPreview,
-  seatSpec,
-  takeServerArgs,
-} from "../scripts/seat-spec.mjs";
+import { SEAT_AGENTS, launchPreview, seatSpec, takeServerArgs } from "../scripts/seat-spec.mjs";
 import { exeName } from "../scripts/seat-launch.mjs";
 
 const POSIX = { skip: process.platform === "win32" ? "POSIX paths" : false };
@@ -463,8 +457,9 @@ test(
   POSIX,
   () => {
     withTree((t) => {
+      writeFileSync(join(t.bin, "grok"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
       withEnv({ HOME: t.home }, () => {
-        for (const agent of ["devin", "other", "cursor"]) {
+        for (const agent of ["devin", "other", "cursor", "grok"]) {
           const launch = build({
             ...base(t),
             agent,
@@ -480,8 +475,6 @@ test(
           [build({ ...base(t), agent: "agy" }).start, build({ ...base(t), agent: "agy" }).cwd],
           ["root", t.repo],
         );
-        assert.equal(PROFILES.grok?.start, "private");
-        assert.equal(PROFILES.cursor?.start, "private");
       });
     });
   },
@@ -908,10 +901,18 @@ test("a deno server's script is held to the runner and agent-name guards too", P
 });
 
 test("exeName drops every Windows executable suffix a lookup tries", () => {
-  for (const name of ["cmd.exe", "cmd.com", "CMD.COM", "x.bat", "x.cmd"]) {
-    assert.equal(exeName(`C:\\tools\\${name}`), exeName(name));
+  /** @type {[string, string][]} */
+  const cases = [
+    ["cmd.exe", "cmd"],
+    ["cmd.com", "cmd"],
+    ["CMD.COM", "CMD"],
+    ["x.bat", "x"],
+    ["x.cmd", "x"],
+    ["node.com", "node"],
+  ];
+  for (const [name, stem] of cases) {
+    assert.equal(exeName(`C:\\tools\\${name}`), stem, name);
   }
-  assert.equal(exeName("C:\\tools\\node.com"), "node");
 });
 
 test("no argument may name a path in the checkout, for any program", POSIX, () => {

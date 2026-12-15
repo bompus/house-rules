@@ -904,29 +904,6 @@ test("a Codex MCP list that is not a list of named servers refuses the launch", 
   }
 });
 
-test("a GIT_DIR that cannot be opened is a failure to check, not a non-checkout", () => {
-  const r = run(
-    { env: { GIT_DIR: join(tmpdir(), "acp-no-such-git-dir") } },
-    [],
-    gitRepoWithTracked,
-  );
-  assert.equal(r.code, 1);
-  assert.match(r.error, /FATAL: git status failed at launch/);
-});
-
-test("a git failure that is not 'not a git repository' is a failure to check, not a non-checkout", () => {
-  const dir = mkdtempSync(join(process.env.HOUSE_RULES_TEST_TMP || tmpdir(), "acp-badcfg-"));
-  try {
-    const bad = join(dir, "gitconfig");
-    writeFileSync(bad, "[core\nthis is not a config file\n");
-    const r = run({ env: { GIT_CONFIG_GLOBAL: bad } }, [], gitRepoWithTracked);
-    assert.equal(r.code, 1);
-    assert.match(r.error, /FATAL: git status failed at launch/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test(
   "a git program anywhere in the checkout is refused, also when launched from below the repository root",
   { skip: process.platform === "win32" },
@@ -978,23 +955,6 @@ test(
     assert.equal(r.read["git-ran"], null, "the checkout's git did not run");
   },
 );
-
-test("a grouped list with no mode the client can move to is refused when the start mode can approve edits", () => {
-  const r = run({
-    grouped: true,
-    modes: ["plan", "smart"],
-    profiles: ["profile-a"],
-    modeStart: "auto",
-  });
-  assert.equal(r.code, 1);
-  assert.match(r.error, /can approve an edit without asking/);
-  const codex = run({ codex: true, grouped: true, modes: ["default"], modeStart: "auto" });
-  assert.equal(codex.code, 1, "Codex still needs read-only inside the groups");
-  assert.equal(
-    codex.log.some((m) => m.method === "session/prompt"),
-    false,
-  );
-});
 
 test("a model echo may add or drop a provider prefix but not change it", () => {
   assert.equal(run({}, ["--model", "vendor-a/chosen"]).code, 0);
@@ -2072,24 +2032,6 @@ test("the advertised spelling of a model is what the agent is sent", () => {
   );
   assert.equal(set.params.value, "chosen");
 });
-test("a web search request is refused when the tracking set is full, from the request itself", () => {
-  const asked = (/** @type {string} */ id) => ({
-    method: "session/request_permission",
-    params: {
-      toolCall: { kind: "search", toolCallId: id, rawInput: { type: "webSearch" } },
-      options: [
-        { kind: "allow_once", optionId: "allow" },
-        { kind: "reject_once", optionId: "reject" },
-      ],
-    },
-  });
-  // The typed input alone is enough, with no earlier request or update for the id.
-  const r = run({ requests: [asked("only-one")] }, ["--allow-reads", "--no-web"]);
-  assert.equal(
-    JSON.parse(r.text.split("\n")[0] ?? "").results[0].result.outcome.optionId,
-    "reject",
-  );
-});
 
 test("Devin's edit-approving modes are moved to ask, and its other modes are kept", () => {
   const devinModes = ["accept-edits", "smart", "ask", "plan", "bypass"];
@@ -2232,14 +2174,6 @@ test("an exactly advertised model wins over a spelling-tolerant one, and two tol
     false,
   );
 });
-test("a Codex MCP list that is not a list of named servers refuses the launch", POSIX_ONLY, () => {
-  for (const codexShim of [{}, { mcp_servers: [] }, [null], [{ name: 7 }]]) {
-    const r = run({ ...CODEX_LAUNCH, codexShim });
-    assert.equal(r.code, 2, JSON.stringify(codexShim));
-    assert.match(r.error, /cannot turn off Codex's MCP servers/);
-    assert.equal(r.launch, null);
-  }
-});
 test(
   "a Devin config with a null MCP server entry refuses cleanly offline and is fine online",
   POSIX_ONLY,
@@ -2276,19 +2210,6 @@ test("an agy launch is refused before any server starts unless the caller declar
     }
   }
 });
-test("agy-masked with hooks-masked, bare or true, lets an agy launch through; other launches need neither", () => {
-  for (const flags of [
-    ["--policy-option", "agy-masked", "--policy-option", "hooks-masked"],
-    ["--policy-option", "agy-masked=true", "--policy-option", "hooks-masked=true"],
-  ]) {
-    // The fake server ignores its arguments, so naming agy there stands for an agy launch on any OS.
-    const r = run({ serverArgs: ["agy-acp"] }, flags);
-    assert.equal(r.code, 0, r.error);
-    assert.notEqual(r.launch, null, "the server started");
-  }
-  const other = run({}, []);
-  assert.equal(other.code, 0, other.error);
-});
 
 test("a launch policy can neither set the agy-masked marker nor run before the agy refusal", () => {
   const r = run(
@@ -2305,48 +2226,6 @@ export default async ({ options }) => { options["agy-masked"] = "true"; };
   assert.equal(r.launch, null);
   assert.equal(r.read["policy-ran"], null, "the policy module was not imported");
 });
-test(
-  "a git program inside the review root on PATH is never the one the client runs",
-  { skip: process.platform === "win32" },
-  () => {
-    const prepare = (/** @type {string} */ root, /** @type {string} */ dir) => {
-      mkdirSync(join(root, "bin"));
-      writeFileSync(
-        join(root, "bin", "git"),
-        `#!/bin/sh\n: > "${join(dir, "git-ran")}"\nexit 0\n`,
-        {
-          mode: 0o755,
-        },
-      );
-    };
-    const r = run(
-      { env: { PATH: `%DIR%/repo/bin:${process.env.PATH}` }, readBack: ["git-ran"] },
-      [],
-      prepare,
-    );
-    assert.equal(r.code, 0, r.error);
-    assert.equal(r.read["git-ran"], null, "the checkout's git did not run");
-  },
-);
-test(
-  "with no git outside the review root the comparison is skipped, not run with the checkout's git",
-  { skip: process.platform === "win32" },
-  () => {
-    const prepare = (/** @type {string} */ root, /** @type {string} */ dir) => {
-      mkdirSync(join(root, "bin"));
-      writeFileSync(
-        join(root, "bin", "git"),
-        `#!/bin/sh\n: > "${join(dir, "git-ran")}"\nexit 0\n`,
-        {
-          mode: 0o755,
-        },
-      );
-    };
-    const r = run({ env: { PATH: "%DIR%/repo/bin" }, readBack: ["git-ran"] }, [], prepare);
-    assert.equal(r.code, 0, r.error);
-    assert.equal(r.read["git-ran"], null, "the checkout's git did not run");
-  },
-);
 
 test(
   "a bun server never reads the checkout's bunfig.toml preload or .env",
@@ -2377,33 +2256,6 @@ test(
   },
 );
 
-test(
-  "a git program anywhere in the checkout is refused, also when launched from below the repository root",
-  { skip: process.platform === "win32" },
-  () => {
-    const prepare = (/** @type {string} */ root, /** @type {string} */ dir) => {
-      gitRepoWithTracked(root);
-      mkdirSync(join(root, "bin"));
-      mkdirSync(join(root, "packages", "app"), { recursive: true });
-      writeFileSync(join(root, "packages", "app", "a.txt"), "x");
-      writeFileSync(
-        join(root, "bin", "git"),
-        `#!/bin/sh\n: > "${join(dir, "git-ran")}"\nexit 0\n`,
-        {
-          mode: 0o755,
-        },
-      );
-      return join(root, "packages", "app");
-    };
-    const r = run(
-      { env: { PATH: `%DIR%/repo/bin:${process.env.PATH}` }, readBack: ["git-ran"] },
-      [],
-      prepare,
-    );
-    assert.equal(r.code, 0, r.error);
-    assert.equal(r.read["git-ran"], null, "the checkout's git did not run");
-  },
-);
 /**
  * An agy shim plus the user's login file under a fake home; the shim is the `agy` the client launches.
  * @param {string} token

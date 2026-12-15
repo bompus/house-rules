@@ -8,7 +8,7 @@ import { isAbsolute, join } from "node:path";
 import { inside, resolveProgram, reviewBase } from "./seat-paths.mjs";
 
 /** The adapter each agent that has one starts. */
-export const ADAPTER_FOR = { codex: "codex-acp", claude: "claude-agent-acp" };
+const ADAPTER_FOR = { codex: "codex-acp", claude: "claude-agent-acp" };
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/;
 const BIN = /^[0-9A-Za-z][0-9A-Za-z._-]*$/;
 // An npm package name: `name` or `@scope/name`, never a dot segment (a part cannot start with a dot) or a

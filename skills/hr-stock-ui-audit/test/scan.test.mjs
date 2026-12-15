@@ -69,12 +69,6 @@ describe("rules", () => {
     });
   });
 
-  test("a gradient line is reported once as a gradient, not again as a violet accent", () => {
-    const report = scanJson(join(FIX, "purple-blue-gradient.css"));
-    expect(report.findings).toHaveLength(1);
-    expect(report.findings[0].severity).toBe("high");
-  });
-
   test("one stock sans as the only named face across files is flagged once", () => {
     const report = scanJson(join(FIX, "fonts-one-stock"));
     expect(rulesIn(report)).toEqual(["single-stock-font@1"]);

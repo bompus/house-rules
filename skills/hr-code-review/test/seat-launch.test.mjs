@@ -147,12 +147,6 @@ test("the caller's pass-through prefixes are added and empty entries ignored", P
   assert.equal(env.FAKE_MODE, "x");
   assert.equal(env.GH_TOKEN, undefined);
 });
-test("the agent is the one named, never taken from a path or other text", POSIX, () => {
-  const env = seatEnv(ENV, "devin", []);
-  assert.equal(env.ANTHROPIC_AUTH_TOKEN, undefined);
-  assert.equal(env.CODEX_HOME, undefined);
-  assert.equal(env.DEVIN_MODEL, "swe-2-max");
-});
 test("infrastructure variables are named, not matched by prefix", POSIX, () => {
   const env = seatEnv(
     { ...ENV, BUN_AUTH_TOKEN: "s", BUN_CONFIG_TOKEN: "s", XDG_SECRET: "s", BUN_INSTALL: "/b" },

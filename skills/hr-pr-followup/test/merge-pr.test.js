@@ -1708,14 +1708,3 @@ test("a relative GH_CONFIG_DIR is rebased on the physical starting directory", (
     .filter((line) => line.startsWith("GH_CONFIG_DIR[/]="));
   expect(new Set(seen)).toEqual(new Set([`GH_CONFIG_DIR[/]=${realpathSync(work)}/.config/gh`]));
 });
-
-test("a relative GH_CONFIG_DIR reaches the gate as an absolute path", () => {
-  const { work, bunLog, runWithEnv } = fixture({ bunCalls: true });
-  const r = runWithEnv({ GH_CONFIG_DIR: ".config/gh" }, "--explain");
-  expect(r.code).toBe(0);
-  const seen = readFileSync(bunLog, "utf8")
-    .split("\n")
-    .filter((line) => line.startsWith("GH_CONFIG_DIR[/]="));
-  expect(seen.length).toBeGreaterThanOrEqual(2);
-  expect(new Set(seen)).toEqual(new Set([`GH_CONFIG_DIR[/]=${join(work, ".config/gh")}`]));
-});

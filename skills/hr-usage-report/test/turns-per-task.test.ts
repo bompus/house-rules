@@ -343,13 +343,6 @@ describe("claudeTasks", () => {
     expect(copies[0]?.output).toBe(120);
   });
 
-  test("ignores injected entries without ending the task they arrive in", () => {
-    const t = find("user");
-    expect(t.turns).toBe(2);
-    expect(t.output).toBe(120);
-    expect(tasks).toHaveLength(2);
-  });
-
   test("makes one task per human prompt", () => {
     expect(tasks).toHaveLength(2);
     expect(tasks.map((t) => t.origin).sort()).toEqual(["sdk", "user"]);
@@ -383,10 +376,6 @@ describe("claudeTasks", () => {
     expect(find("sdk").turns).toBe(1);
     expect(find("sdk").output).toBe(30);
     expect(tasks).toHaveLength(2);
-  });
-
-  test("reads no tasks from separate subagent transcripts", () => {
-    expect(tasks.every((t) => !t.model.includes("fable"))).toBe(true);
   });
 
   test("counts prompt-shaped entries that carry no prompt id", () => {

@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ADAPTER_FOR, adaptersFile, resolveAdapter } from "../scripts/seat-adapters.mjs";
+import { adaptersFile, resolveAdapter } from "../scripts/seat-adapters.mjs";
 
 const POSIX = { skip: process.platform === "win32" ? "POSIX paths" : false };
 const refuse = /** @type {(message: string) => never} */ (
@@ -87,10 +87,6 @@ function host(edit) {
 /** @param {ReturnType<typeof host>} h @param {string} [agent] */
 const resolve = (h, agent = "codex") =>
   resolveAdapter({ agent, file: h.file, dirs: h.dirs, root: h.repo }, refuse);
-
-test("the agents that have an adapter", () => {
-  assert.deepEqual(ADAPTER_FOR, { codex: "codex-acp", claude: "claude-agent-acp" });
-});
 
 test("the file is $XDG_CONFIG_HOME/seat-adapters.json, else ~/.config", () => {
   assert.equal(adaptersFile({ XDG_CONFIG_HOME: "/x/cfg" }), join("/x/cfg", "seat-adapters.json"));
