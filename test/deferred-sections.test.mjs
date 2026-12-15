@@ -28,7 +28,7 @@ const SECTIONS = [
       /times\s+out\s+every\s+request/,
       /building\s+on\s+a\s+feed,\s+log\s+or\s+API/,
       /recommending\s+a\s+follow-up\s+fix\s+or\s+validation\s+round/,
-      /Before\s+adding\s+or\s+replacing\s+functionality,\s+a\s+dependency/,
+      /Before\s+adding,\s+replacing,\s+deleting\s+or\s+retiring\s+functionality,\s+deployed\s+code,\s+a\s+dependency/,
     ],
     full: [
       /useLayoutEffect/,

@@ -364,9 +364,9 @@ current documentation when behavior depends on a version, and read release
 notes for every version in between before any upgrade. When
 a change touches more than three places, or an analysis repeats across many files or records, write the script
 that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch
-parallelizes independent reads within site limits and times out every request. Before adding or replacing functionality, a
-dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, writing React effects or tests, duplicating edge-case
-handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or a bulk fetch script or brief, read
+parallelizes independent reads within site limits and times out every request. Before adding, replacing, deleting or retiring functionality, deployed code, a
+dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, React effects, tests, duplicating edge-case
+handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or bulk fetches, read
 [the procedure](references/implementation-economy.md).
 
 ## Durable notes

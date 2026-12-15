@@ -40,9 +40,10 @@ bug fix, look for evidence that its regression test failed on the pre-fix code
 for the intended reason and passed after the fix. Missing evidence is a
 verification limit; whether it blocks follows the project's gate rules.
 
-Flag deletions of services, workers, routes, handlers, cron jobs or deployment
-scripts that are justified only by in-repo searches or an apparent duplicate
-without verifying the live deployment topology or recorded deployment inventory.
+Flag any deletion, pruning or retirement of a service, worker, route, handler,
+cron job or deployment script as unused or duplicate unless both actual live
+deployment topology or state and any available recorded deployment inventory
+were verified (in-repo searches or an apparent duplicate alone do not suffice).
 
 ## Account for weakened tests
 
