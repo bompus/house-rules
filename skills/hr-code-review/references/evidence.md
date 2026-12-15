@@ -67,6 +67,11 @@ a confirmed counterexample with the fixture, changed input, expected and emitted
 results, and `path:line` for the steps. When no counterexample is found, record
 the paths and cases assessed; do not invent a failing result to fill the report.
 
+Where code emits error codes, check that distinct failure branches emit distinct
+codes rather than reusing one code for unrelated failure conditions, unless an
+explicit external or public contract defines one shared code for that failure
+class.
+
 ## Ground the result
 
 Do not repeat verified lint, type or format checks or invent release gates.

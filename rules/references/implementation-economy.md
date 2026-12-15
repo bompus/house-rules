@@ -133,6 +133,11 @@
   transforms, filters, samples, truncates or flags signals (sampling windows,
   timeouts, resolution limits, upper caps, dropped idle rows). Do not treat a
   feed outside its contract as ground truth.
+- When a codebase or API uses error codes, give distinct failure branches
+  distinct error codes: never reuse or copy-paste an existing error code for a
+  different failure condition (except where an explicit external or public
+  contract defines one shared code for a class of failures), so logs and callers
+  can pinpoint which check failed.
 - Before adding a check, catch or retry for an edge case that callers keep
   handling, see whether the interface can make that case valid and correct
   instead: deleting something already gone is a no-op, an out-of-range slice
