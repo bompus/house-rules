@@ -85,10 +85,11 @@ one). Most interaction bugs need only two settings to line up. Add an explicit
 case for each combination of three or more settings already known to interact,
 such as one behind a past bug or a documented constraint.
 
-Then check the test against the junk patterns below. A match fails the gate
-unless the retention bar names the contract it independently guards. For external
-boundary vs internal stub rules, stateful fakes, seeded private keys and silent
-dead spies, read [Test behavior, not structure](references/behavior-vs-structure.md).
+Then check the test against the junk patterns below. Tautological unit tests
+always fail the gate; any other match fails unless the retention bar names the
+contract it independently guards. For external boundary vs internal stub rules,
+stateful fakes, seeded private keys and silent dead spies, read
+[Test behavior, not structure](references/behavior-vs-structure.md).
 
 ## Representative test data
 
@@ -116,8 +117,13 @@ rather than relying solely on synthetic unit tests of the new check.
 
 Authoring rejects new tests that match; audits hunt for existing ones that do.
 
-- no assertion, or an assertion that cannot fail
-- expected values produced by the code under test, or copied from it
+- tautological unit tests (banned): no assertion, assertions that pass by
+  construction or still pass when the covered logic is broken, expected values
+  recomputed with the implementation's own logic (formula-mirroring), mocking
+  or stubbing the behavior under test and asserting the stub's own return value
+  (mock-echoing), or asserting a constant equal to itself; take expected values
+  from an independent specification, worked example or real failure case
+- expected values copied from current output of the code under test
   (fixtures, inventories, export lists, snapshots taken from current output)
 - exact source, import or string greps standing in for behavior
 - private helpers or call shapes tested again where a real boundary already
@@ -126,7 +132,7 @@ Authoring rejects new tests that match; audits hunt for existing ones that do.
   every caller
 - tests that exist only to keep test-only exports, globals or wrappers alive,
   and production code whose only callers are tests
-- mocks that implement the asserted behavior, or one mock standing in for
+- mocks that re-implement the asserted behavior, or one mock standing in for
   different APIs
 - negative tests that pass for an unrelated reason (a different guard rejects
   the input, or the production path never reaches the check)

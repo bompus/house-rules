@@ -54,6 +54,12 @@ reason tied to the changed requirement or supported test-audit evidence.
 An unexplained change is missing verification; classify it under the project's
 verification requirements rather than accepting the new output as its reason.
 
+Flag tautological unit tests in the diff: tests that recompute expected values
+with the implementation's own logic (formula-mirroring), mock or stub the
+behavior under test and assert the stub's own return value (mock-echoing),
+assert a constant equal to itself, or make assertions that pass by construction
+or still pass when the covered logic is broken.
+
 When test auditing is in scope, use the installed `hr-test-audit` bundle's
 method and floor guard if available and command execution is authorized.
 The guard detects some weakening patterns; a clean result does not replace

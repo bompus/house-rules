@@ -65,6 +65,7 @@ const SECTIONS = [
       /extra\s+`Set`\s+or\s+array-copy\s+allocations/,
       /give\s+distinct\s+failure\s+branches\s+distinct\s+error\s+codes/,
       /verify\s+the\s+actual\s+live\s+deployment\s+topology\s+or\s+state/,
+      /Ban\s+tautological\s+unit\s+tests/,
       /unnecessary\s+`async`\/`await`\s+wrapper\s+frames/,
     ],
   },

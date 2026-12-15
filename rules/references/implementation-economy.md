@@ -196,13 +196,18 @@
   worth adopting or researching. Scale the report to the change: a patch bump
   with no behavior change can be one line.
 - Write regression tests that would catch a real failure and keep tests
-  proportionate to the change; skip tests that only mirror the implementation,
-  redundant tests and release gates without a reason. Reuse shared test shims
-  instead of copy-pasting per-PR framework or database mock harnesses, avoid
-  re-implementing database or framework internals in synthetic mocks unless
-  testing complex query logic, and avoid speculative micro-race suites that
-  push test-to-production ratios past roughly 2× without clear justification
-  tied to real failure modes.
+  proportionate to the change. Ban tautological unit tests: never recompute
+  expected values with the implementation's own logic (formula-mirroring), mock
+  or stub the behavior under test and assert the stub's own return value
+  (mock-echoing), assert a constant equal to itself, or write assertions that
+  pass by construction or still pass when the covered logic is broken. Take
+  expected values from an independent specification, worked example or real
+  failure case, and skip redundant tests and release gates without a reason.
+  Reuse shared test shims instead of copy-pasting per-PR framework or database
+  mock harnesses, avoid re-implementing database or framework internals in
+  synthetic mocks unless testing complex query logic, and avoid speculative
+  micro-race suites that push test-to-production ratios past roughly 2× without
+  clear justification tied to real failure modes.
 - Do not trust small, in-memory or alternate-engine fixtures to prove SQL query
   plans, real DOM/CSS interactions or framework capability semantics: verify
   non-trivial SQL rewrites with real-engine `EXPLAIN` at realistic scale and
