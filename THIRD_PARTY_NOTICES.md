@@ -292,6 +292,22 @@ Both adapted bundles carry the MIT notice.
 
 Copyright (c) 2026 DietrichGebert
 
+## nagisanzenin/nonhuman
+
+Source: https://github.com/nagisanzenin/nonhuman (`skills/nonhuman/SKILL.md`,
+compared at revision `e537ec2609d7b964dd97aa30aa901b3e0200ed46`, MIT license).
+
+- `skills/hr-ponytail/SKILL.md`: independently written guidance on avoiding
+  unnecessary model round-trips, running targeted checks before the full suite,
+  and preserving existing contract names and required cases when keeping diffs
+  small, informed by that skill's fewer-calls and contract-preservation rules.
+  No text from the skill is reproduced.
+
+Copyright (c) 2026 Quan Duong
+
+This repository's MIT license applies to the newly written guidance, not to the
+source skill.
+
 ## A Philosophy of Software Design (ideas)
 
 Source: John Ousterhout, _A Philosophy of Software Design_ (Yaknyam Press, 2018), chapter 10, "Define Errors Out Of Existence"

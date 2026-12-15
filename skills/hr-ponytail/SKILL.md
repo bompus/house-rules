@@ -7,7 +7,7 @@ metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files and pre-commit layer ablation"
+  house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files, pre-commit layer ablation, turn discipline and contract preservation"
 ---
 
 # Ponytail
@@ -45,6 +45,15 @@ consequences. Inspect affected callers and trace across boundaries when shared
 behavior, contract changes or uncertain impact warrant it. Expand the search
 when evidence reveals uncertainty; exhaustive caller searches or full-file
 reads are not prerequisites for every edit. Follow the project's discovery tools.
+
+Avoid unnecessary model round-trips: issue independent lookups, file reads and
+edits to separate files in parallel, inspect only the relevant sections once you
+know where to look, skip reading code that is already in context, and group
+multiple changes to the same file into a single edit when practical.
+
+Keeping a diff small never justifies dropping required cases or drifting from an
+existing contract: preserve public field, parameter, key and error names unless
+the task changes them, and satisfy every requirement the change covers.
 
 For bugs, fix the supported cause at the appropriate boundary. Check related
 callers when the cause is shared; do not patch only one symptom or assume that
@@ -85,8 +94,9 @@ Choose verification by changed behavior and risk, following project standards.
 A one-line authorization or money change can need substantial testing; a spelling
 correction usually needs only a focused check. Use meaningful regression evidence
 for non-trivial behavior, and avoid tests that merely mirror implementation.
-Run required checks and report any verification limits. Repeat or broaden checks
-only when new edits, failures or unresolved concerns justify it.
+Start with targeted checks for the touched behavior, then run the full required
+suite once edits settle and report any verification limits. Repeat or broaden
+checks only when new edits, failures or unresolved concerns justify it.
 
 Ponytail governs implementation choices, not response format. Project safeguards,
 explicit requirements and authorized completion boundaries still apply.
