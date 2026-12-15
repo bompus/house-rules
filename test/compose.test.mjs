@@ -56,6 +56,47 @@ test("every version of the Offers section carries the sentences core's Offers se
   }
 });
 
+test("post-landing stopping and goal-reassessment rules stay in core and selected skills", (t) => {
+  const dir = scratch(t, "stopping-rules-");
+  const composed = composeConfiguration(
+    { layers: [], skills: { include: ["hr-what-next", "hr-maintainability-review"] } },
+    dir,
+    { referencesDirectory: "house-rules-references" },
+  );
+  const flatRules = composed.rules.replace(/\s+/g, " ");
+  assert.match(
+    flatRules,
+    /After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer/,
+  );
+  assert.match(
+    flatRules,
+    /recommend stopping, closing out or returning to the primary goal as "\(Recommended\)"/,
+  );
+  const whatNext = readFileSync(
+    join(composed.skills.get("hr-what-next") ?? "", "SKILL.md"),
+    "utf8",
+  ).replace(/\s+/g, " ");
+  assert.match(whatNext, /do not hunt for adjacent edge cases/);
+  assert.match(whatNext, /synthetic offline reproduction alone/);
+  assert.match(
+    whatNext,
+    /before recommending another fix, proof, isolated validation round or test-only follow-up/,
+  );
+  assert.match(
+    whatNext,
+    /recommend stopping, completion or returning to the primary goal as the top option/,
+  );
+  const maint = readFileSync(
+    join(composed.skills.get("hr-maintainability-review") ?? "", "SKILL.md"),
+    "utf8",
+  ).replace(/\s+/g, " ");
+  assert.match(maint, /reassess the original goal after each landing/);
+  assert.match(
+    maint,
+    /recommend stopping or returning to the primary goal as the top option once simplification goals are met/,
+  );
+});
+
 test("several fragments after one section keep their configured order", () => {
   const out = compose(core, [
     frag({ after: "Landing" }, "## First"),
@@ -200,7 +241,9 @@ test("--sizes writes nothing and reports the sizes of the files a real --out run
   const out = join(dir, "out", "rules.md");
   composeCli(["--config", config, "--out", out]);
   const written = readFileSync(out, "utf8");
-  assert.equal(rows.at(-1)?.[0], String(byteLength(written)));
+  assert.deepEqual(rows.at(-1), [String(byteLength(written)), "total", "rules"]);
+  const kinds = rows.map((r) => r[1]).filter((k, i, all) => i === 0 || k !== all[i - 1]);
+  assert.deepEqual(kinds, ["preamble", "section", "core", "subtotal", "reference", "total"]);
   const { preamble, sections } = splitSections(written);
   assert.deepEqual(rows[0], [String(byteLength(preamble)), "preamble", ""]);
   assert.deepEqual(
@@ -208,8 +251,12 @@ test("--sizes writes nothing and reports the sizes of the files a real --out run
     sections.map((s) => [String(byteLength(s.text)), "section", s.heading]),
   );
   const refsDir = join(dir, "out", "house-rules-references");
+  const expectedRefs = readdirSync(refsDir)
+    .filter((name) => name !== "manifest.json")
+    .sort();
   const references = rows.filter((r) => r[1] === "reference");
-  assert.ok(references.length > 0);
+  assert.ok(expectedRefs.length > 0);
+  assert.deepEqual(references.map((r) => String(r[2])).sort(), expectedRefs);
   for (const [bytes, , name] of references) {
     assert.equal(String(byteLength(readFileSync(join(refsDir, String(name)), "utf8"))), bytes);
   }
