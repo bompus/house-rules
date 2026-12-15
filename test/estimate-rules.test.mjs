@@ -55,9 +55,7 @@ test("effort estimates need a named comparable finished run, else no figure and 
     /give\s+no\s+figure\s+at\s+all,\s+even\s+for\s+a\s+small\s+change\s+before\s+work\s+starts/,
   );
   assert.match(text, /Any\s+time\s+figure\s+for\s+work\s+this\s+session/);
-  assert.match(text, /give\s+no\s+figure\s+at\s+all/);
   assert.match(text, /say\s+what\s+the\s+work\s+waits\s+on/);
-  assert.match(text, /A\s+figure\s+labeled\s+"unmeasured"\s+is\s+still\s+a\s+figure/);
   assert.match(text, /A\s+figure\s+labeled\s+"unmeasured"\s+is\s+still\s+a\s+figure/);
   // kept from before
   assert.match(text, /wall-clock\s+time\s+for\s+this\s+session/);

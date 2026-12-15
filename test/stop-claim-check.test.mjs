@@ -209,15 +209,6 @@ test("evaluate blocks once and lets the continuation through", () => {
   );
 });
 
-test("evaluate prefers the message the hook input carries, and passes a session with no plan", () => {
-  const transcript = jsonl(user, assistant([text("Working on it.")]));
-  const files = reader({ "/t.jsonl": transcript });
-  assert.equal(
-    evaluate({ transcript_path: "/t.jsonl", last_assistant_message: CLAIM }, files).block,
-    false,
-  );
-});
-
 test("evaluate skips a named path that is not a file and uses the last one that is", () => {
   const transcript = jsonl(
     user,

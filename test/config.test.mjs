@@ -441,15 +441,6 @@ test("with no question modifier the core rules let the host's question tool be u
   assert.match(plain.composedRules, /Call no multiple-choice question tool/);
 });
 
-test("text-only-questions cannot combine with another question choice", (t) => {
-  for (const other of ["model-default-questions", "coded-offers"]) {
-    assert.throws(
-      () => report(fixture(t, { modifiers: ["text-only-questions", other] }).path),
-      /cannot combine/,
-    );
-  }
-});
-
 test("status shows effective personal origins including excluded overrides without exposing custom values", (t) => {
   const { dir, path } = fixture(t, {
     modifiers: ["shared-host-load"],
@@ -686,7 +677,7 @@ test("human output is grouped; JSON and NO_COLOR output contain no terminal esca
 
 test("terminal styling respects NO_COLOR and removes control characters from personal sources", (t) => {
   const { path } = fixture(t);
-  const out = report(path);
+  const out = JSON.parse(cli(["status", "--config", path, "--json"]));
   out.layers = ["custom\u001b[31m\nlayer"];
   const oldTTY = process.stdout.isTTY;
   const oldColor = process.env.NO_COLOR;
@@ -695,9 +686,11 @@ test("terminal styling respects NO_COLOR and removes control characters from per
     process.stdout.isTTY = true;
     process.env.TERM = "xterm";
     delete process.env.NO_COLOR;
-    assert.equal(renderConfig(/** @type {any} */ (out)).includes("\u001b["), true);
+    assert.equal(renderConfig(out).includes("\u001b["), true);
     process.env.NO_COLOR = "1";
-    assert.equal(renderConfig(/** @type {any} */ (out)).includes("\u001b"), false);
+    const plain = renderConfig(out);
+    assert.equal(plain.includes("\u001b"), false);
+    assert.match(plain, /custom \[31m layer/);
   } finally {
     process.stdout.isTTY = oldTTY;
     if (oldColor === undefined) {

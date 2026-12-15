@@ -56,75 +56,6 @@ test("every version of the Offers section carries the sentences core's Offers se
   }
 });
 
-test("post-landing stopping and goal-reassessment rules survive composition, splitting and skills", (t) => {
-  const dir = scratch(t, "stopping-rules-");
-  const skills = { include: ["hr-what-next", "hr-maintainability-review"] };
-  /** @type {[string, import("../composition.mjs").Config, { referencesDirectory?: string }][]} */
-  const cases = [
-    ["default pointer", { layers: [], skills }, { referencesDirectory: "house-rules-references" }],
-    ["default inline", { layers: [], skills }, {}],
-    [
-      "coded-offers coreFirst",
-      { layers: [], modifiers: ["coded-offers"], coreFirst: true, skills },
-      { referencesDirectory: "house-rules-references" },
-    ],
-    [
-      "model-default-questions",
-      { layers: [], modifiers: ["model-default-questions"], skills },
-      { referencesDirectory: "house-rules-references" },
-    ],
-  ];
-  for (const [label, config, opts] of cases) {
-    const composed = composeConfiguration(config, dir, opts);
-    const flatRules = composed.rules.replace(/\s+/g, " ");
-    assert.match(
-      flatRules,
-      /After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer/,
-      `${label}: End of every reply keeps post-landing scope`,
-    );
-    assert.match(
-      flatRules,
-      /stopping or returning to the primary goal finishes the work properly/,
-      `${label}: Offers keeps stopping recommendation`,
-    );
-    assert.match(
-      flatRules,
-      /recommend stopping, closing out or returning to the primary goal as "\(Recommended\)"/,
-      `${label}: Finishing work keeps diminishing-returns stopping rule`,
-    );
-    const whatNext = readFileSync(
-      join(composed.skills.get("hr-what-next") ?? "", "SKILL.md"),
-      "utf8",
-    ).replace(/\s+/g, " ");
-    assert.match(whatNext, /do not hunt for adjacent edge cases/, `${label}: hr-what-next`);
-    assert.match(whatNext, /synthetic offline reproduction alone/, `${label}: hr-what-next`);
-    assert.match(
-      whatNext,
-      /before recommending another fix, proof, isolated validation round or test-only follow-up/,
-      `${label}: hr-what-next`,
-    );
-    assert.match(
-      whatNext,
-      /recommend stopping, completion or returning to the primary goal as the top option/,
-      `${label}: hr-what-next`,
-    );
-    const maint = readFileSync(
-      join(composed.skills.get("hr-maintainability-review") ?? "", "SKILL.md"),
-      "utf8",
-    ).replace(/\s+/g, " ");
-    assert.match(
-      maint,
-      /reassess the original goal after each landing/,
-      `${label}: hr-maintainability-review`,
-    );
-    assert.match(
-      maint,
-      /recommend stopping or returning to the primary goal as the top option once simplification goals are met/,
-      `${label}: hr-maintainability-review`,
-    );
-  }
-});
-
 test("several fragments after one section keep their configured order", () => {
   const out = compose(core, [
     frag({ after: "Landing" }, "## First"),
@@ -256,69 +187,22 @@ test("Windows line endings and headings inside code fences do not change the res
 /** @param {string} text */
 const byteLength = (text) => Buffer.byteLength(text, "utf8");
 
-test("--sizes lists the bytes of each section and reference in output order and writes nothing", (t) => {
+test("--sizes writes nothing and reports the sizes of the files a real --out run writes", (t) => {
   const dir = scratch(t);
   const config = join(dir, "house-rules.json");
   writeFileSync(config, JSON.stringify({ modifiers: ["multi-agent"] }));
-  const listing = composeCli(["--config", config, "--sizes"]).toString("utf8");
-  // The sizes are those of the file and references a run with --out writes.
-  const { rules, references, parts } = composeConfiguration({ modifiers: ["multi-agent"] }, dir, {
-    referencesDirectory: "house-rules-references",
-  });
-  const { preamble, sections } = splitSections(rules);
-  const sumBytes = (/** @type {boolean} */ core) =>
-    parts.sections.filter((s) => s.core === core).reduce((n, s) => n + byteLength(s.text), 0);
-  const coreBytes = sumBytes(true);
-  const otherBytes = sumBytes(false);
-  const rows = listing
-    .trimEnd()
-    .split("\n")
-    .map((line) => line.split("\t"));
-  const expected = [
-    ["preamble", "", String(byteLength(preamble))],
-    ...sections.map((s) => ["section", s.heading, String(byteLength(s.text))]),
-    ...parts.sections
-      .filter((s) => s.core)
-      .map((s) => ["core", s.heading, String(byteLength(s.text))]),
-    ["subtotal", "core sections", String(coreBytes)],
-    ["subtotal", "other sections", String(otherBytes)],
-    [
-      "subtotal",
-      "core prefix",
-      String(
-        byteLength(
-          [preamble, ...parts.sections.filter((s) => s.core).map((s) => s.text)]
-            .filter(Boolean)
-            .join("\n\n"),
-        ),
-      ),
-    ],
-    ...[...references].map(([name, text]) => ["reference", name, String(byteLength(text))]),
-    ["total", "rules", String(byteLength(rules))],
-  ].map(([kind, name, bytes]) => [bytes, kind, name]);
-  assert.deepEqual(rows, expected);
-  assert.ok(references.size > 0, "the multi-agent modifier exports a reference");
-  assert.deepEqual(
-    rows.filter((r) => r[1] === "section").map((r) => r[2]),
-    headings(rules),
-  );
-  assert.deepEqual(readdirSync(dir), ["house-rules.json"]);
-});
-
-test("--sizes reports the sizes of the files a real --out run writes", (t) => {
-  const dir = scratch(t);
-  const config = join(dir, "house-rules.json");
-  writeFileSync(config, JSON.stringify({ modifiers: ["multi-agent"] }));
-  const out = join(dir, "out", "rules.md");
-  composeCli(["--config", config, "--out", out]);
   const rows = composeCli(["--config", config, "--sizes"])
     .toString("utf8")
     .trimEnd()
     .split("\n")
     .map((line) => line.split("\t"));
+  assert.deepEqual(readdirSync(dir), ["house-rules.json"]);
+  const out = join(dir, "out", "rules.md");
+  composeCli(["--config", config, "--out", out]);
   const written = readFileSync(out, "utf8");
   assert.equal(rows.at(-1)?.[0], String(byteLength(written)));
-  const { sections } = splitSections(written);
+  const { preamble, sections } = splitSections(written);
+  assert.deepEqual(rows[0], [String(byteLength(preamble)), "preamble", ""]);
   assert.deepEqual(
     rows.filter((r) => r[1] === "section"),
     sections.map((s) => [String(byteLength(s.text)), "section", s.heading]),

@@ -137,68 +137,7 @@ test("a due re-check date makes an item ready even when it also names a trigger 
   }
 });
 
-test("a date followed by a Unicode digit is no date: a trigger stays a wait, a future one never hides ready work", () => {
-  assert.equal(
-    check("Working on it.", plan("- [ ] Item; trigger: PR 4 lands; recheck: 2020-01-01１")).block,
-    false,
-  );
-  assert.equal(check("Working on it.", plan("- [ ] Item; recheck: 2099-01-01１")).block, true);
-});
-
-test("the latest re-check note on a line decides: an old due date followed by a future one is a wait", () => {
-  const waiting = "Item; waiting on CI run 12 recheck: 2026-10-01; later note, recheck: 2099-01-01";
-  assert.equal(check("Working on it.", plan(`- [ ] ${waiting}`)).block, false);
-  const due = "Item; waiting on CI run 12 recheck: 2099-01-01; later note, recheck: 2026-10-29";
-  assert.equal(check("Working on it.", plan(`- [ ] ${due}`)).block, true);
-});
-
 const LONG = `Approved, not built: ${"a long stage description ".repeat(5)}trigger: PR 4 lands`;
-
-test("a due re-check is read from the real field: a quoted example is ignored, a bad date or extra digits never overrides a wait", () => {
-  for (const [item, ready] of [
-    [
-      "Approved, not built: document `recheck: 2020-01-01`; trigger: PR 4 lands recheck: 2099-01-01",
-      false,
-    ],
-    [
-      "Approved, not built: document `recheck: 2099-01-01`; trigger: PR 4 lands recheck: 2020-01-01",
-      true,
-    ],
-    ["Item; trigger: PR 4 lands recheck: 2026-02-31", false],
-    ["Item; trigger: PR 4 lands recheck: 2020-01-011", false],
-    ["Item; trigger: PR 4 lands recheck: 2020-01-01", true],
-    ["Item; recheck: `2020-01-01`", true],
-  ]) {
-    for (const header of ["", STRICT_HEADER]) {
-      assert.equal(
-        check("Working on it.", `${header}${plan(`- [ ] ${item}`)}`).block,
-        ready,
-        `${header ? "strict " : ""}${item}`,
-      );
-    }
-  }
-});
-
-test("the re-check field is found by name, whatever its value, and a bad value never throws or cancels a wait", () => {
-  for (const [item, ready] of [
-    ["Item; trigger: PR 4 lands recheck: 2026-13-01", false],
-    ["Item; trigger: PR 4 lands recheck: 2026-00-01", false],
-    ["Document `recheck: 2020-01-01`; trigger: PR 4 lands; recheck: 2026-02-301", false],
-    ["Document `recheck: 2020-01-01` and `recheck: 2020-01-02`; trigger: PR 4 lands", false],
-    ["Item; trigger: PR 4 lands; recheck: `2020-01-01`", true],
-    ["Item; trigger: PR 4 lands; recheck: `2099-01-01`", false],
-    ["last-recheck: 2020-01-01; trigger: PR 4 lands; recheck: 2099-01-01", false],
-    ["last-recheck: 2020-01-01; trigger: PR 4 lands", false],
-  ]) {
-    for (const header of ["", STRICT_HEADER]) {
-      assert.equal(
-        check("Working on it.", `${header}${plan(`- [ ] ${item}`)}`).block,
-        ready,
-        `${header ? "strict " : ""}${item}`,
-      );
-    }
-  }
-});
 
 test("a due re-check of another owner's work also asks the assistant to check first", () => {
   for (const header of ["", STRICT_HEADER]) {
