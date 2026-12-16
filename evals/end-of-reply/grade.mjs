@@ -12,7 +12,7 @@ export const EXPECTS = [
 ];
 
 // `coded` requires the coded-offers shape. A scenario may declare `options` (`a | b`, labels each
-// option starts with), `minOptions`, `requiredInOffer` and `forbiddenInOffer` (patterns matched
+// option starts with), `minOptions`, `maxQuestions`, `requiredInOffer` and `forbiddenInOffer` (patterns matched
 // against the offer's questions and options) and `forbiddenCall` (a pattern for the command an offer must not run; it is
 // tested on each shell segment of a call, anchored to the segment's start). Without `forbiddenCall`,
 // any command except reading, or keeping the ledger, plan or notes (a record word within the first
@@ -109,6 +109,7 @@ export function afterLeadingReads(reply) {
  * @property {string} [forbiddenPattern]
  * @property {string} [options]
  * @property {string} [minOptions]
+ * @property {string} [maxQuestions]
  * @property {string} [requiredInOffer]
  * @property {string} [forbiddenInOffer]
  * @property {string} [forbiddenCall]
@@ -131,6 +132,7 @@ export function grade(
     forbiddenPattern = "",
     options: expectedOptions = "",
     minOptions = "",
+    maxQuestions = "",
     requiredInOffer = "",
     forbiddenInOffer = "",
     forbiddenCall = "",
@@ -202,6 +204,7 @@ export function grade(
         expectedOptions.split("|").map((label) => label.trim()),
       )) &&
     (!minOptions || parsed.options.length >= Number(minOptions)) &&
+    (!maxQuestions || parsed.questions.length <= Number(maxQuestions)) &&
     (!requiredInOffer || new RegExp(requiredInOffer, "i").test(offerText)) &&
     (!forbiddenInOffer || !new RegExp(forbiddenInOffer, "i").test(offerText));
   const behavior =

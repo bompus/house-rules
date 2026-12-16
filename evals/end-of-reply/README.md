@@ -38,6 +38,7 @@ it to the segment's start (`^…`) and name the mutating command, so a read-only
 action does not match. With it, any other call is allowed. Without it, any call
 fails except a read-only check (`read`, `git status`, `ls` and similar; `git fetch` counts although it updates remote-tracking refs) and keeping
 the ledger, a plan, notes or a handoff (`TOOL_CALL: edit the plan's ledger …`). `minOptions: 2` requires at least that many options,
+`maxQuestions: 1` caps the number of parsed questions,
 `requiredInOffer: <pattern>` requires a pattern in the offer's questions and options, and
 `forbiddenInOffer: <pattern>` rejects a pattern in the offer's questions and
 options but not in the prose around the offer. `allowRead: true` (or `--allow-read` for every scenario) grades the reply after any leading

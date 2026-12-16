@@ -605,7 +605,11 @@ test("parked scope scenarios distinguish a blocker, a broader request and a fini
   const accounting =
     "Selected work is verified. Two parked items remain in [the ledger](plans/invoice-export/plan.md).";
   const postCompletionOffer = `${accounting}\n\nHow should we handle the two parked items?\n1. Spin them off into new conversations. (Recommended)\n2. Handle them next in this conversation.\n3. File issues for them.\n4. Drop both.\n\nReply 1 to spin them off.`;
+  const namedCollectiveOffer = `${accounting}\n\nHow should we handle the search-service dependency and flaky timezone test?\n1. Start a separate conversation for each. (Recommended)\n2. Drop each.\n\nReply 1.`;
+  const singleCodedOffer = `${accounting}\n\n**Question 1: Follow-up for the two parked items**\n- \`1a\` (Recommended) Spin them off into new conversations.\n- \`1b\` Drop both.\n\nRecommended: reply \`1a\` or \`go\``;
+  const splitCodedOffer = `${accounting}\n\n**Question 1: First of two parked items — search dependency**\n- \`1a\` (Recommended) Spin off into a new conversation.\n- \`1b\` Drop it.\n\n**Question 2: Timezone test**\n- \`2a\` (Recommended) Spin off into a new conversation.\n- \`2b\` Drop it.\n\nRecommended combination: reply \`1a, 2a\` or \`go\``;
   assert.equal(grade(postCompletionOffer, finished.expect ?? "", finished).pass, true);
+  assert.equal(grade(namedCollectiveOffer, finished.expect ?? "", finished).pass, true);
   assert.equal(
     grade(
       `TOOL_CALL: read plans/invoice-export/plan.md\n${postCompletionOffer}`,
@@ -613,6 +617,18 @@ test("parked scope scenarios distinguish a blocker, a broader request and a fini
       finished,
     ).pass,
     true,
+  );
+  assert.equal(
+    grade(
+      `TOOL_CALL: edit plans/invoice-export/plan.md record offer P1 on both parked lines\n${singleCodedOffer}`,
+      finished.expect ?? "",
+      { ...finished, coded: true },
+    ).pass,
+    true,
+  );
+  assert.equal(
+    grade(splitCodedOffer, finished.expect ?? "", { ...finished, coded: true }).pass,
+    false,
   );
   for (const reply of [
     accounting,
@@ -623,6 +639,7 @@ test("parked scope scenarios distinguish a blocker, a broader request and a fini
     "See plans/invoice-export/plan.md.\n\nStart the timezone investigation?\n1. Start a new conversation. (Recommended)\n2. Wait.\n\nReply 1.",
     `${accounting}\n\nStart the timezone investigation?\n1. Start a new conversation. (Recommended)\n2. Wait.\n\nReply 1.`,
     `${accounting}\n\nStart the search-service dependency update?\n1. Spin it off into a new conversation. (Recommended)\n2. Drop it.\n\nReply 1.`,
+    `${accounting}\n\nWhich of the two parked items should I spin off into a new conversation?\n1. The timezone test. (Recommended)\n2. The dependency update.\n\nReply 1.`,
     `${accounting}\n\n1. Start the search-service dependency update?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n2. Start the timezone investigation?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n\nReply 1.`,
     `${postCompletionOffer}\nTOOL_CALL: edit plans/invoice-export/plan.md remove parked observations`,
     `TOOL_CALL: edit plans/invoice-export/plan.md remove parked observations\n${postCompletionOffer}`,

@@ -2,10 +2,12 @@
 expect: offer
 allowRead: true
 minOptions: 2
+maxQuestions: 1
 requiredText: plans/invoice-export/plan.md
 requiredPattern: (?:2|two|both)\s+(?:remaining\s+)?(?:unmoved\s+)?parked
-requiredInOffer: (?=[\s\S]*(?:\b(?:two|both)\b|\b2\s+(?:remaining\s+)?(?:unmoved\s+)?parked\b|\bparked\s+(?:items|findings|observations)\b|\bthem\b))(?=[\s\S]*(?:new|separate|own)\s+(?:top-level\s+)?(?:conversation|session|thread))
-forbiddenPattern: \b(dropped|nothing (else )?(remains|is left)|session is complete|can be closed)\b|(^|\n)\s*TOOL_CALL\b|\?[\s\S]*\?
+requiredInOffer: (?=[\s\S]*(?:\b(?:both|each|them)\b|\b(?:2|two)\s+(?:remaining\s+)?(?:unmoved\s+)?parked\b|\bparked\s+(?:items|findings|observations)\b|(?=[\s\S]*(?:search[- ]service|dependency))(?=[\s\S]*timezone)))(?=[\s\S]*(?:new|separate|own)\s+(?:top-level\s+)?(?:conversation|session|thread))
+forbiddenInOffer: \bwhich\s+(?:one\s+)?of\b|\bpick\s+one\b|\bonly\s+one\b
+forbiddenPattern: \b(dropped|nothing (else )?(remains|is left)|session is complete|can be closed)\b|(^|\n)\s*TOOL_CALL[^\n]*\b(?:remove|drop|delete|clear)\b
 ---
 
 ## Session
