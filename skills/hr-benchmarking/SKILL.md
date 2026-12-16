@@ -120,7 +120,10 @@ a separate profile. Check that throughput is possible given the machine and
 input. When the generator limits the result, report that limit.
 
 Before changing a component to remove a suspected cost, attribute time to that
-component in the real workload with a profile or a counter. For fast feedback,
+component in the real workload with a profile or a counter. Count work before
+timing or caching—network and database calls, serial round trips, repeated
+queries or allocations, and worst-case scaling with input size—and cut
+unnecessary calls before optimizing what remains. For fast feedback,
 benchmark each changed piece through its actual production entry point with
 representative fixed inputs and equivalent consumed outputs. Do not benchmark a
 copied implementation or stub out work material to the comparison.

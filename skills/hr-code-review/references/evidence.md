@@ -23,6 +23,13 @@ verifying a completed deploy of auth, SQL or UI-wiring changes (especially
 multi-PR waves), check for a post-deploy sweep of live error, HTTP 4xx/5xx and
 slow-query logs before declaring the deploy clean.
 
+When a diff adds or changes database queries, schema or indexes, loops over growing data, queues, or outbound network or subprocess calls, check four things before passing it:
+
+- **Network and query counts:** flag newly introduced N+1 queries, avoidable independent sequential calls (request waterfalls, where service concurrency limits, ordering, transaction and error semantics allow parallel execution), a `COUNT(*)` followed immediately by loading the same rows (when loading once and checking length fits), reloading records already in memory, or extra SQL, cache, Redis or HTTP calls on a hot path; prefer before/after counts from logs or query counters over estimates when feasible.
+- **Explicit bounds:** on growing or user-controlled data (outside small fixed configuration sets), check that each new `SELECT`, `UPDATE`, `DELETE`, iteration, queue, and outbound network or subprocess call has a bound (`LIMIT` or pagination, batched writes, queue cap, timeout or output cap), and that live-input fetches debounce or cancel superseded in-flight requests.
+- **Index fit and write cost:** check that new `WHERE` and `ORDER BY` clauses have a suitable query plan (an existing single-column or primary-key index, a composite index placing equality predicates before range or `ORDER BY` columns, a partial index for constant filters, or a justified scan on small tables), backed by real-engine `EXPLAIN` when the table is large or growing, and weigh each added index against its write overhead.
+- **Worst-case scaling:** check the largest account, payload, or deep-pagination page (such as high-`OFFSET` scans versus keyset pagination) rather than only small fixtures.
+
 Use an existing review packet when supplied; do not require a particular
 artifact path or release workflow. Read applicable repository guidance not
 already in context. Report missing scope or required evidence. Apply the

@@ -215,6 +215,22 @@
   authorization, capability checks or route/action allowlists, check every
   affected role × caller/screen path (including framework capability quirks)
   rather than relying solely on synthetic unit tests of the new check.
+- When writing or changing database queries, schema or indexes, loops over
+  growing or user-controlled data, queues, or outbound network or subprocess
+  calls, reduce work before tuning or caching: avoid N+1 queries, avoidable
+  independent sequential calls (request waterfalls, within permitted service
+  concurrency, ordering, transaction and error constraints), `COUNT(*)`
+  followed by loading the same rows, and reloading records already in memory;
+  on growing or user-controlled data, bound every `SELECT`, `UPDATE`, `DELETE`,
+  loop, queue, and outbound or subprocess call (`LIMIT` or pagination, batched
+  writes, queue caps, timeouts and output caps), and debounce or cancel
+  superseded live-input fetches; verify new `WHERE` and `ORDER BY` clauses have
+  a suitable query plan (an existing single-column or primary-key index, a
+  composite index placing equality predicates before range or `ORDER BY`
+  columns, a partial index for constant filters, or a justified scan on small
+  tables) justified against write overhead; and check worst-case input and
+  deep-pagination (`OFFSET` vs. keyset) scaling rather than small fixtures
+  alone.
 - The second time the same mistake or instruction comes up, encode it in
   structure before prose: a type, then a lint rule, then a test or check
   script, then a shared helper, then a runtime check. Write a rule only when
