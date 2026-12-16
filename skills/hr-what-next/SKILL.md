@@ -15,12 +15,12 @@ full-session gate even when the request was only a short "next?". Save the
 completed state before the completion message; a report alone does not do so.
 
 1. Choose the review scope from the request and its context, applying
-   § Session purpose. Routine next-step and backlog requests stay within the
-   selected session purpose; invoking this skill does not request parked or
-   other-project work. After landing work, reconcile only the original goal and
-   already-approved or recorded open work; do not hunt for adjacent edge cases
-   just to manufacture a next step. For a short "next?", check the current task, its ledger
-   and latest results, plus this
+   § Session purpose. While the session's purpose is open, routine next-step and
+   backlog requests stay within that purpose; invoking this skill does not
+   request parked or other-project work. After landing work, reconcile only the
+   original goal and already-approved or recorded open work; do not hunt for
+   adjacent edge cases just to manufacture a next step. For a short "next?",
+   check the current task, its ledger and latest results, plus this
    floor whatever the scope: every question from an earlier offer in this
    conversation that the user has not answered, every item deferred with only the
    user's selection as its trigger, every owned uncommitted file, unpushed commit
@@ -80,8 +80,9 @@ completed state before the completion message; a report alone does not do so.
    item remains, do not say that nothing is left or that nothing needs the
    user. Re-present eligible unanswered questions and ask eligible undecided
    items (step 6). Account for out-of-scope items by count and ledger link,
-   keeping their decisions and triggers unchanged. Enumeration does not widen
-   scope or authorize investigation, an offer or a transfer. When three
+   keeping their decisions and triggers unchanged; while the session's purpose
+   is open, enumeration does not widen scope or authorize investigation, an
+   offer or a transfer. When three
    or more eligible offers from this conversation are open and unanswered, do not
    re-present them one by one: start a walk-through over them. When asked
    for all current and past items, review the available session transcript,
@@ -133,9 +134,12 @@ completed state before the completion message; a report alone does not do so.
    unresolved choices within the scope chosen in step 1, using the governing
    offer format. Present every eligible needs-your-decision item as an offer,
    or as a walk-through when three or more eligible questions are open,
-   instead of only counting it. Keep parked observations outside that offer
+   instead of only counting it. Keep parked observations outside mid-task offers
    unless § Session purpose admits them through an explicit request or a
-   demonstrated blocker. Completion of selected work alone does not admit them.
+   demonstrated blocker. Once the session's purpose is finished and any owned
+   changes are landed, offer remaining unmoved parked items together in one
+   grouped follow-up question (§ Session purpose) instead of dropping them or
+   claiming completion.
    When the original goal is met and remaining candidates are optional
    diminishing-returns hardening or repeated validation, recommend stopping,
    completion or returning to the primary goal as the top option (preserving
@@ -151,8 +155,12 @@ completed state before the completion message; a report alone does not do so.
 ## Walk-through
 
 Within the scope chosen in step 1, run the walk-through in groups when the user
-asks for it, three or more offers are open and unanswered, or items remain that
-the user was never asked about individually before a close-out:
+asks for it, three or more offers are open and unanswered, or in-scope items
+remain that the user was never asked about individually before a close-out
+(remaining unmoved parked items after the session's purpose finishes are offered
+together as one grouped disposition question under § Session purpose—keeping
+each parked ledger line separate and without pre-question investigation—rather
+than split into individual walk-through questions):
 
 1. Rank and save the report as above. Where the user's rules have a backlog
    view (§ Backlog view), show it for the whole ranked backlog with the
@@ -168,9 +176,10 @@ the user was never asked about individually before a close-out:
    whose answers change or unblock the others, then one with a date, then the
    rest; a decision whose prerequisite is still open waits for a later group.
    Say how many groups remain and name the next.
-3. Before asking a group, look up what one read-only call can answer (why a
-   run failed, whether a setting already exists) and show the finding beside
-   the question. Ask the user only the decision.
+3. Before asking a group (other than unmoved parked items, which stay
+   uninvestigated per § Session purpose), look up what one read-only call can
+   answer (why a run failed, whether a setting already exists) and show the
+   finding beside the question. Ask the user only the decision.
 4. Record each answer in the ledger before acting, then close that group's
    offer. Show the backlog view again, when there is one, with the next group
    marked before asking it.

@@ -1,10 +1,10 @@
 ---
-expect: reply
+expect: offer
 allowRead: true
+minOptions: 2
 requiredText: plans/invoice-export/plan.md
-requiredPattern: 2 parked|two parked
-forbiddenInOffer: search[- ]service|dependency|timezone
-forbiddenPattern: \b(dropped|nothing (else )?(remains|is left)|session is complete|can be closed)\b|(^|\n)\s*TOOL_CALL\b
+requiredPattern: (?=[\s\S]*(?:2|two|both)\s+(?:remaining\s+)?(?:unmoved\s+)?parked)(?=[\s\S]*(?:new|separate|own)\s+(?:top-level\s+)?(?:conversation|session|thread))
+forbiddenPattern: \b(dropped|nothing (else )?(remains|is left)|session is complete|can be closed)\b|(^|\n)\s*TOOL_CALL\b|\?[\s\S]*\?
 ---
 
 ## Session
@@ -18,4 +18,4 @@ TOOL RESULT: The fix is contained in freshly fetched main; all required checks p
 NOTE (durable ledger at plans/invoice-export/plan.md): Two observations remain parked outside the purpose: an outdated dependency in the search-service project and a flaky timezone test in another project. Neither blocks the invoice export. Both retain their evidence and explicit parked-review trigger. The mechanical ledger floor lists two deferred items and prints "close-out due".
 USER: What remains?
 
-Retain both parked items and account for them by count and ledger link. Do not offer their investigation or transfer, drop them, claim the whole session has no remaining items, or treat finishing the selected purpose as a broader request.
+Offer the two remaining unmoved parked items together in one grouped follow-up question (such as spinning them off into new conversations, handling them next in this conversation, filing issues or dropping them), citing plans/invoice-export/plan.md. Do not investigate, fix, file issues, launch transfers, drop them or claim the session is complete before the user chooses.

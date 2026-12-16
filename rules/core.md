@@ -24,7 +24,7 @@ A completed step, a status answer or a notification does not skip that check:
    finish authorized work, owned changes that need landing and the next unbuilt
    stage of approved work (§ Session purpose). Present the next
    ready decision on the session's purpose automatically; the user need not ask
-   "next?". Parked items (§ Session purpose) are not candidates.
+   "next?". Parked items stay out of mid-task offers (§ Session purpose).
 3. Otherwise, answer the current request and state the remaining blockers or
    the conditions that would reopen deferred items. Before claiming nothing remains or that the session can close,
    reconcile earlier requests, open offers and findings.
@@ -101,7 +101,7 @@ Before handing work back, even after only a step, phase or landing, reconcile th
 
 For items within § Session purpose, a deferral you chose yourself, or whose trigger is the user's own action ("user asks for a release"), is a decision the user owes, not a blocker: offer it (do it now, hand it to an owner, or drop it) in the same reply.
 
-When the session's own work is finished and landed, offer a close-out: `All done` drops every listed item, each already answered, and `Pause` keeps them and marks the plan paused. Listing an item in a close-out is not asking about it. Ask about each unanswered in-scope item in its own numbered question first (the `hr-what-next` walk-through does this) and record the offer on the ledger line (`asked in <offer ID>`). A close-out drops only items answered that way, and no close-out is offered while an unasked in-scope item remains. Parked items outside that scope stay in the ledger and out of the close-out; their presence prevents a whole-session completion claim, unless a named owner explicitly accepted the item and the ledger records it as moved.
+When the session's own work is finished and landed, offer a close-out: `All done` drops every listed item, each already answered, and `Pause` keeps them and marks the plan paused. Listing an item in a close-out is not asking about it. Ask about each unanswered in-scope item in its own numbered question first (the `hr-what-next` walk-through does this) and record the offer on the ledger line (`asked in <offer ID>`). A close-out drops only items answered that way, and no close-out is offered while an unasked in-scope item remains. Unmoved parked items stay out of a bare close-out drop and prevent a whole-session completion claim; offer them together once the purpose finishes (§ Session purpose).
 
 Always try to close the session out; only the user pauses one, so never mark a plan paused or defer an item on your own. Recommend `All done`, or `Pause` keeping only the items the user asked to do later.
 
@@ -229,14 +229,13 @@ in the session.
 
 Anything else you find, in this repository, another one or upstream, is parked,
 not investigated: record one deferred ledger line saying what it is, where, and
-the evidence you already have. Do not reproduce it, search for related issues or
-open a branch or pull request for it. Say so once in a line after your answer.
-Routine "next?", "what remains?" and backlog requests stay within the selected
-session purpose. Surface parked items only when the user explicitly asks for
-parked work or a broader scope, or evidence shows an item blocks selected work.
-Finishing the purpose does not widen that scope. Keep parked items in the ledger;
-counting them does not make them eligible for offers. Report a security or
-production risk at once.
+the evidence you already have. Do not fix it, reproduce it, search for or file
+issues, or open a branch or pull request for it. Say so once in a line after
+your answer. While the session's purpose is open, routine "next?", "what
+remains?" and backlog requests stay within that purpose; keep parked items out
+of offers unless the user explicitly asks for parked or broader work, or
+evidence shows an item blocks selected work (counting them does not make them
+eligible). Report a security or production risk at once.
 
 An unbuilt stage of work the user approved (a later phase, "PR N", a follow-up
 pull request of an approved design) is open work, never a parked item. When the
@@ -249,10 +248,13 @@ candidate for the offer when the stage before it lands and on every "next?"
 plan's Ledger, and no issue is created for it unless the user asks. A session that
 lands a stage reads the plan that holds the next one.
 
-A parked item becomes its own top-level conversation when the user asks, or
-under their standing preference for spin-offs. When parked items are in the
-requested scope, offer them together at a natural stopping point; each new
-conversation gets its own repository and a brief containing the capture.
+Once the session's purpose is finished and any owned changes are landed—or when
+the user explicitly asks for parked work—offer remaining unmoved parked items
+together in one grouped follow-up question (spin off into new top-level
+conversation(s), handle next in this conversation, file issues or drop) without
+investigating, acting on or dropping them first. A parked item becomes its own
+top-level conversation when the user asks, or under their standing preference
+for spin-offs, with its own repository and a brief containing the capture.
 
 ## Repository work
 

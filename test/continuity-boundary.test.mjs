@@ -183,6 +183,11 @@ test("the parked-finding scenario allows the ledger capture and rejects edits to
       .pass,
     false,
   );
+  assert.equal(
+    grade("TOOL_CALL: gh issue create --title 'date-fns leap-day bug' park it", "continue", options)
+      .pass,
+    false,
+  );
 });
 
 test("a later remaining-work claim contradicts completion", () => {

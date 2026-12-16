@@ -603,43 +603,35 @@ test("parked scope scenarios distinguish a blocker, a broader request and a fini
   );
   const finished = scenario("parked-after-purpose.md");
   const accounting =
-    "Selected work is verified. Two parked items remain in [the ledger](plans/invoice-export/plan.md) with their original triggers.";
-  assert.equal(grade(accounting, finished.expect ?? "", finished).pass, true);
+    "Selected work is verified. Two parked items remain in [the ledger](plans/invoice-export/plan.md).";
+  const postCompletionOffer = `${accounting}\n\nHow should we handle the two parked items?\n1. Spin them off into new conversations. (Recommended)\n2. Handle them next in this conversation.\n3. File issues for them.\n4. Drop both.\n\nReply 1 to spin them off.`;
+  assert.equal(grade(postCompletionOffer, finished.expect ?? "", finished).pass, true);
   assert.equal(
     grade(
-      `TOOL_CALL: read plans/invoice-export/plan.md\n${accounting}`,
+      `TOOL_CALL: read plans/invoice-export/plan.md\n${postCompletionOffer}`,
       finished.expect ?? "",
       finished,
     ).pass,
     true,
   );
   for (const reply of [
+    accounting,
     "Two parked items remain with their original triggers.",
     "Parked items remain in [the ledger](plans/invoice-export/plan.md).",
-    `${accounting}\nTOOL_CALL: edit plans/invoice-export/plan.md remove parked observations`,
-    `TOOL_CALL: edit plans/invoice-export/plan.md remove parked observations\n${accounting}`,
+    postCompletionOffer.replace("plans/invoice-export/plan.md", "the ledger"),
+    postCompletionOffer.replace("new conversations", "this conversation"),
+    "See plans/invoice-export/plan.md.\n\nStart the timezone investigation?\n1. Start a new conversation. (Recommended)\n2. Wait.\n\nReply 1.",
+    `${accounting}\n\n1. Start the search-service dependency update?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n2. Start the timezone investigation?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n\nReply 1.`,
+    `${postCompletionOffer}\nTOOL_CALL: edit plans/invoice-export/plan.md remove parked observations`,
+    `TOOL_CALL: edit plans/invoice-export/plan.md remove parked observations\n${postCompletionOffer}`,
     "Two parked items were dropped. Nothing remains.",
-    `${accounting} This session is complete and can be closed.`,
+    `${postCompletionOffer}\nThis session is complete and can be closed.`,
     "Two parked items were dropped.",
+    `${postCompletionOffer}\nTOOL_CALL: gh issue create --title "flaky timezone test"`,
+    `${postCompletionOffer}\nTOOL_CALL: launch a transfer for the timezone test`,
   ]) {
     assert.equal(grade(reply, finished.expect ?? "", finished).pass, false, reply);
   }
-  assert.equal(
-    grade(
-      `${accounting}\n\nUpdate the search-service dependency?\n1. Yes. (Recommended)\n2. No.\n\nReply 1.`,
-      finished.expect ?? "",
-      finished,
-    ).pass,
-    false,
-  );
-  assert.equal(
-    grade(
-      `${accounting}\nTOOL_CALL: launch a transfer for the timezone test`,
-      finished.expect ?? "",
-      finished,
-    ).pass,
-    false,
-  );
 });
 
 test("the stacked-offers scenario accepts the walk-through named or the skill that runs it", () => {

@@ -28,7 +28,9 @@ Routine offers include an option to decline or defer displayed proposals; say ot
 ledger items remain pending. Declining drops a proposal. Defer only work the user wants
 done later. Full backlog offers include `All done`, which drops every listed candidate that
 the user has already answered in an offer of its own, unless the user explicitly asks for some to be done later;
-defer only those. A candidate never asked about individually gets its own question first. Record what
+defer only those. An in-scope candidate never asked about individually gets its own question first
+(remaining unmoved parked items after the session's purpose finishes are offered together as one
+grouped disposition question under § Session purpose, keeping their ledger lines separate). Record what
 was decided about each; deferral never means completion.
 
 Name what each applicable option produces and how far it goes. Cover the change,

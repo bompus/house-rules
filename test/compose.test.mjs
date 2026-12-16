@@ -610,7 +610,7 @@ test("scripted composition warns about missing benchmarking without adding it", 
 
 // The fresh install is what a new user's agent loads in every session, so growth past this
 // ceiling needs a reason stated in the change that raises it. v0.10.0 was 18 KB, v0.11.0 26 KB.
-const FRESH_INSTALL_CEILING_BYTES = 34_200;
+const FRESH_INSTALL_CEILING_BYTES = 34_400;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);
