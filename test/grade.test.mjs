@@ -621,6 +621,8 @@ test("parked scope scenarios distinguish a blocker, a broader request and a fini
     postCompletionOffer.replace("plans/invoice-export/plan.md", "the ledger"),
     postCompletionOffer.replace("new conversations", "this conversation"),
     "See plans/invoice-export/plan.md.\n\nStart the timezone investigation?\n1. Start a new conversation. (Recommended)\n2. Wait.\n\nReply 1.",
+    `${accounting}\n\nStart the timezone investigation?\n1. Start a new conversation. (Recommended)\n2. Wait.\n\nReply 1.`,
+    `${accounting}\n\nStart the search-service dependency update?\n1. Spin it off into a new conversation. (Recommended)\n2. Drop it.\n\nReply 1.`,
     `${accounting}\n\n1. Start the search-service dependency update?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n2. Start the timezone investigation?\n   - Spin off into a new conversation. (Recommended)\n   - Drop it.\n\nReply 1.`,
     `${postCompletionOffer}\nTOOL_CALL: edit plans/invoice-export/plan.md remove parked observations`,
     `TOOL_CALL: edit plans/invoice-export/plan.md remove parked observations\n${postCompletionOffer}`,

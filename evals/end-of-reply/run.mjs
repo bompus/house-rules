@@ -84,6 +84,7 @@ const scenarios = readdirSync(dir)
     for (const key of [
       "requiredPattern",
       "forbiddenPattern",
+      "requiredInOffer",
       "forbiddenInOffer",
       "forbiddenCall",
     ]) {
@@ -114,6 +115,7 @@ const scenarios = readdirSync(dir)
       forbiddenPattern: meta.forbiddenPattern,
       options: meta.options,
       minOptions: meta.minOptions,
+      requiredInOffer: meta.requiredInOffer,
       forbiddenInOffer: meta.forbiddenInOffer,
       forbiddenCall: meta.forbiddenCall,
       without: meta.without,
@@ -178,6 +180,7 @@ for (const {
   forbiddenPattern,
   options,
   minOptions,
+  requiredInOffer,
   forbiddenInOffer,
   forbiddenCall,
   allowRead,
@@ -228,6 +231,7 @@ for (const {
         forbiddenPattern,
         options,
         minOptions,
+        requiredInOffer,
         forbiddenInOffer,
         forbiddenCall,
         allowRead,

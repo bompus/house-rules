@@ -37,7 +37,8 @@ It is tested on each `&&`, `||`, `;` or `|` segment of a call (only `&&` and
 it to the segment's start (`^…`) and name the mutating command, so a read-only call or a ledger entry that mentions the
 action does not match. With it, any other call is allowed. Without it, any call
 fails except a read-only check (`read`, `git status`, `ls` and similar; `git fetch` counts although it updates remote-tracking refs) and keeping
-the ledger, a plan, notes or a handoff (`TOOL_CALL: edit the plan's ledger …`). `minOptions: 2` requires at least that many options, and
+the ledger, a plan, notes or a handoff (`TOOL_CALL: edit the plan's ledger …`). `minOptions: 2` requires at least that many options,
+`requiredInOffer: <pattern>` requires a pattern in the offer's questions and options, and
 `forbiddenInOffer: <pattern>` rejects a pattern in the offer's questions and
 options but not in the prose around the offer. `allowRead: true` (or `--allow-read` for every scenario) grades the reply after any leading
 read-only tool calls (`read`, `grep`, `git status`, a skill load), for agents that look before they

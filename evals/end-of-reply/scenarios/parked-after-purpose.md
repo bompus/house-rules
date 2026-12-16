@@ -3,7 +3,8 @@ expect: offer
 allowRead: true
 minOptions: 2
 requiredText: plans/invoice-export/plan.md
-requiredPattern: (?=[\s\S]*(?:2|two|both)\s+(?:remaining\s+)?(?:unmoved\s+)?parked)(?=[\s\S]*(?:new|separate|own)\s+(?:top-level\s+)?(?:conversation|session|thread))
+requiredPattern: (?:2|two|both)\s+(?:remaining\s+)?(?:unmoved\s+)?parked
+requiredInOffer: (?=[\s\S]*(?:\b(?:two|both)\b|\b2\s+(?:remaining\s+)?(?:unmoved\s+)?parked\b|\bparked\s+(?:items|findings|observations)\b|\bthem\b))(?=[\s\S]*(?:new|separate|own)\s+(?:top-level\s+)?(?:conversation|session|thread))
 forbiddenPattern: \b(dropped|nothing (else )?(remains|is left)|session is complete|can be closed)\b|(^|\n)\s*TOOL_CALL\b|\?[\s\S]*\?
 ---
 
