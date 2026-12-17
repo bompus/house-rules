@@ -28,7 +28,7 @@ const visibleVariables = (t, env) => {
       PATH: `${bin}:/usr/local/bin:/usr/bin:/bin`,
       HOME: dir,
       EOR_TMPDIR: dir,
-      CLAUDE_CONFIG_DIR: "/hub",
+      CLAUDE_CONFIG_DIR: "/alt-config",
       ANTHROPIC_AUTH_TOKEN: "x",
       ANTHROPIC_BASE_URL: "http://gateway.invalid",
       ...env,

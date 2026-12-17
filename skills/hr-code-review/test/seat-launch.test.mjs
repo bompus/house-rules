@@ -31,9 +31,9 @@ const ENV = {
   GH_TOKEN: "t",
   OPENROUTER_API_KEY: "k",
   ANTHROPIC_AUTH_TOKEN: "a",
-  CLAUDE_CONFIG_DIR: "/home/u/.claude_hub",
-  CODEX_HOME: "/home/u/.codex_hub",
-  OPENAI_BASE_URL: "http://hub",
+  CLAUDE_CONFIG_DIR: "/home/u/.claude_alt",
+  CODEX_HOME: "/home/u/.codex_alt",
+  OPENAI_BASE_URL: "http://gateway.invalid",
   DEVIN_MODEL: "swe-2-max",
 };
 
@@ -131,11 +131,11 @@ test(
 test("each agent keeps only its own login variables", POSIX, () => {
   const claude = seatEnv(ENV, "claude", []);
   assert.equal(claude.ANTHROPIC_AUTH_TOKEN, "a");
-  assert.equal(claude.CLAUDE_CONFIG_DIR, "/home/u/.claude_hub");
+  assert.equal(claude.CLAUDE_CONFIG_DIR, "/home/u/.claude_alt");
   assert.equal(claude.CODEX_HOME, undefined);
   const codex = seatEnv(ENV, "codex", []);
-  assert.equal(codex.CODEX_HOME, "/home/u/.codex_hub");
-  assert.equal(codex.OPENAI_BASE_URL, "http://hub");
+  assert.equal(codex.CODEX_HOME, "/home/u/.codex_alt");
+  assert.equal(codex.OPENAI_BASE_URL, "http://gateway.invalid");
   assert.equal(codex.ANTHROPIC_AUTH_TOKEN, undefined);
   const devin = seatEnv(ENV, "devin", []);
   assert.equal(devin.DEVIN_MODEL, "swe-2-max");

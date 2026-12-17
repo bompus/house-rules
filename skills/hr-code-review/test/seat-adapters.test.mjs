@@ -21,7 +21,7 @@ const refuse = /** @type {(message: string) => never} */ (
     throw new Error(message);
   }
 );
-const INSTALL = "bun ~/host/install-seat-adapters.ts";
+const INSTALL = "install-the-adapters";
 const ENTRY = {
   package: "@agentclientprotocol/codex-acp",
   version: "2.6.0",
@@ -142,7 +142,7 @@ test(
     assert.throws(
       () => resolve(h),
       new RegExp(
-        `seat adapter codex-acp 9\\.9\\.9 is not installed under ${h.root}; run: bun ~/host/install-seat-adapters.ts`,
+        `seat adapter codex-acp 9\\.9\\.9 is not installed under ${h.root}; run: install-the-adapters`,
       ),
     );
     // No marker, or one that does not parse, is an install that did not finish.

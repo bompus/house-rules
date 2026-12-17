@@ -112,14 +112,14 @@ describe("usage-by-model", () => {
 
   test("transcript roots cover every Claude config directory once, links included", () => {
     const home = mkdtempSync(join(tmpdir(), "usage-home-"));
-    for (const name of [".claude", ".claude_hub", ".claude-other", ".codex"]) {
+    for (const name of [".claude", ".claude_alt", ".claude-other", ".codex"]) {
       mkdirSync(join(home, name, "projects"), { recursive: true });
     }
     symlinkSync(join(home, ".claude", "projects"), join(home, ".claude_linked"));
     mkdirSync(join(home, ".claude_empty"));
     writeFileSync(join(home, ".claude.json"), "{}");
     expect(claudeProjectRoots(home).map((root) => root.slice(home.length))).toEqual(
-      [".claude", ".claude-other", ".claude_hub"].map((name) => sep + join(name, "projects")),
+      [".claude", ".claude-other", ".claude_alt"].map((name) => sep + join(name, "projects")),
     );
     const entry = (id: string) =>
       JSON.stringify({
@@ -128,8 +128,8 @@ describe("usage-by-model", () => {
         message: { id, model: "claude-haiku-5-5", usage: { input_tokens: 1, output_tokens: 1 } },
       });
     writeFileSync(join(home, ".claude", "projects", "a.jsonl"), entry("a"));
-    mkdirSync(join(home, ".claude_hub", "projects", "p"));
-    writeFileSync(join(home, ".claude_hub", "projects", "p", "b.jsonl"), entry("b"));
+    mkdirSync(join(home, ".claude_alt", "projects", "p"));
+    writeFileSync(join(home, ".claude_alt", "projects", "p", "b.jsonl"), entry("b"));
     expect(claudeRequests(claudeProjectRoots(home), 0)).toHaveLength(2);
   });
 
