@@ -291,17 +291,18 @@ and the in-memory insert and one for the file insert. Each cell is the median of
 unit medians.
 
 All arms returned the same output digests and the same `EXPLAIN QUERY PLAN` steps; the
-better-sqlite3 build differs only in one opcode address. The largest A/A gap was 2.1%. Variation was at most 15.6%
-apart from the file-insert cells marked \*, which include one unit the observer
-rejected for the arm's own I/O pressure (Node 24.23.0 reached 32.7%). A difference counts
-when the ranges do not overlap and the medians differ by more than 10%. Cells under
-0.05 ms are below the floor set before the run.
+better-sqlite3 build differs only in one opcode address. The largest A/A gap was 2.1% and
+variation was at most 15.6%. The two cells marked \* are the median of the four admitted
+units: the observer rejected the fifth for the arm's own I/O pressure, and it is left out.
+A difference counts when the ranges do not overlap and the medians differ by more than 10%.
+Cells under 0.05 ms are below the floor set before the run, so a gap between them is an
+observation, not a counted difference, unless a separate run confirms it.
 
 Median and (minimum-maximum) in ms, built-in driver (`node:sqlite` on Node, `bun:sqlite` on Bun):
 
 | Arm                            | Node 24.23.0           | Node 24.24.0           | Node 26.14.0           | Node 26.15.1           | Bun 1.4.5              | Bun 1.5.0              |
 | ------------------------------ | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- |
-| File insert, 500,000 rows      | 2,603 (2,584-3,434)\*  | 2,585 (2,527-2,753)\*  | 2,591 (2,582-2,629)    | 2,579 (2,569-2,633)    | 2,553 (2,528-2,603)    | 2,521 (2,499-2,533)    |
+| File insert, 500,000 rows      | 2,597 (2,584-2,632)\*  | 2,584 (2,527-2,639)\*  | 2,591 (2,582-2,629)    | 2,579 (2,569-2,633)    | 2,553 (2,528-2,603)    | 2,521 (2,499-2,533)    |
 | In-memory insert, 500,000 rows | 210.0 (207.8-212.6)    | 177.7 (175.6-179.8)    | 188.7 (187.0-189.2)    | 187.4 (187.2-189.0)    | 132.3 (131.7-132.8)    | 131.2 (130.3-133.0)    |
 | `LIKE` round, no index         | 40.26 (40.00-40.79)    | 39.88 (39.81-40.32)    | 42.47 (42.15-44.26)    | 42.93 (42.24-43.85)    | 43.02 (41.68-43.58)    | 42.08 (41.63-43.24)    |
 | `LIKE` round, covering index   | 0.120 (0.120-0.122)    | 0.121 (0.120-0.121)    | 0.136 (0.136-0.136)    | 0.137 (0.137-0.138)    | 0.0703 (0.0702-0.0706) | 0.0704 (0.0703-0.0713) |
@@ -327,40 +328,47 @@ Other drivers, same form:
 
 Reading:
 
-- **Bun 1.5.0 against Bun 1.4.5.** No arm differed by more than 10%. On one, the
-  CTE read three times through `bun:sqlite`, 1.5.0 was 2.7% slower with ranges that did not
-  overlap. A reduced script, run in 10 alternating rounds, did not reproduce it: 1.5.0 was
-  0.5% faster and faster in 8 of the 10 rounds. `node:sqlite` on Bun 1.5.0 took 7% less time on the in-memory insert
-  (161.3 to 150.5 ms); the other cells were within the stated spreads.
-- **Bun against Node.** `bun:sqlite` on Bun 1.5.0 was faster than `node:sqlite` on both
-  current Node releases on both inserts, the covering-index `LIKE` and the edge count. Node
-  was ahead on these reads, all confirmed and reported upstream as
+- **Bun 1.5.0 against Bun 1.4.5.** No arm differed by the counted criterion. On the CTE read
+  three times through `bun:sqlite`, 1.5.0 was 2.7% slower with ranges that did not overlap;
+  a reduced script run in 10 alternating rounds did not reproduce it (1.5.0 was 0.5% faster,
+  and faster in 8 of the 10 rounds). `node:sqlite` on Bun 1.5.0 was 7% faster on the
+  in-memory insert (161.3 to 150.5 ms), below the criterion.
+- **Bun against Node, counted.** `bun:sqlite` on Bun 1.5.0 took 26% to 30% less time than
+  `node:sqlite` on Node 24.24.0 and 26.15.1 on the in-memory insert, and 42% to 49% less on
+  the covering-index `LIKE`.
+- **Bun against Node, confirmed separately.** These were reported upstream as
   [oven-sh/bun#51334](https://github.com/oven-sh/bun/issues/51334):
-  - The CTE read three times: Node 26.15.1 was 2.0 times faster (0.0354 against 0.0698
-    ms per round). In a reduced script on an in-memory table it took 2.2 µs per query
-    against 6.9 µs on Bun 1.5.0 (3.1 times) and 6.9 µs on Bun 1.4.5, ahead in all 10
-    alternating rounds.
-  - Several reads where Node 24.24.0 was 2% to 5% ahead: the `LIKE` table scan, both FTS5
-    arms and the recursive CTE. The recursive CTE's ranges overlapped in the main runs;
-    the reduced script confirmed it, 4.2% ahead in 10 of 10 rounds.
+  - The CTE read three times. In the main runs Node 26.15.1 took 0.0354 ms per round
+    against 0.0698 ms on Bun 1.5.0, a cell below the floor. A reduced script on an
+    in-memory table, 10 alternating rounds, confirmed it: 2.2 µs per query on Node 26.15.1
+    against 6.9 µs on Bun 1.5.0 (3.1 times) and 6.9 µs on Bun 1.4.5, Node ahead in all 10.
+  - The recursive CTE. Node 24.24.0's range overlapped Bun 1.5.0's in the main runs; the
+    reduced script put Node 24.24.0 4.2% ahead in 10 of 10 rounds (10.20 against 10.63 ms).
 
-  better-sqlite3, which bundles its own SQLite, was within 1% across runtimes on those
-  reads and faster on Bun for the CTE read three times, so the gaps sit in the runtimes'
-  SQLite builds, not in their JavaScript. Splitting the query showed the gap in `max()`,
-  `count(DISTINCT)` and `GROUP BY` over an index range. Node 24.24.0, built with gcc, was
-  as slow as Bun there. A plain `clang -O2` build of the same amalgamation ran the reduced
-  query in 1.9 µs with or without `SQLITE_DEFAULT_MEMSTATUS=0`, so that option does not
-  explain the single-thread gap. The cause in Bun's build is untested (U).
+  Splitting the CTE query showed the gap in `max()`, `count(DISTINCT)` and `GROUP BY` over
+  an index range (diagnostic, one process each). Node 24.24.0, built with gcc, was as slow
+  as Bun there. better-sqlite3, which bundles its own SQLite, was within 1% across runtimes
+  on these reads and faster on Bun for the CTE read three times, so the gaps sit in the
+  runtimes' SQLite builds, not in their JavaScript. A plain `clang -O2` build of the same
+  amalgamation ran the reduced query in 1.9 µs with or without `SQLITE_DEFAULT_MEMSTATUS=0`,
+  so that option does not explain the single-thread gap. The cause in Bun's build is
+  untested (U).
 
+- **Bun against Node, observed only.** Node 24.24.0 was 2% to 5% ahead of Bun 1.5.0 on the
+  `LIKE` table scan and both FTS5 arms, with ranges that did not overlap; these are below
+  the criterion and listed in the upstream report as observations. Bun 1.5.0 was 1% to 3%
+  ahead on the file insert, below the criterion, and ahead on the edge count, whose cells
+  are below the floor.
 - **Node releases.** Node 24.24.0 took 15% less time than Node 24.23.0 on the in-memory
-  insert (210.0 to 177.7 ms). Node 26.15.1 against Node 26.14.0 was within the spreads on
-  every arm. The two Node lines still differ by build. Node 26 was 2.5 times faster on the
-  CTE read three times and 1.6 times on the edge count. Node 24 was ahead on the
-  covering-index `LIKE` and on rank-first FTS5 by 8% to 13%.
-- **Drivers and indexes.** better-sqlite3 took 5% to 7% less time than the built-in
-  drivers on the file insert on every runtime, and 1.5 to 2.1 times as long on the
-  in-memory insert. The covering index cut the `LIKE` round from about 40 to 43 ms to 0.07
-  to 0.14 ms on every runtime.
+  insert (210.0 to 177.7 ms), a counted difference. Node 26.15.1 against Node 26.14.0 was
+  within the spreads on every arm. Between the two Node lines, Node 24 was 12% faster on
+  the covering-index `LIKE` (counted) and 8% faster on rank-first FTS5 (below the
+  criterion); Node 26 was 2.5 times faster on the CTE read three times and 1.6 times on the
+  edge count, both cells below the floor.
+- **Drivers and indexes.** better-sqlite3 took 1.5 to 2.1 times as long as the built-in
+  drivers on the in-memory insert on every runtime (counted). It was 5% to 7% faster on the
+  file insert, below the criterion. The covering index cut the `LIKE` round from about 40 to
+  43 ms to 0.07 to 0.14 ms on every runtime.
 
 The checklist items on swapping a driver and on reading rank first are unchanged: like the
 reconstruction, this is one synthetic workload.
@@ -369,8 +377,9 @@ Admission: each unit ran in its own bench-lock hold with the continuous observer
 The first attempt, with the file insert in the same unit as the reads, was rejected twice for
 the insert's own I/O pressure (workload 135 ms and host 121 ms of full stall in an interval,
 against 100 ms), so the file insert moved to its own unit before any admitted run. Of 140
-units, 138 passed and 2 file-insert units were kept as indicative for the same reason;
-the 50 confirmation units all passed.
+units, 138 passed and 2 file-insert units (one each for Node 24.23.0 and 24.24.0) were
+rejected for the same reason; they are kept as receipts and left out of the figures. The 50
+confirmation units all passed.
 
 ### Message store, `synchronous` FULL and NORMAL on Bun 1.5.0
 
