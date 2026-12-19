@@ -7,6 +7,9 @@ gives those figures and how the runs differ from the first ones.
 [Reconstruction on Node 26.14.0, Node 24.23.0 and Bun 1.4.5](#reconstruction-on-node-26140-node-24230-and-bun-145)
 rebuilds the driver, covering-index and full-text shapes on synthetic data and
 measures old and new runtimes with one harness.
+[Rerun on Bun 1.5.0, Node 24.24.0 and Node 26.15.1](#rerun-on-bun-150-node-24240-and-node-26151)
+measures those shapes again with a rebuilt harness, with Bun 1.4.5 and the earlier
+Node releases as controls.
 
 Every figure names its workload and its count where the source recorded them.
 [Tested versions](#tested-versions) lists the SQLite, driver, runtime and operating
@@ -66,6 +69,7 @@ unknown.
 | Driver swap                                         | Indexing arms: Bun 1.4.2, Node 26.8.2, SQLite 3.53.4 for `node:sqlite`; 2026-09-16. Explore arms: Node 24.21.0, SQLite 3.53.2 for `bun:sqlite` and 3.53.4 for the others           | `better-sqlite3` package version not recorded                                                                                                |
 | Micro-win that did not transfer                     | Same session as the indexing arms of the row above; 2026-09-16                                                                                                                     | Runtime of the loop run not printed separately                                                                                               |
 | Driver reconstruction                               | Node 24.21.0 and 26.8.2 (SQLite 3.53.4) and Bun 1.4.2 (3.53.2) as controls; Node 24.23.0, Node 26.14.0 and Bun 1.4.5 (3.54.1); better-sqlite3 13.2.0 (3.54.1); 2026-12-01          | Synthetic data on native Linux; see the reconstruction section                                                                               |
+| Rerun on Bun 1.5.0                                  | Bun 1.4.5 and 1.5.0; Node 24.23.0, 24.24.0, 26.14.0 and 26.15.1; all SQLite 3.54.1 with one source id; better-sqlite3 13.2.0 (3.54.1); 2026-12-19                                  | Synthetic data on native Linux; see the Bun 1.5.0 section                                                                                    |
 | Live-database copy                                  | `backup()`: Node 26.11.1, SQLite 3.53.4; 2026-10-11                                                                                                                                | Versions of `VACUUM INTO` and the `sqlite3` shell not recorded                                                                               |
 | Polling a live database                             | Not recorded                                                                                                                                                                       |                                                                                                                                              |
 | Big database boot                                   | Not recorded                                                                                                                                                                       |                                                                                                                                              |
@@ -257,6 +261,116 @@ continuous observer. Two attempts (rounds 3 and 4) were rejected for host pressu
 also workload pressure) in an interval and rerun; the five rounds used here passed. Limits: synthetic
 data, a different host and no same-SQLite control for better-sqlite3; the micro-query
 cells (under 0.05 ms) are near the timer's floor.
+
+## Rerun on Bun 1.5.0, Node 24.24.0 and Node 26.15.1
+
+On 2026-12-19 the shapes of the reconstruction above were measured again on Bun 1.5.0
+and the current Node releases. The 2026-12-01 harness was not kept, so the shapes were
+rebuilt from the description above, and the earlier releases ran again in the same
+harness as controls: Bun 1.4.5 (unpacked from the official release archive with its
+SHA-256 sum checked), Node 24.23.0 and Node 26.14.0. Figures in this section are not
+comparable with the reconstruction's. **M** applies to every figure below.
+
+Every runtime here reports SQLite 3.54.1 with one source id (2026-10-16). Bun 1.4.5 and
+1.5.0 report identical `PRAGMA compile_options`. The builds differ in compiler (Bun
+clang-23.1.1, Node 26 clang-20.1.8, Node 24 gcc-12.2.1) and in `DEFAULT_MEMSTATUS=0`,
+which both Node builds set and Bun's does not.
+
+Workloads. Native Linux, xfs on an NVMe disk, Tinybench 6.2.2. The read fixture is
+seeded: 200,000 nodes, 800,000 edges with skewed sources, FTS5 external content on name
+and text, `ANALYZE`, opened read-only. The arms are the reconstruction's, with three
+differences: the `LIKE` arm binds the pattern (`name LIKE ?` with `prefix%`), the covering
+index is `(name COLLATE NOCASE, kind, id)` so its plan is a covering-index range search,
+and the eight prefixes match 24 to 46 rows each, so the no-index arm scans the table.
+The insert arms are the reconstruction's.
+
+Fourteen arms (each runtime with its built-in driver, `node:sqlite` on both Bun releases,
+better-sqlite3 13.2.0 on four runtimes, and a second Bun 1.5.0 and Node 26.15.1 arm as
+A/A controls), 5 rounds in a rotated order. Each arm ran as two units, one for the reads
+and the in-memory insert and one for the file insert. Each cell is the median of the five
+unit medians.
+
+All arms returned the same output digests and the same `EXPLAIN QUERY PLAN` steps; the
+better-sqlite3 build differs only in one opcode address. The largest A/A gap was 2.1%. Variation was at most 15.6%
+apart from the file-insert cells marked \*, which include one unit the observer
+rejected for the arm's own I/O pressure (Node 24.23.0 reached 32.7%). A difference counts
+when the ranges do not overlap and the medians differ by more than 10%. Cells under
+0.05 ms are below the floor set before the run.
+
+Median and (minimum-maximum) in ms, built-in driver (`node:sqlite` on Node, `bun:sqlite` on Bun):
+
+| Arm                            | Node 24.23.0           | Node 24.24.0           | Node 26.14.0           | Node 26.15.1           | Bun 1.4.5              | Bun 1.5.0              |
+| ------------------------------ | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- |
+| File insert, 500,000 rows      | 2,603 (2,584-3,434)\*  | 2,585 (2,527-2,753)\*  | 2,591 (2,582-2,629)    | 2,579 (2,569-2,633)    | 2,553 (2,528-2,603)    | 2,521 (2,499-2,533)    |
+| In-memory insert, 500,000 rows | 210.0 (207.8-212.6)    | 177.7 (175.6-179.8)    | 188.7 (187.0-189.2)    | 187.4 (187.2-189.0)    | 132.3 (131.7-132.8)    | 131.2 (130.3-133.0)    |
+| `LIKE` round, no index         | 40.26 (40.00-40.79)    | 39.88 (39.81-40.32)    | 42.47 (42.15-44.26)    | 42.93 (42.24-43.85)    | 43.02 (41.68-43.58)    | 42.08 (41.63-43.24)    |
+| `LIKE` round, covering index   | 0.120 (0.120-0.122)    | 0.121 (0.120-0.121)    | 0.136 (0.136-0.136)    | 0.137 (0.137-0.138)    | 0.0703 (0.0702-0.0706) | 0.0704 (0.0703-0.0713) |
+| FTS5, join first               | 48.72 (48.66-48.82)    | 48.68 (48.60-48.93)    | 50.18 (50.04-50.64)    | 49.38 (49.16-50.36)    | 49.87 (49.77-50.39)    | 49.60 (49.56-49.89)    |
+| FTS5, rank first               | 121.2 (121.0-121.4)    | 121.3 (121.2-121.8)    | 131.6 (130.4-131.8)    | 131.7 (130.7-132.6)    | 126.4 (126.3-128.2)    | 126.0 (125.6-126.5)    |
+| Recursive CTE round            | 9.95 (9.90-10.26)      | 9.95 (9.94-10.47)      | 10.27 (10.25-10.38)    | 10.35 (10.31-10.45)    | 10.50 (10.41-10.62)    | 10.35 (10.31-10.72)    |
+| CTE read three times, round    | 0.0875 (0.0855-0.0883) | 0.0876 (0.0864-0.0890) | 0.0354 (0.0352-0.0357) | 0.0354 (0.0354-0.0357) | 0.0679 (0.0677-0.0680) | 0.0698 (0.0694-0.0701) |
+| Edge count per source, round   | 0.0373 (0.0372-0.0380) | 0.0374 (0.0372-0.0375) | 0.0234 (0.0233-0.0234) | 0.0234 (0.0233-0.0240) | 0.0205 (0.0205-0.0206) | 0.0203 (0.0202-0.0204) |
+
+Other drivers, same form:
+
+| Arm                            | `node:sqlite` on Bun 1.4.5 | `node:sqlite` on Bun 1.5.0 | better-sqlite3 on Bun 1.4.5 | better-sqlite3 on Bun 1.5.0 | better-sqlite3 on Node 24.24.0 | better-sqlite3 on Node 26.15.1 |
+| ------------------------------ | -------------------------- | -------------------------- | --------------------------- | --------------------------- | ------------------------------ | ------------------------------ |
+| File insert, 500,000 rows      | 2,589 (2,562-2,647)        | 2,542 (2,526-2,576)        | 2,389 (2,366-2,408)         | 2,390 (2,375-2,430)         | 2,412 (2,399-2,428)            | 2,398 (2,362-2,432)            |
+| In-memory insert, 500,000 rows | 161.3 (160.0-161.8)        | 150.5 (148.5-150.7)        | 280.0 (279.2-281.8)         | 275.1 (273.5-275.3)         | 288.9 (287.3-330.2)            | 287.5 (283.7-328.6)            |
+| `LIKE` round, no index         | 42.25 (41.75-43.57)        | 42.10 (41.87-43.66)        | 45.47 (45.02-47.05)         | 44.98 (44.92-47.34)         | 45.34 (44.87-46.73)            | 45.04 (44.89-45.78)            |
+| `LIKE` round, covering index   | 0.0821 (0.0819-0.0831)     | 0.0829 (0.0824-0.0831)     | 0.105 (0.105-0.108)         | 0.104 (0.103-0.105)         | 0.103 (0.103-0.103)            | 0.101 (0.101-0.102)            |
+| FTS5, join first               | 50.21 (49.96-50.87)        | 49.44 (49.39-49.69)        | 54.40 (54.24-55.09)         | 54.83 (54.28-56.19)         | 54.39 (54.14-54.89)            | 54.35 (54.23-54.49)            |
+| FTS5, rank first               | 125.7 (125.5-126.2)        | 126.2 (125.7-126.3)        | 119.1 (116.8-120.0)         | 118.5 (118.4-119.4)         | 118.6 (116.7-119.0)            | 118.5 (118.3-119.2)            |
+| Recursive CTE round            | 10.51 (10.46-10.55)        | 10.37 (10.36-10.42)        | 8.69 (8.68-8.82)            | 8.68 (8.66-8.90)            | 8.73 (8.70-8.88)               | 8.73 (8.70-9.29)               |
+| CTE read three times, round    | 0.0802 (0.0799-0.0811)     | 0.0814 (0.0811-0.0819)     | 0.0950 (0.0932-0.0959)      | 0.0945 (0.0937-0.0955)      | 0.0990 (0.0979-0.101)          | 0.101 (0.0994-0.101)           |
+| Edge count per source, round   | 0.0320 (0.0318-0.0322)     | 0.0319 (0.0318-0.0321)     | 0.0411 (0.0409-0.0415)      | 0.0412 (0.0411-0.0415)      | 0.0445 (0.0441-0.0448)         | 0.0440 (0.0435-0.0445)         |
+
+Reading:
+
+- **Bun 1.5.0 against Bun 1.4.5.** No arm differed by more than 10%. On one, the
+  CTE read three times through `bun:sqlite`, 1.5.0 was 2.7% slower with ranges that did not
+  overlap. A reduced script, run in 10 alternating rounds, did not reproduce it: 1.5.0 was
+  0.5% faster and faster in 8 of the 10 rounds. `node:sqlite` on Bun 1.5.0 took 7% less time on the in-memory insert
+  (161.3 to 150.5 ms); the other cells were within the stated spreads.
+- **Bun against Node.** `bun:sqlite` on Bun 1.5.0 was faster than `node:sqlite` on both
+  current Node releases on both inserts, the covering-index `LIKE` and the edge count. Node
+  was ahead on these reads, all confirmed and reported upstream as
+  [oven-sh/bun#51334](https://github.com/oven-sh/bun/issues/51334):
+  - The CTE read three times: Node 26.15.1 was 2.0 times faster (0.0354 against 0.0698
+    ms per round). In a reduced script on an in-memory table it took 2.2 µs per query
+    against 6.9 µs on Bun 1.5.0 (3.1 times) and 6.9 µs on Bun 1.4.5, ahead in all 10
+    alternating rounds.
+  - Several reads where Node 24.24.0 was 2% to 5% ahead: the `LIKE` table scan, both FTS5
+    arms and the recursive CTE. The recursive CTE's ranges overlapped in the main runs;
+    the reduced script confirmed it, 4.2% ahead in 10 of 10 rounds.
+
+  better-sqlite3, which bundles its own SQLite, was within 1% across runtimes on those
+  reads and faster on Bun for the CTE read three times, so the gaps sit in the runtimes'
+  SQLite builds, not in their JavaScript. Splitting the query showed the gap in `max()`,
+  `count(DISTINCT)` and `GROUP BY` over an index range. Node 24.24.0, built with gcc, was
+  as slow as Bun there. A plain `clang -O2` build of the same amalgamation ran the reduced
+  query in 1.9 µs with or without `SQLITE_DEFAULT_MEMSTATUS=0`, so that option does not
+  explain the single-thread gap. The cause in Bun's build is untested (U).
+
+- **Node releases.** Node 24.24.0 took 15% less time than Node 24.23.0 on the in-memory
+  insert (210.0 to 177.7 ms). Node 26.15.1 against Node 26.14.0 was within the spreads on
+  every arm. The two Node lines still differ by build. Node 26 was 2.5 times faster on the
+  CTE read three times and 1.6 times on the edge count. Node 24 was ahead on the
+  covering-index `LIKE` and on rank-first FTS5 by 8% to 13%.
+- **Drivers and indexes.** better-sqlite3 took 5% to 7% less time than the built-in
+  drivers on the file insert on every runtime, and 1.5 to 2.1 times as long on the
+  in-memory insert. The covering index cut the `LIKE` round from about 40 to 43 ms to 0.07
+  to 0.14 ms on every runtime.
+
+The checklist items on swapping a driver and on reading rank first are unchanged: like the
+reconstruction, this is one synthetic workload.
+
+Admission: each unit ran in its own bench-lock hold with the continuous observer.
+The first attempt, with the file insert in the same unit as the reads, was rejected twice for
+the insert's own I/O pressure (workload 135 ms and host 121 ms of full stall in an interval,
+against 100 ms), so the file insert moved to its own unit before any admitted run. Of 140
+units, 138 passed and 2 file-insert units were kept as indicative for the same reason;
+the 50 confirmation units all passed.
 
 ## Claims that did not hold
 
