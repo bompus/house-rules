@@ -166,5 +166,41 @@
     "target": "hr-forgotten-work-audit",
     "should_select": false,
     "request": "Which assumptions did the agent make on my behalf in this implementation?"
+  },
+  {
+    "id": "pt-command",
+    "target": "hr-ponytail",
+    "should_select": true,
+    "request": "/hr-ponytail ultra, then add retry support to the upload client."
+  },
+  {
+    "id": "pt-yagni",
+    "target": "hr-ponytail",
+    "should_select": true,
+    "request": "Implement the settings export, YAGNI: only what the ticket asks for."
+  },
+  {
+    "id": "pt-overengineering",
+    "target": "hr-ponytail",
+    "should_select": true,
+    "request": "Write the new config loader without over-engineering it; keep it as small as possible."
+  },
+  {
+    "id": "pt-bugfix",
+    "target": "hr-ponytail",
+    "should_select": false,
+    "request": "Fix the crash in parseConfig when the config file is empty."
+  },
+  {
+    "id": "pt-feature",
+    "target": "hr-ponytail",
+    "should_select": false,
+    "request": "Add a CSV export button to the orders page."
+  },
+  {
+    "id": "pt-rename",
+    "target": "hr-ponytail",
+    "should_select": false,
+    "request": "Rename getUser to fetchUser across the codebase and update the callers."
   }
 ]

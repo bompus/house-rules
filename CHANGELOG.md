@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- `hr-ponytail` now loads only when the user invokes `/hr-ponytail` or asks for Ponytail, YAGNI or less over-engineering, not on every coding task; the always-on `§ Implementation economy` rule still covers reuse and the simplest adequate solution. Invoked without a level, it runs at full. `evals/skill-descriptions/cases.json` adds three explicit requests and three near-misses (a bug fix, a small feature, a rename). In an isolated catalog with the skill-routing modifier, 3 runs per case, the near-misses picked it 7/9 times on Opus 5.5 and 5/9 on Sonnet 5.5 with the old wording and 0/9 on both with the new one; the explicit requests picked it 9/9 with both.
+
 ## 0.31.0 - 2026-12-17
 
 - `rules/core.md` (`§ End of every reply`, `§ Finishing work`, `§ Session purpose`), `rules/modifiers/coded-offers.md`, and `skills/hr-what-next/SKILL.md` tighten mid-task parking to explicitly ban fixing or filing issues for unrelated findings during active work, keep parked items out of mid-task offers, and add one grouped post-completion follow-up offer for remaining unmoved parked items once the session's purpose is finished and any owned changes are landed (spin off into new top-level conversation(s), handle next in this conversation, file issues or drop, without investigating, acting on or dropping them first, keeping each parked ledger line separate); `evals/end-of-reply` adds `maxQuestions` and `requiredInOffer` and updates `scenarios/parked-after-purpose.md` and `grade.mjs` to check the grouped offer.

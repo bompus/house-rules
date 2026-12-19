@@ -1,13 +1,13 @@
 ---
 name: hr-ponytail
-description: "Prefer the simplest adequate implementation: reuse, standard library and platform features before custom complexity. Use for coding tasks or explicit requests to apply Ponytail, YAGNI or reduce over-engineering; do not extend the coding workflow to unrelated tasks."
+description: "Prefer the simplest adequate implementation: reuse, standard library and platform features before custom complexity. Use only when the user invokes /hr-ponytail or explicitly asks for Ponytail, YAGNI or less over-engineering; not a default for every coding task."
 argument-hint: "[lite|full|ultra|off]"
 license: MIT
 metadata:
   upstream: https://github.com/DietrichGebert/ponytail
   upstream_ref: 4b36f09c2754e7663f93afe1ee8b79b684e59356
   upstream_path: skills/ponytail/SKILL.md
-  house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files, pre-commit layer ablation, turn discipline and contract preservation"
+  house_rules_patches: "Portable provenance; hr- skill names; readable names, prefer extending existing files, pre-commit layer ablation, turn discipline and contract preservation; explicit-request trigger"
 ---
 
 # Ponytail
@@ -19,7 +19,7 @@ variable names into unreadable shorthand.
 
 ## Scope and intensity
 
-Apply to coding work at **full** by default. Retain the user's chosen
+Apply at **full** when invoked without a level. Retain the user's chosen
 `/hr-ponytail lite|full|ultra` intensity for later coding work in this session,
 without carrying coding procedures into unrelated tasks. "stop ponytail" or
 "normal mode" turns it off.
