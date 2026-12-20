@@ -1,6 +1,6 @@
 // SVG accessibility, WCAG AA contrast, and reproducible asset generator tests.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -154,4 +154,11 @@ test("social-preview.png is a valid 1280x640 PNG and README references the dual-
   );
   assert.match(readme, /src="docs\/assets\/overview-light\.svg\?v=\d+"/);
   assert.doesNotMatch(readme, /docs\/assets\/(?:banner-(?:dark|light)|overview)\.png/);
+
+  for (const legacyPng of ["banner-dark.png", "banner-light.png", "overview.png"]) {
+    assert.ok(
+      existsSync(join(assetsDir, legacyPng)),
+      `docs/assets/${legacyPng} must remain for published npm READMEs referencing HEAD`,
+    );
+  }
 });

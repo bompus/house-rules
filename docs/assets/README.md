@@ -13,6 +13,9 @@ All banner, overview, and social-preview artwork is generated from
 - `social-preview.png` (1280 × 640) is the raster export uploaded by hand in the
   repository's Settings under Social preview (GitHub does not read it from this
   folder automatically; remake and upload it whenever the banner changes).
+- `banner-dark.png`, `banner-light.png`, and `overview.png` stay in place as
+  compatibility assets for previously published npm READMEs that reference
+  `HEAD/docs/assets/*.png`; the current `README.md` uses the generated SVGs above.
 
 Regenerate the SVG assets (no external tools required):
 
