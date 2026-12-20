@@ -167,8 +167,8 @@ export function loadExpectedDocs(rootDir) {
   };
 
   const pkgNodeMin = requireMatch(
-    String(pkg.engines?.node ?? ""),
-    />=\s*([\d.]+)/,
+    String(pkg.engines?.node ?? "").trim(),
+    /^>=\s*(\d+(?:\.\d+){0,2})$/,
     "package.json engines.node",
   );
   const shBunMin = requireMatch(installSh, /newest bun ([\d.]+)/, "install.sh bun min");
