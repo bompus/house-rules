@@ -183,4 +183,19 @@ test("detects drift in core reference list and historical eval replay scores", (
       e.includes("eval replay rules scores"),
     ),
   );
+
+  const capRuns =
+    expected.evalReplay.runsWord.charAt(0).toUpperCase() + expected.evalReplay.runsWord.slice(1);
+  const wrongRuns = countWord(expected.evalReplay.runsCount + 1);
+  const capWrongRuns = wrongRuns.charAt(0).toUpperCase() + wrongRuns.slice(1);
+  const badRunsCaveat = mutateOnce(
+    readme,
+    `${capRuns} runs per scenario is a small sample`,
+    `${capWrongRuns} runs per scenario is a small sample`,
+  );
+  assert.ok(
+    checkDocNumbers({ rootDir, readmeText: badRunsCaveat }).some((e) =>
+      e.includes("eval replay sample-size caveat"),
+    ),
+  );
 });

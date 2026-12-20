@@ -247,7 +247,22 @@ export function loadExpectedDocs(rootDir) {
     /all (\d+) scenarios/,
     "eval replay scenario count",
   );
+  const evalRunsToken = requireMatch(
+    resultsSection,
+    /all \d+ scenarios,\s+([a-z0-9]+)\s+runs per scenario/i,
+    "eval replay runs per scenario",
+  ).toLowerCase();
+  const evalRunsCount = COUNT_WORDS.indexOf(evalRunsToken);
+  const evalRunsNum = evalRunsCount !== -1 ? evalRunsCount : Number(evalRunsToken);
   const evalTotal = requireMatch(resultsSection, /count of (\d+)/, "eval replay total replies");
+  if (!Number.isInteger(evalRunsNum) || evalRunsNum <= 0) {
+    throw new Error(`Could not parse numeric eval replay runs per scenario: ${evalRunsToken}`);
+  }
+  if (Number(evalScenarios) * evalRunsNum !== Number(evalTotal)) {
+    throw new Error(
+      `eval replay total (${evalTotal}) disagrees with ${evalScenarios} scenarios * ${evalRunsNum} runs`,
+    );
+  }
 
   /** @param {string} model */
   const parseScoreRow = (model) => {
@@ -299,6 +314,8 @@ export function loadExpectedDocs(rootDir) {
       rev: evalRev,
       claude: evalClaude,
       scenarios: evalScenarios,
+      runsWord: countWord(evalRunsNum),
+      runsCount: evalRunsNum,
       total: evalTotal,
       opus: parseScoreRow("Opus 5.5"),
       sonnet: parseScoreRow("Sonnet 5.5"),
@@ -508,10 +525,16 @@ export function checkDocNumbers({ rootDir, readmeText, configDocText }) {
     errors.push("README.md: missing ## Checking the rules against your models section");
   } else {
     const r = exp.evalReplay;
+    const capRunsWord = r.runsWord.charAt(0).toUpperCase() + r.runsWord.slice(1);
     expectPhrase(
       "README.md eval replay metadata",
       evalSection,
-      `A ${r.date} replay covered its ${r.scenarios} scenarios, two runs each, on Claude Code ${r.claude} only, at revision \`${r.rev}\``,
+      `A ${r.date} replay covered its ${r.scenarios} scenarios, ${r.runsWord} runs each, on Claude Code ${r.claude} only, at revision \`${r.rev}\``,
+    );
+    expectPhrase(
+      "README.md eval replay sample-size caveat",
+      evalSection,
+      `${capRunsWord} runs per scenario is a small sample`,
     );
     expectPhrase(
       "README.md eval replay rules scores",
