@@ -174,13 +174,13 @@ export function loadExpectedDocs(rootDir) {
   const shBunMin = requireMatch(installSh, /newest bun ([\d.]+)/, "install.sh bun min");
   const shBunOverrideMin = requireMatch(
     installSh,
-    /bun\*\)\s*min=([\d.]+)/,
+    /^\s*bun\*\)\s*min=([\d.]+)/m,
     "install.sh bun override min",
   );
   const shNodeMin = requireMatch(installSh, /newest node ([\d.]+)/, "install.sh node min");
   const shNodeOverrideMin = requireMatch(
     installSh,
-    /\*\)\s*min=([\d.]+)/,
+    /^\s*\*\)\s*min=([\d.]+)/m,
     "install.sh node override min",
   );
   const psBunMin = requireMatch(
