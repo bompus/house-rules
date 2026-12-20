@@ -100,7 +100,7 @@
       "route": "DeepSeek first-party API (or compatible router) through DeepSeek Harness",
       "efforts": ["low", "high", "max"],
       "timeDefinition": "wall clock summed over both repositories on dedicated idle Linux cloud machines (one leg per machine), so wall figures compare against other uncontended cloud rows",
-      "costDefinition": "real API bill at DeepSeek's off-peak rates ($0.15 cache miss / $0.003 cache hit / $0.60 output per MTok) rather than a list-rate subscription estimate, so listCostUsd is recorded as unknown; the board reports billed runs of $1.37 (low), $2.44 (high) and $3.25 (max) summed over both repositories",
+      "costDefinition": "real API bill at DeepSeek's off-peak rates rather than a list-rate subscription estimate, so listCostUsd is recorded as unknown; consult the board URL for per-effort billed totals summed over both repositories",
       "limitations": "Counts planted bugs, not review quality on real changes; ran on DeepSeek Harness (dsh 0.3.0-rc.2) against DeepSeek's off-peak API, so latency and cost differ on third-party routers or during weekday peak hours (2x API rate); open-weights model also reachable via OpenCode or compatible harnesses whose results can differ from DeepSeek Harness",
       "rationaleTail": "Suggest it as a low-cost seat from a different model family where the user allows DeepSeek routes and the effort; start at high, with max when wall-clock budget allows"
     },
