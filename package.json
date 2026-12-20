@@ -38,7 +38,8 @@
   },
   "scripts": {
     "typecheck": "bun --check --tsconfig-override tsconfig.check.json",
-    "check": "bun fmt --no-script --check && oxlint --deny-warnings . && bun run typecheck && ruff format --check . && ruff check . && bash scripts/check-shell.sh",
+    "check:docs": "bun scripts/check-docs.mjs --docs-only",
+    "check": "bun fmt --no-script --check && oxlint --deny-warnings . && bun run typecheck && ruff format --check . && ruff check . && bash scripts/check-shell.sh && bun run check:docs",
     "check:package": "node scripts/check-package.mjs"
   },
   "devDependencies": {
