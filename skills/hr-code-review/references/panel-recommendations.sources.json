@@ -64,6 +64,19 @@
       "status": "superseded"
     },
     {
+      "id": "gpt-6-3-astra-bug-hunt",
+      "profiles": ["balanced"],
+      "model": "gpt-6.3-astra",
+      "boardModel": "GPT-6.3 Astra",
+      "harness": "Codex CLI",
+      "boardHarness": "Codex CLI",
+      "route": "OpenAI Codex CLI on a ChatGPT account; no per-use price",
+      "efforts": ["medium", "high", "xhigh"],
+      "timeDefinition": "wall clock summed over both repositories on dedicated cloud machines (one leg per machine), not the laptop most other rows ran on, so it does not compare with them",
+      "limitations": "Counts planted bugs, not review quality on real changes; the board ran GPT-6.3 Astra on Codex 0.177.1 with file timestamps flattened (GPT-6.2 Astra ran 0.166.0), so a gap against earlier OpenAI rows is model plus client; the board also lists low and max rungs (and account-only ultra/persistent tiers) that this entry leaves out; list cost is an estimate, not what a ChatGPT plan charges",
+      "rationaleTail": "A lower effort supports a balanced starting point, not equivalence; suggest it where the user has a Codex plan and allows the model and effort"
+    },
+    {
       "id": "gpt-6-2-astra-bug-hunt",
       "profiles": ["balanced"],
       "model": "gpt-6.2-astra",
@@ -74,7 +87,22 @@
       "efforts": ["medium", "high", "xhigh"],
       "timeDefinition": "wall clock summed over both repositories on cloud machines, not the laptop most other rows ran on, so it does not compare with them",
       "limitations": "Counts planted bugs, not review quality on real changes; the board ran every GPT-6.2 row with file timestamps flattened and a newer Codex than earlier OpenAI rows, so a gap against them is model plus client plus machine; the board also lists low and max rungs that this entry leaves out; list cost is an estimate, not what a ChatGPT plan charges",
-      "rationaleTail": "A lower effort supports a balanced starting point, not equivalence; suggest it where the user has a Codex plan and allows the model and effort"
+      "rationaleTail": "A lower effort supports a balanced starting point, not equivalence; suggest it where the user has a Codex plan and allows the model and effort",
+      "status": "superseded"
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214-bug-hunt",
+      "profiles": ["balanced"],
+      "model": "deepseek-v4.1-flash-1214",
+      "boardModel": "DeepSeek V4.1 Flash 1214",
+      "harness": "DeepSeek Harness",
+      "boardHarness": "DeepSeek Harness / DeepSeek API",
+      "route": "DeepSeek first-party API (or compatible router) through DeepSeek Harness",
+      "efforts": ["low", "high", "max"],
+      "timeDefinition": "wall clock summed over both repositories on dedicated idle Linux cloud machines (one leg per machine), so wall figures compare against other uncontended cloud rows",
+      "costDefinition": "real API bill at DeepSeek's off-peak rates ($0.15 cache miss / $0.003 cache hit / $0.60 output per MTok) rather than a list-rate subscription estimate, so listCostUsd is recorded as unknown; the board reports billed runs of $1.37 (low), $2.44 (high) and $3.25 (max) summed over both repositories",
+      "limitations": "Counts planted bugs, not review quality on real changes; ran on DeepSeek Harness (dsh 0.3.0-rc.2) against DeepSeek's off-peak API, so latency and cost differ on third-party routers or during weekday peak hours (2x API rate); open-weights model also reachable via OpenCode or compatible harnesses whose results can differ from DeepSeek Harness",
+      "rationaleTail": "Suggest it as a low-cost seat from a different model family where the user allows DeepSeek routes and the effort; start at high, with max when wall-clock budget allows"
     },
     {
       "id": "gemini-4-neon-bug-hunt",

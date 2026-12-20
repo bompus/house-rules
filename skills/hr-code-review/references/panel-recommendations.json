@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-20",
   "entries": [
     {
       "id": "opus-5-5-bug-hunt",
@@ -33,7 +33,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says its machines were shared with other work for some rows, so times compare loosely at best",
@@ -67,7 +67,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "3 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3, out of 105",
       "timeDefinition": "wall clock summed over both repositories; the board says the machine was idle for these runs, so the times do not compare with the Opus entry's",
@@ -107,7 +107,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories in emulated Linux containers on a Mac mini (several legs concurrently on one shared account, with rate-limit retries on xhigh and max); the board notes walls do not compare with cloud-machine rows",
@@ -141,7 +141,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "2 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 2, out of 105",
       "timeDefinition": "active wall clock summed over both repositories; the board says its machine was shared with other work, and some runs were resumed in segments, so only active time is counted",
@@ -149,6 +149,46 @@
       "limitations": "Few runs per effort, and the board measures a median run-to-run move of about a point and a half on three-run configurations, so a gap of that size between efforts is not a difference; the board lists no high or lower rung; reachable only through a Muse Code subscription plan, so it fits a user who already has one; its usage draws on that plan's rolling windows, which the board does not measure",
       "rationale": "max fixed 42 and xhigh 41.5 of 105, a gap within the board's run-to-run spread, so the efforts are not distinguishable on fixed bugs. Suggest it as an additional seat from a different model family where the user has a Muse Code plan and allows the effort; start at xhigh, and use max only on request",
       "status": "superseded"
+    },
+    {
+      "id": "gpt-6-3-astra-bug-hunt",
+      "kind": "board",
+      "profiles": [
+        "balanced"
+      ],
+      "task": "Find planted bugs: 105 across two repositories, count fixed",
+      "model": "gpt-6.3-astra",
+      "harness": "Codex CLI",
+      "route": "OpenAI Codex CLI on a ChatGPT account; no per-use price",
+      "efforts": [
+        {
+          "effort": "medium",
+          "fixed": 52,
+          "listCostUsd": 11.1,
+          "wallMinutes": 21
+        },
+        {
+          "effort": "high",
+          "fixed": 59.7,
+          "listCostUsd": 19.32,
+          "wallMinutes": 38.9
+        },
+        {
+          "effort": "xhigh",
+          "fixed": 63.3,
+          "listCostUsd": 23.27,
+          "wallMinutes": 45.5
+        }
+      ],
+      "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
+      "checked": "2026-12-20",
+      "samples": "3 runs per effort, current rows; each run covers both repositories",
+      "metric": "planted bugs fixed, mean of 3, out of 105",
+      "timeDefinition": "wall clock summed over both repositories on dedicated cloud machines (one leg per machine), not the laptop most other rows ran on, so it does not compare with them",
+      "costDefinition": "list-rate API price estimated from usage counts, summed over both repositories; not an invoice or subscription billing",
+      "limitations": "Counts planted bugs, not review quality on real changes; the board ran GPT-6.3 Astra on Codex 0.177.1 with file timestamps flattened (GPT-6.2 Astra ran 0.166.0), so a gap against earlier OpenAI rows is model plus client; the board also lists low and max rungs (and account-only ultra/persistent tiers) that this entry leaves out; list cost is an estimate, not what a ChatGPT plan charges",
+      "rationale": "xhigh fixed the most (63.3 of 105); high fixed 3.6 fewer for 17% less cost and 15% less time; medium fixed 11.3 fewer for 52% less cost and 54% less time. A lower effort supports a balanced starting point, not equivalence; suggest it where the user has a Codex plan and allows the model and effort",
+      "status": "current"
     },
     {
       "id": "gpt-6-2-astra-bug-hunt",
@@ -181,13 +221,53 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "3 to 5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 3 to 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories on cloud machines, not the laptop most other rows ran on, so it does not compare with them",
       "costDefinition": "list-rate API price estimated from usage counts, summed over both repositories; not an invoice or subscription billing",
       "limitations": "Counts planted bugs, not review quality on real changes; the board ran every GPT-6.2 row with file timestamps flattened and a newer Codex than earlier OpenAI rows, so a gap against them is model plus client plus machine; the board also lists low and max rungs that this entry leaves out; list cost is an estimate, not what a ChatGPT plan charges",
       "rationale": "xhigh fixed the most (60.2 of 105); high (59.6) is within the board's run-to-run spread of it for 13% less cost and 42% less time; medium fixed 9.9 fewer for 46% less cost and 64% less time. A lower effort supports a balanced starting point, not equivalence; suggest it where the user has a Codex plan and allows the model and effort",
+      "status": "superseded"
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214-bug-hunt",
+      "kind": "board",
+      "profiles": [
+        "balanced"
+      ],
+      "task": "Find planted bugs: 105 across two repositories, count fixed",
+      "model": "deepseek-v4.1-flash-1214",
+      "harness": "DeepSeek Harness",
+      "route": "DeepSeek first-party API (or compatible router) through DeepSeek Harness",
+      "efforts": [
+        {
+          "effort": "low",
+          "fixed": 46.3,
+          "listCostUsd": "unknown",
+          "wallMinutes": 25.6
+        },
+        {
+          "effort": "high",
+          "fixed": 47.3,
+          "listCostUsd": "unknown",
+          "wallMinutes": 31.7
+        },
+        {
+          "effort": "max",
+          "fixed": 49,
+          "listCostUsd": "unknown",
+          "wallMinutes": 48.7
+        }
+      ],
+      "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
+      "checked": "2026-12-20",
+      "samples": "3 runs per effort, current rows; each run covers both repositories",
+      "metric": "planted bugs fixed, mean of 3, out of 105",
+      "timeDefinition": "wall clock summed over both repositories on dedicated idle Linux cloud machines (one leg per machine), so wall figures compare against other uncontended cloud rows",
+      "costDefinition": "real API bill at DeepSeek's off-peak rates ($0.15 cache miss / $0.003 cache hit / $0.60 output per MTok) rather than a list-rate subscription estimate, so listCostUsd is recorded as unknown; the board reports billed runs of $1.37 (low), $2.44 (high) and $3.25 (max) summed over both repositories",
+      "limitations": "Counts planted bugs, not review quality on real changes; ran on DeepSeek Harness (dsh 0.3.0-rc.2) against DeepSeek's off-peak API, so latency and cost differ on third-party routers or during weekday peak hours (2x API rate); open-weights model also reachable via OpenCode or compatible harnesses whose results can differ from DeepSeek Harness",
+      "rationale": "max fixed the most (49 of 105); high fixed 1.7 fewer for 35% less time; low fixed 2.7 fewer for 47% less time. Suggest it as a low-cost seat from a different model family where the user allows DeepSeek routes and the effort; start at high, with max when wall-clock budget allows",
       "status": "current"
     },
     {
@@ -215,7 +295,7 @@
         }
       ],
       "sourceUrl": "https://bughunt.productcompass.pm/data/benchmark.json",
-      "checked": "2026-12-11",
+      "checked": "2026-12-20",
       "samples": "5 runs per effort, current rows; each run covers both repositories",
       "metric": "planted bugs fixed, mean of 5, out of 105",
       "timeDefinition": "wall clock summed over both repositories on a laptop, excluding the waits for the subscription's usage windows to reopen",
