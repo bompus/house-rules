@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="house-rules-social-preview-title house-rules-social-preview-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="house-rules-social-preview-title">house-rules: Working rules and skills for AI coding agents</title>
+  <desc id="house-rules-social-preview-desc">house-rules banner: Working rules and skills for AI coding agents — Core rules, Opt-in modifiers, Your own layer, Each repo's AGENTS.md. One composed rules file · Linux, macOS, Windows · MIT.</desc>
+  <defs>
+    <linearGradient id="house-rules-social-preview-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b18"/>
+      <stop offset="55%" stop-color="#0a1024"/>
+      <stop offset="100%" stop-color="#081220"/>
+    </linearGradient>
+    <radialGradient id="house-rules-social-preview-glow-a" cx="86%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="house-rules-social-preview-glow-b" cx="10%" cy="92%" r="52%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="house-rules-social-preview-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="house-rules-social-preview-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="50%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#house-rules-social-preview-bg)"/>
+  <rect width="1280" height="640" fill="url(#house-rules-social-preview-grid)"/>
+  <rect width="1280" height="640" fill="url(#house-rules-social-preview-glow-a)"/>
+  <rect width="1280" height="640" fill="url(#house-rules-social-preview-glow-b)"/>
+  <g transform="translate(96, 108)">
+    <g aria-hidden="true" transform="translate(0, 0)">
+    <g transform="scale(0.86)">
+      <rect x="0" y="0" width="112" height="20" rx="10" fill="#f472b6" opacity="0.82"/>
+      <rect x="0" y="28" width="112" height="20" rx="10" fill="#a78bfa" opacity="0.88"/>
+      <rect x="0" y="56" width="112" height="20" rx="10" fill="#60a5fa" opacity="0.94"/>
+      <rect x="0" y="84" width="112" height="20" rx="10" fill="#5eead4" opacity="1.00"/>
+    </g>
+    </g>
+    <text x="0" y="212" font-size="104" font-weight="800" letter-spacing="-2.5" fill="url(#house-rules-social-preview-brand)">house-rules</text>
+    <text x="2" y="268" font-size="34" font-weight="400" fill="#cbd5e1">Working rules and skills for AI coding agents</text>
+    <g transform="translate(0, 306)">
+      <rect x="0" y="0" width="132" height="42" rx="21" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="66" y="27" font-size="18" font-weight="600" fill="#e2e8f0" text-anchor="middle">Core rules</text>
+      <rect x="144" y="0" width="191" height="42" rx="21" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="239.5" y="27" font-size="18" font-weight="600" fill="#e2e8f0" text-anchor="middle">Opt-in modifiers</text>
+      <rect x="347" y="0" width="175" height="42" rx="21" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="434.5" y="27" font-size="18" font-weight="600" fill="#e2e8f0" text-anchor="middle">Your own layer</text>
+      <rect x="534" y="0" width="253" height="42" rx="21" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="660.5" y="27" font-size="18" font-weight="600" fill="#e2e8f0" text-anchor="middle">Each repo's AGENTS.md</text>
+    </g>
+  </g>
+  <text x="96" y="586" font-size="21" font-weight="400" fill="#94a3b8">One composed rules file · Linux, macOS, Windows · MIT</text>
+  <text x="1184" y="586" font-size="21" font-weight="700" fill="#e2e8f0" text-anchor="end">github.com/bompus/house-rules</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="house-rules-overview-light-title house-rules-overview-light-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="house-rules-overview-light-title">house-rules overview: four composed layers and fresh-install defaults</title>
+  <desc id="house-rules-overview-light-desc">The four layers: Core, Opt-in modifiers, and Your layer compose into one rules file, and Each repository's AGENTS.md adds to it. A fresh install starts with core rules on, modifiers off, 8 skills selected, and your repository's AGENTS.md.</desc>
+  <defs>
+    <linearGradient id="house-rules-overview-light-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#eef6f8"/>
+    </linearGradient>
+    <radialGradient id="house-rules-overview-light-glow-a" cx="86%" cy="12%" r="48%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="house-rules-overview-light-glow-b" cx="12%" cy="90%" r="52%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="house-rules-overview-light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="url(#house-rules-overview-light-bg)"/>
+  <rect width="1200" height="675" fill="url(#house-rules-overview-light-grid)"/>
+  <rect width="1200" height="675" fill="url(#house-rules-overview-light-glow-a)"/>
+  <rect width="1200" height="675" fill="url(#house-rules-overview-light-glow-b)"/>
+  <g transform="translate(56, 44)">
+    <rect x="0" y="0" width="144" height="28" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-opacity="0.7" stroke-width="1.2"/>
+    <circle cx="18" cy="14" r="4" fill="#7c3aed" aria-hidden="true"/>
+    <text x="31" y="19" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#4c1d95">HOUSE-RULES</text>
+    <text x="0" y="84" font-size="44" font-weight="800" letter-spacing="-1" fill="#0f172a">Working rules for coding agents</text>
+    <text x="0" y="116" font-size="18.5" font-weight="400" fill="#334155">One rules file composed from layers · plus skills · MIT</text>
+  </g>
+  <g transform="translate(56, 206)">
+    <text x="0" y="0" font-size="13" font-weight="700" letter-spacing="1.6" fill="#475569">THE FOUR LAYERS</text>
+    <g transform="translate(0, 22)">
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="516" height="72" rx="12" fill="#ffffff" stroke="#be185d" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#0f172a">Each repository's AGENTS.md</text>
+      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#334155">project facts and checks; adds, never replaces</text>
+      <circle cx="486" cy="36" r="7" fill="#db2777" aria-hidden="true"/>
+    </g>
+    <g transform="translate(0, 84)">
+      <rect x="0" y="0" width="516" height="72" rx="12" fill="#ffffff" stroke="#6d28d9" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#0f172a">Your layer</text>
+      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#334155">your own sections and skills</text>
+      <circle cx="486" cy="36" r="7" fill="#7c3aed" aria-hidden="true"/>
+    </g>
+    <g transform="translate(0, 168)">
+      <rect x="0" y="0" width="516" height="72" rx="12" fill="#ffffff" stroke="#1d4ed8" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#0f172a">Opt-in modifiers</text>
+      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#334155">landing, plans, multi-agent, and more</text>
+      <circle cx="486" cy="36" r="7" fill="#2563eb" aria-hidden="true"/>
+    </g>
+    <g transform="translate(0, 252)">
+      <rect x="0" y="0" width="516" height="72" rx="12" fill="#ffffff" stroke="#0f766e" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#0f172a">Core</text>
+      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#334155">the base every setup gets, end-of-reply check first</text>
+      <circle cx="486" cy="36" r="7" fill="#0f766e" aria-hidden="true"/>
+    </g>
+    </g>
+  </g>
+  <g transform="translate(588, 206)">
+    <rect x="0" y="2" width="556" height="346" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+    <text x="24" y="38" font-size="20" font-weight="700" fill="#0f172a">What a fresh install gets</text>
+      <text x="24" y="76" font-size="17" font-weight="700" fill="#0f172a">Core rules</text>
+      <text x="532" y="76" font-size="16" font-weight="700" fill="#0f766e" text-anchor="end">on</text>
+      <text x="24" y="98" font-size="13.5" font-weight="400" fill="#475569">the end-of-reply check comes first</text>
+      <line x1="24" y1="124" x2="532" y2="124" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="24" y="150" font-size="17" font-weight="700" fill="#0f172a">Modifiers</text>
+      <text x="532" y="150" font-size="16" font-weight="700" fill="#0f766e" text-anchor="end">off</text>
+      <text x="24" y="172" font-size="13.5" font-weight="400" fill="#475569">enable only the preferences you want</text>
+      <line x1="24" y1="198" x2="532" y2="198" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="24" y="224" font-size="17" font-weight="700" fill="#0f172a">Skills</text>
+      <text x="532" y="224" font-size="16" font-weight="700" fill="#0f766e" text-anchor="end">8 selected</text>
+      <text x="24" y="246" font-size="13.5" font-weight="400" fill="#475569">setup, review, diagnosis, explanation, planning, tests, writing, remaining work</text>
+      <line x1="24" y1="272" x2="532" y2="272" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="24" y="298" font-size="17" font-weight="700" fill="#0f172a">Repository</text>
+      <text x="532" y="298" font-size="16" font-weight="700" fill="#0f766e" text-anchor="end">yours</text>
+      <text x="24" y="320" font-size="13.5" font-weight="400" fill="#475569">its AGENTS.md adds commands and safeguards</text>
+  </g>
+  <text x="56" y="634" font-size="14.5" font-weight="400" fill="#475569">Rules and skills for AI coding agents.</text>
+  <text x="1144" y="634" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="end">github.com/bompus/house-rules</text>
+</svg>

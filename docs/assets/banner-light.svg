@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="house-rules-banner-light-title house-rules-banner-light-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="house-rules-banner-light-title">house-rules: Working rules and skills for AI coding agents</title>
+  <desc id="house-rules-banner-light-desc">house-rules banner: Working rules and skills for AI coding agents — Core rules, Opt-in modifiers, Your own layer, Each repo's AGENTS.md.</desc>
+  <defs>
+    <linearGradient id="house-rules-banner-light-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#eef6f8"/>
+    </linearGradient>
+    <radialGradient id="house-rules-banner-light-glow-a" cx="86%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="house-rules-banner-light-glow-b" cx="10%" cy="92%" r="52%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="house-rules-banner-light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="house-rules-banner-light-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="50%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#house-rules-banner-light-bg)"/>
+  <rect width="1280" height="320" fill="url(#house-rules-banner-light-grid)"/>
+  <rect width="1280" height="320" fill="url(#house-rules-banner-light-glow-a)"/>
+  <rect width="1280" height="320" fill="url(#house-rules-banner-light-glow-b)"/>
+  <g transform="translate(88, 68)">
+    <g aria-hidden="true" transform="translate(0, 38)">
+      <rect x="0" y="0" width="112" height="20" rx="10" fill="#db2777" opacity="0.82"/>
+      <rect x="0" y="28" width="112" height="20" rx="10" fill="#7c3aed" opacity="0.88"/>
+      <rect x="0" y="56" width="112" height="20" rx="10" fill="#2563eb" opacity="0.94"/>
+      <rect x="0" y="84" width="112" height="20" rx="10" fill="#0f766e" opacity="1.00"/>
+    </g>
+    <g transform="translate(158, 0)">
+      <text x="0" y="72" font-size="74" font-weight="800" letter-spacing="-2" fill="url(#house-rules-banner-light-brand)">house-rules</text>
+      <text x="2" y="114" font-size="25" font-weight="400" fill="#334155">Working rules and skills for AI coding agents</text>
+      <g transform="translate(0, 140)">
+      <rect x="0" y="0" width="112" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="56" y="22" font-size="15.5" font-weight="600" fill="#0f172a" text-anchor="middle">Core rules</text>
+      <rect x="124" y="0" width="162" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="205" y="22" font-size="15.5" font-weight="600" fill="#0f172a" text-anchor="middle">Opt-in modifiers</text>
+      <rect x="298" y="0" width="148" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="372" y="22" font-size="15.5" font-weight="600" fill="#0f172a" text-anchor="middle">Your own layer</text>
+      <rect x="458" y="0" width="214" height="34" rx="17" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+      <text x="565" y="22" font-size="15.5" font-weight="600" fill="#0f172a" text-anchor="middle">Each repo's AGENTS.md</text>
+      </g>
+    </g>
+  </g>
+</svg>
