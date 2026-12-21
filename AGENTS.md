@@ -30,9 +30,13 @@ there, close the pull request with a comment naming the landing commit.
 
 ## Releases
 
-A change users will notice gets a `CHANGELOG.md` entry under `Unreleased`
-in the same commit. Land independently verified changes through the normal
-landing path; landing a pull request does not require a tag or release.
+A change users will notice gets a short, plain-language, user-facing one-line
+`CHANGELOG.md` entry under `Unreleased` (grouped by `### Added`, `### Changed`,
+`### Fixed` or `### Removed`) in the same commit. Omit internal implementation
+dumps, file or function inventories, transient benchmark prose and
+multi-sentence paragraphs, while keeping breaking changes, upgrade steps and
+required user actions clear. Land independently verified changes through the
+normal landing path; landing a pull request does not require a tag or release.
 Changelog entries describe completed changes. Keep unfinished work in the
 task plan rather than the changelog.
 

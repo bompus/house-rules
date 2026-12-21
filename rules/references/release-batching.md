@@ -68,12 +68,15 @@ commit was cut too early.
 Audit the pending changelog entries at the same point on every version bump,
 public or private, and land the corrected changelog first. Check each entry
 against the code that will ship: names, commands, counts and figures are
-verified, not copied, and no transient number stays. Keep entries plain and no
-longer than their reader needs. Merge entries that describe iterations of one
-concern into one entry that states the final behavior; how a change evolved
-stays in git. Keep whole any entry a user must act on (a breaking change, an
-upgrade or a repair step); never merge it away. An urgent release does not narrow
-this audit.
+verified, not copied, and no transient number stays. Format entries as short,
+plain-language, user-facing one-line bullets grouped under standard Keep a
+Changelog headings (`### Added`, `### Changed`, `### Fixed`, `### Removed`),
+omitting internal implementation dumps, file or function inventories, transient
+benchmark prose and multi-sentence paragraphs. Merge entries that describe
+iterations of one concern into one entry that states the final behavior; how a
+change evolved stays in git. Keep actionable breaking changes, upgrade steps
+and required user actions clear and intact without burying them in
+implementation detail. An urgent release does not narrow this audit.
 
 Recheck affected claims when the candidate or supporting evidence changes.
 Before publishing, resolve unsupported or contradictory claims by correcting,

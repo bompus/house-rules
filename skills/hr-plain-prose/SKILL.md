@@ -1,6 +1,6 @@
 ---
 name: hr-plain-prose
-description: Revise text a person will read (commit messages, PR descriptions, docs, code comments, replies, the final report on a task) so it is plain, specific and free of AI tells. Use when drafting or revising human-facing text, even a short message or reply, or when asked to "unslop" text or make it sound less generated.
+description: Revise text a person will read (commit messages, PR descriptions, changelogs, docs, code comments, replies, the final report on a task) so it is plain, specific and free of AI tells. Use when drafting or revising human-facing text, even a short message or reply, or when asked to "unslop" text or make it sound less generated.
 ---
 
 # Plain prose
@@ -222,6 +222,16 @@ comments, commit messages or pull request text. Wording such as "changed from",
 who never saw the session, and say what the code does now and why. Where an old
 behavior must be kept, name the actual constraint instead of writing "preserve
 the existing behavior".
+
+## Changelogs
+
+Write `CHANGELOG.md` entries as short, plain-language, user-facing one-line
+bullets grouped under standard Keep a Changelog headings (`### Added`,
+`### Changed`, `### Fixed`, `### Removed`). Omit internal implementation dumps,
+file or function inventories, transient benchmark prose and sprawling
+multi-sentence paragraphs; how a change evolved stays in git. Keep breaking
+changes, upgrade steps and required user actions clear and intact without
+burying them in implementation detail.
 
 ## Do not overcorrect
 

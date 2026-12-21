@@ -143,6 +143,8 @@ const SECTIONS = [
     full: [
       /`hr-plain-prose` has the\s+full procedure/,
       /Operational references to available repository guidance/,
+      /Keep a Changelog headings/,
+      /Omit internal implementation dumps/,
     ],
   },
   {

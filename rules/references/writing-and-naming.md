@@ -10,8 +10,16 @@ message or harness-injected instruction in guidance (quote a message only as the
 failure); record what the runtime does not state: policy, safety rules, reasons and
 workarounds.
 
-Text a person will read (commit messages, pull requests, docs, replies) uses
+Text a person will read (commit messages, pull requests, changelogs, docs, replies) uses
 plain, specific language.
+
+Write `CHANGELOG.md` entries as short, plain-language, user-facing one-line
+bullets grouped under standard Keep a Changelog headings (`### Added`,
+`### Changed`, `### Fixed`, `### Removed`; include only the headings that apply).
+Omit internal implementation dumps, file or function inventories, transient
+benchmark prose and multi-sentence paragraphs; how a change evolved stays in
+git. Keep breaking changes, upgrade steps and required user actions clear and
+intact without burying them in implementation detail.
 
 In every reply, status note and question, write for a reader who has not seen
 your working notes. Name a thing by what it is or does, not by a label you
