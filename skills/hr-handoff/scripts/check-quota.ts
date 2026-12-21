@@ -508,6 +508,10 @@ export async function checkQuota(
         for await (const chunk of boundedText(activeReader)) {
           text += chunk;
         }
+        const exitCode = await spawned.exited;
+        if (exitCode !== 0) {
+          throw new Error("exit");
+        }
         return JSON.parse(text) as Usage;
       })();
       windows = weeklyWindows(provider, await Promise.race([readAll, timeout]), model);

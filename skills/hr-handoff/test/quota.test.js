@@ -610,3 +610,32 @@ test("deadline exits the process even when a descendant inherits stdout", async 
   expect(result.status).toBe("unavailable");
   expect(result.windows).toEqual([]);
 });
+
+test("AGY ignores valid low-quota JSON when the command exits nonzero", async () => {
+  const payload = JSON.stringify({
+    command: {
+      name: "usage",
+      data: {
+        groups: [
+          {
+            name: "Gemini Models",
+            buckets: [
+              { window: "weekly", remaining_fraction: 0.04, reset_time: "2099-01-01T00:00:00Z" },
+            ],
+          },
+        ],
+      },
+    },
+  });
+  const ok = await checkQuota("agy", "gemini-3.8-flash-high", {
+    command: [process.execPath, "-e", `console.log(${JSON.stringify(payload)})`],
+  });
+  expect(ok.status).toBe("available");
+  expect(ok.lowQuota).toBe(true);
+  const failed = await checkQuota("agy", "gemini-3.8-flash-high", {
+    command: [process.execPath, "-e", `console.log(${JSON.stringify(payload)}); process.exit(3)`],
+  });
+  expect(failed.status).toBe("unavailable");
+  expect(failed.windows).toEqual([]);
+  expect(failed.lowQuota).toBe(false);
+});
