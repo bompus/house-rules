@@ -4,6 +4,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+- Added `hr-rust` (`skills/hr-rust/SKILL.md`), a measured checklist for Rust release profiles, PGO trade-offs, allocator/mmap RSS control, compact storage/indexing patterns, and zero-dependency Bun/Node.js native `cdylib` bindings.
 - Switched `README.md` from raster banner/overview PNGs and the Playwright-dependent `docs/assets/build-assets.ts` to a zero-dependency SVG generator (`scripts/make-banners.mjs`) producing dual-theme accessible SVGs (`docs/assets/banner-{dark,light}.svg`, `docs/assets/overview-{dark,light}.svg`, `docs/assets/social-preview.svg`) and `docs/assets/social-preview.png` (`--png`), verified by `test/visuals.test.mjs` (retaining legacy `banner-dark.png`, `banner-light.png`, and `overview.png` for previously published npm READMEs referencing `HEAD`).
 
 - `hr-code-review`'s `references/panel-recommendations.json` and `panel-recommendations.sources.json` are refreshed from the Bug Hunt board (fetched `2026-12-20`), adding OpenAI GPT-6.3 Astra (`gpt-6.3-astra` at `medium`, `high`, and `xhigh`) as the current Codex CLI seat, marking `gpt-6.2-astra` superseded, and adding DeepSeek V4.1 Flash 1214 (`deepseek-v4.1-flash-1214` at `low`, `high`, and `max`).
