@@ -56,11 +56,14 @@ record their hashes and the executed artifact's identity. Agreement across
 runtimes alone does not verify the intended artifact. Keep these fixed across
 repeated arms; reject mixed versions when resuming a checkpoint.
 
-For controlled comparisons (including model or agent evaluations), both arms use
-the same model, effort and settings. If a model or route becomes unavailable
-mid-comparison, retain the failed attempts and restart both arms into a fresh
-output directory with the fallback; never pool results across different models
-or fallbacks, and never use a stronger fallback to establish a weaker model's
+For controlled comparisons, match model, effort and settings across arms except
+for explicitly declared experimental variables (such as comparing two candidate
+models). If a model or route becomes unavailable mid-comparison, retain the
+failed attempts: when the unavailable model is a fixed control, restart both
+arms into a fresh output directory on the fallback without pooling results
+across models; when it is a candidate under test, mark that comparison
+incomplete and treat any replacement candidate as a separately declared
+comparison. Never use a stronger fallback to establish a weaker model's
 sufficiency.
 
 Compare runtime knobs within the same build. Use equivalent outputs, release

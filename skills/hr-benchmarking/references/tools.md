@@ -211,19 +211,23 @@ because it changes other sessions' CPU placement:
 
 1. Choose benchmark CPUs as whole physical cores (including SMT siblings) and
    pin every arm, its runtime or browser, and its children to them.
-2. Move every other thread you are permitted to change off the benchmark CPUs,
-   recording each thread's PID, TID, birth ticks and original affinity without
-   stopping or signaling anything; threads that set their own affinity may stay
-   eligible and still count toward foreign CPU.
+2. Prefer a reversible group-level CPU restriction (such as a cpuset) that
+   covers descendants while preserving each thread's own affinity mask. Where
+   only per-thread affinity changes are available, limit fencing to workloads
+   whose descendant restoration can be established—decline the arm when shared
+   services may spawn persistent workers whose original mask cannot be
+   recovered—and record each existing thread's PID, TID, birth ticks and
+   original affinity without stopping or signaling anything; threads that set
+   their own affinity may stay eligible and still count toward foreign CPU.
 3. Gate on foreign CPU on the benchmark CPUs (`cpuBusyCores` minus only the
    recorded workload cgroup's interval CPU; do not subtract `reapedChildCores`,
    which can include earlier CPU). Verify every workload thread's affinity at
    batch start and end (or confine with a cpuset if the workload can widen its
    own affinity), reject batches that ran elsewhere, and record unfenced threads
    plus host-wide load as context.
-4. At the phase boundary—even on failure—restore recorded threads after checking
-   birth ticks, and repeat the census until no permitted thread started during
-   the window remains fenced. Report results as constrained to the pinned cores
+4. At the phase boundary—even on failure—release the group restriction, or
+   restore recorded threads after checking birth ticks and verify no tracked
+   descendant remains fenced. Report results as constrained to the pinned cores
    and record processes you could not fence.
 
 ## Profiling and debugging
@@ -253,10 +257,14 @@ Split waiting from working before relying on on-CPU samples by comparing wall
 time with the thread's own CPU time (`/proc/thread-self/stat` fields 14 and 15
 in clock ticks) or whole-process CPU (`/proc/self/stat`): wall time far above
 CPU time indicates off-CPU time (blocking I/O, lock waits, or runnable time
-awaiting scheduling or CPU quota) that on-CPU samples will not explain. For
-worker-thread scaling, time 1 worker against N doing the same fixed work and
-diff per-function self samples per worker (`perf script -F pid,tid,ip,sym`,
-filtering `tid != pid`).
+awaiting scheduling or CPU quota) that on-CPU samples will not explain.
+
+For worker-thread scaling, time 1 worker against N doing the same fixed work and
+diff per-function self samples per processing worker
+(`perf script -F pid,tid,ip,sym`). Filtering `tid != pid` only excludes the
+process leader, so match samples to the actual worker TIDs using recorded worker
+identities or verified thread metadata and keep runtime background threads (GC,
+I/O, pool helpers) out of processing-worker totals.
 
 If `perf report` stalls while expanding a large binary's inline frames, try
 `perf report --stdio --no-inline`. This omits inline-call expansion, so record
