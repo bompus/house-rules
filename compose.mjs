@@ -12,7 +12,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { composeConfiguration, configurationPath, modifierList } from "./composition.mjs";
@@ -183,11 +183,12 @@ function main(argv) {
     process.stdout.write(rules);
   }
   if (skillsOut) {
-    // Skill tests stay in the source checkout; hosts get only what the skill uses.
+    // Skill tests and Python bytecode caches stay in the source checkout; hosts get only what the skill uses.
     for (const [name, from] of skills) {
       cpSync(from, join(skillsOut, name), {
         recursive: true,
-        filter: (src) => src !== join(from, "test"),
+        filter: (src) =>
+          src === from || (src !== join(from, "test") && basename(src) !== "__pycache__"),
       });
     }
     for (const f of NOTICES) {

@@ -8,6 +8,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
 
+### Fixed
+
+- `compose.mjs` skips `__pycache__` directories when copying skills into `--skills-out`.
+
 ## 0.32.0 - 2026-12-21
 
 ### Added

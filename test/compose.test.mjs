@@ -444,6 +444,35 @@ test("a config's own directory is its layer, and layer skills replace base skill
   );
 });
 
+test("--skills-out excludes skill __pycache__ directories at any depth", (t) => {
+  const dir = scratch(t);
+  const skill = join(dir, "skills", "py-helper");
+  mkdirSync(join(skill, "scripts", "__pycache__"), { recursive: true });
+  mkdirSync(join(skill, "__pycache__"), { recursive: true });
+  mkdirSync(join(skill, "test"), { recursive: true });
+  writeFileSync(join(skill, "SKILL.md"), "---\nname: py-helper\n---\nhelper");
+  writeFileSync(join(skill, "scripts", "run.py"), "print('ok')\n");
+  writeFileSync(join(skill, "scripts", "__pycache__", "run.cpython-312.pyc"), "bytecode");
+  writeFileSync(join(skill, "__pycache__", "top.cpython-312.pyc"), "bytecode");
+  writeFileSync(join(skill, "test", "run.test.mjs"), "");
+  writeFileSync(join(dir, "house-rules.json"), "{}");
+  composeCli([
+    "--config",
+    join(dir, "house-rules.json"),
+    "--out",
+    join(dir, "rules.md"),
+    "--skills-out",
+    join(dir, "out"),
+  ]);
+  assert.equal(
+    readFileSync(join(dir, "out", "py-helper", "scripts", "run.py"), "utf8"),
+    "print('ok')\n",
+  );
+  assert.equal(existsSync(join(dir, "out", "py-helper", "scripts", "__pycache__")), false);
+  assert.equal(existsSync(join(dir, "out", "py-helper", "__pycache__")), false);
+  assert.equal(existsSync(join(dir, "out", "py-helper", "test")), false);
+});
+
 test("every shipped skill's description parses as one line of text", () => {
   for (const name of readdirSync(join(root, "skills"))) {
     const file = join(root, "skills", name, "SKILL.md");
