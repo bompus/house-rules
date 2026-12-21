@@ -339,6 +339,73 @@ test("Grok omitted zero percents read as 0% used", () => {
       resetsAt: "2026-09-20T00:00:00.000Z",
     },
   ]);
+  expect(weeklyWindows("grok", {}, "grok-4.7", NOW)).toEqual([]);
+  expect(
+    weeklyWindows(
+      "grok",
+      { config: { currentPeriod: { type: "UNKNOWN_PERIOD", end: "2026-09-20T00:00:00Z" } } },
+      "grok-4.7",
+      NOW,
+    ),
+  ).toEqual([]);
+});
+
+test("HTTP responses over 1 MiB are rejected as unavailable", async () => {
+  const grokDir = grokHome("must-not-escape");
+  const bigChunk = new Uint8Array(600_000).fill(97);
+  const result = await checkQuota("grok", "grok-4.7", {
+    env: { GROK_HOME: grokDir },
+    request: async () => ({
+      ok: true,
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(bigChunk);
+          controller.enqueue(bigChunk);
+          controller.close();
+        },
+      }),
+      json: async () => ({}),
+    }),
+  });
+  expect(result.status).toBe("unavailable");
+  expect(result.windows).toEqual([]);
+});
+
+test("Claude isolation env vars override inherited caller settings", async () => {
+  const result = await checkQuota("claude", "claude-opus-5", {
+    env: {
+      ENABLE_CLAUDEAI_MCP_SERVERS: "true",
+      CLAUDE_CODE_AUTO_CONNECT_IDE: "1",
+      CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL: "0",
+    },
+    command: [
+      process.execPath,
+      "-e",
+      `
+      if (
+        process.env.ENABLE_CLAUDEAI_MCP_SERVERS !== "false" ||
+        process.env.CLAUDE_CODE_AUTO_CONNECT_IDE !== "0" ||
+        process.env.CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL !== "1"
+      ) process.exit(9);
+      const reply = row => process.stdout.write(JSON.stringify(row) + "\\n");
+      const lines = require("node:readline").createInterface({ input: process.stdin });
+      lines.on("line", line => {
+        const row = JSON.parse(line);
+        if (row.request?.subtype === "initialize") {
+          reply({ type: "control_response", response: { request_id: "1", subtype: "success", response: {} } });
+        } else if (row.request?.subtype === "get_usage") {
+          reply({ type: "control_response", response: { request_id: "2", subtype: "success", response: {
+            rate_limits_available: true, rate_limits: { seven_day: { utilization: 10 } }
+          } } });
+        }
+      });
+    `,
+    ],
+  });
+  expect(result.status).toBe("available");
+  expect(result.windows).toEqual([
+    { label: "Claude overall weekly", usedPercent: 10, remainingPercent: 90 },
+  ]);
 });
 
 test("Cursor monthly uses the current model's pool, not the other pool", () => {
@@ -487,4 +554,19 @@ test("stalled, malformed and failed children finish bounded and return unknown",
       expect(result.lowQuota).toBe(false);
     }
   }
+});
+
+test("deadline completes even when a descendant inherits stdout", async () => {
+  const start = Date.now();
+  const result = await checkQuota("agy", "gemini-3.8-flash-high", {
+    command: [
+      process.execPath,
+      "-e",
+      `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 2500)"], { stdio: ["ignore", "inherit", "ignore"], detached: true }).unref(); setInterval(() => {}, 1000);`,
+    ],
+    timeoutMs: 100,
+  });
+  expect(Date.now() - start).toBeLessThan(1500);
+  expect(result.status).toBe("unavailable");
+  expect(result.windows).toEqual([]);
 });

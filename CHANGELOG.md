@@ -6,7 +6,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Added
 
-- `hr-handoff` adds `scripts/check-quota.ts` and `references/quota.md` to read subscription quota windows on explicit request without spending a model turn.
+- `hr-handoff` adds an opt-in quota helper and reference for reading subscription quota windows on request without spending a model turn.
 
 ### Changed
 

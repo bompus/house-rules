@@ -68,7 +68,7 @@ function allowanceKind(type: unknown): string | null {
   if (text.includes("week")) {
     return "weekly";
   }
-  return "allowance";
+  return null;
 }
 
 function cursorPool(model: string, result: Usage | undefined): "auto" | "api" {
@@ -147,7 +147,7 @@ export function weeklyWindows(
       }
       for (const bucket of group.buckets) {
         const kind = allowanceKind(bucket?.window);
-        if (!kind || kind === "allowance") {
+        if (!kind) {
           continue;
         }
         const remaining = bucket?.remaining_fraction;
@@ -227,6 +227,12 @@ function cursorToken(env: Env): string {
   return data.accessToken;
 }
 
+type FetchResponseLike = {
+  ok: boolean;
+  body?: ReadableStream<Uint8Array> | null;
+  text?: () => Promise<string>;
+  json: () => Promise<unknown>;
+};
 type FetchLike = (
   url: string,
   init?: {
@@ -235,8 +241,45 @@ type FetchLike = (
     body?: string;
     signal?: AbortSignal;
   },
-) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
+) => Promise<FetchResponseLike>;
 type Options = { command?: string[]; timeoutMs?: number; request?: FetchLike; env?: Env };
+
+const MAX_BYTES = 1048576;
+
+async function readBoundedResponseJson(res: FetchResponseLike): Promise<Usage> {
+  if (res.body) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    let text = "";
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        bytes += value.byteLength;
+        if (bytes > MAX_BYTES) {
+          await reader.cancel().catch(() => {});
+          throw new Error("response too large");
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
+    return JSON.parse(text) as Usage;
+  }
+  if (typeof res.text === "function") {
+    const text = await res.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_BYTES) {
+      throw new Error("response too large");
+    }
+    return JSON.parse(text) as Usage;
+  }
+  return (await res.json()) as Usage;
+}
 
 async function readHttpUsage(
   provider: Provider,
@@ -262,7 +305,7 @@ async function readHttpUsage(
   if (!res.ok) {
     throw new Error("http");
   }
-  return (await res.json()) as Usage;
+  return readBoundedResponseJson(res);
 }
 
 const isProvider = (value: unknown): value is Provider =>
@@ -396,9 +439,9 @@ export async function checkQuota(
   }
   const env: Env = { ...process.env, ...envOverrides };
   delete env.FORCE_CODE_TERMINAL;
-  env.ENABLE_CLAUDEAI_MCP_SERVERS ??= "false";
-  env.CLAUDE_CODE_AUTO_CONNECT_IDE ??= "0";
-  env.CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL ??= "1";
+  env.ENABLE_CLAUDEAI_MCP_SERVERS = "false";
+  env.CLAUDE_CODE_AUTO_CONNECT_IDE = "0";
+  env.CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL = "1";
   let windows: Window[] = [];
   if (provider === "grok" || provider === "cursor") {
     try {
@@ -422,16 +465,25 @@ export async function checkQuota(
       env,
     });
     const spawned = proc;
-    timer = setTimeout(() => spawned.kill("SIGKILL"), timeoutMs);
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        spawned.kill("SIGKILL");
+        void spawned.stdout.cancel().catch(() => {});
+        reject(new Error("timeout"));
+      }, timeoutMs);
+    });
     if (provider === "agy") {
       void proc.stdin.end();
-      let text = "";
-      for await (const chunk of boundedText(proc.stdout)) {
-        text += chunk;
-      }
-      windows = weeklyWindows(provider, JSON.parse(text) as Usage, model);
+      const readAll = (async () => {
+        let text = "";
+        for await (const chunk of boundedText(spawned.stdout)) {
+          text += chunk;
+        }
+        return JSON.parse(text) as Usage;
+      })();
+      windows = weeklyWindows(provider, await Promise.race([readAll, timeout]), model);
     } else {
-      const usage = await requestUsage(provider, proc);
+      const usage = await Promise.race([requestUsage(provider, spawned), timeout]);
       if (usage !== null) {
         windows = weeklyWindows(provider, usage, model);
       }
