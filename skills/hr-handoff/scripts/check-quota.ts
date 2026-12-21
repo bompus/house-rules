@@ -55,18 +55,21 @@ function agyGroupKind(group: AgyGroup | null, model: string): string | null {
 }
 
 function allowanceKind(type: unknown): string | null {
-  const text = String(type ?? "").toLowerCase();
-  if (/(?:5h|five[-\s]?hour|\bhour)/.test(text)) {
+  const text = String(type ?? "")
+    .trim()
+    .toLowerCase();
+  if (!text) {
     return null;
   }
-  if (/(?:daily|\bday\b)/.test(text)) {
+  const normalized = text.replace(/^usage_period_type_/, "");
+  if (normalized === "daily" || normalized === "day") {
     return "daily";
   }
-  if (text.includes("month")) {
-    return "monthly";
-  }
-  if (text.includes("week")) {
+  if (normalized === "weekly" || normalized === "week") {
     return "weekly";
+  }
+  if (normalized === "monthly" || normalized === "month") {
+    return "monthly";
   }
   return null;
 }
@@ -343,22 +346,41 @@ const cliCommand = (provider: Provider): string[] =>
           "",
         ];
 
-// Decoded stdout, stopping once the output passes 1 MiB.
-async function* boundedText(stdout: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
+type ByteReader = {
+  read(): Promise<{ done: boolean; value?: Uint8Array }>;
+  cancel(reason?: unknown): Promise<void>;
+  releaseLock(): void;
+};
+
+// Decoded stdout using an explicit reader so a timeout can cancel the locked stream directly.
+async function* boundedText(reader: ByteReader): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let bytes = 0;
-  for await (const chunk of stdout) {
-    bytes += chunk.length;
-    if (bytes > 1048576) {
-      return;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || !value) {
+        break;
+      }
+      bytes += value.byteLength;
+      if (bytes > MAX_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new Error("output too large");
+      }
+      yield decoder.decode(value, { stream: true });
     }
-    yield decoder.decode(chunk, { stream: true });
+    const tail = decoder.decode();
+    if (tail) {
+      yield tail;
+    }
+  } finally {
+    reader.releaseLock();
   }
 }
 
-async function* nonEmptyLines(stdout: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
+async function* nonEmptyLines(reader: ByteReader): AsyncGenerator<string> {
   let pending = "";
-  for await (const text of boundedText(stdout)) {
+  for await (const text of boundedText(reader)) {
     pending += text;
     let end;
     while ((end = pending.indexOf("\n")) >= 0) {
@@ -373,7 +395,11 @@ async function* nonEmptyLines(stdout: AsyncIterable<Uint8Array>): AsyncGenerator
 
 // Initializes the Codex app-server or Claude control channel, then asks it for usage. Returns the usage
 // response, or null when the CLI reports an error or exits first.
-async function requestUsage(provider: Provider, proc: Proc): Promise<Usage | null | undefined> {
+async function requestUsage(
+  provider: Provider,
+  proc: Proc,
+  reader: ByteReader,
+): Promise<Usage | null | undefined> {
   const send = (message: object) => void proc.stdin.write(JSON.stringify(message) + "\n");
   send(
     provider === "codex"
@@ -388,7 +414,7 @@ async function requestUsage(provider: Provider, proc: Proc): Promise<Usage | nul
       : { type: "control_request", request_id: "1", request: { subtype: "initialize" } },
   );
   let requested = false;
-  for await (const line of nonEmptyLines(proc.stdout)) {
+  for await (const line of nonEmptyLines(reader)) {
     const row: {
       id?: unknown;
       error?: unknown;
@@ -456,6 +482,7 @@ export async function checkQuota(
     return quotaResult(provider, model, windows);
   }
   let proc: Proc | undefined;
+  let reader: ByteReader | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     proc = Bun.spawn(command ?? cliCommand(provider), {
@@ -465,10 +492,12 @@ export async function checkQuota(
       env,
     });
     const spawned = proc;
+    const activeReader = spawned.stdout.getReader();
+    reader = activeReader;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         spawned.kill("SIGKILL");
-        void spawned.stdout.cancel().catch(() => {});
+        void activeReader.cancel().catch(() => {});
         reject(new Error("timeout"));
       }, timeoutMs);
     });
@@ -476,14 +505,14 @@ export async function checkQuota(
       void proc.stdin.end();
       const readAll = (async () => {
         let text = "";
-        for await (const chunk of boundedText(spawned.stdout)) {
+        for await (const chunk of boundedText(activeReader)) {
           text += chunk;
         }
         return JSON.parse(text) as Usage;
       })();
       windows = weeklyWindows(provider, await Promise.race([readAll, timeout]), model);
     } else {
-      const usage = await Promise.race([requestUsage(provider, spawned), timeout]);
+      const usage = await Promise.race([requestUsage(provider, spawned, activeReader), timeout]);
       if (usage !== null) {
         windows = weeklyWindows(provider, usage, model);
       }
@@ -492,6 +521,9 @@ export async function checkQuota(
     // Raw CLI output/errors can contain account details. Report only known quota fields.
   } finally {
     clearTimeout(timer);
+    if (reader) {
+      await reader.cancel().catch(() => {});
+    }
     if (proc) {
       await stop(proc);
     }

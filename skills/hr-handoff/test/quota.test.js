@@ -340,11 +340,41 @@ test("Grok omitted zero percents read as 0% used", () => {
     },
   ]);
   expect(weeklyWindows("grok", {}, "grok-4.7", NOW)).toEqual([]);
+  for (const periodType of [
+    "UNKNOWN_PERIOD",
+    "USAGE_PERIOD_TYPE_BIWEEKLY",
+    "biweekly",
+    "bimonthly",
+  ]) {
+    expect(
+      weeklyWindows(
+        "grok",
+        { config: { currentPeriod: { type: periodType, end: "2026-09-20T00:00:00Z" } } },
+        "grok-4.7",
+        NOW,
+      ),
+    ).toEqual([]);
+  }
   expect(
     weeklyWindows(
-      "grok",
-      { config: { currentPeriod: { type: "UNKNOWN_PERIOD", end: "2026-09-20T00:00:00Z" } } },
-      "grok-4.7",
+      "agy",
+      {
+        command: {
+          name: "usage",
+          data: {
+            groups: [
+              {
+                name: "Gemini Models",
+                buckets: [
+                  { window: "biweekly", remaining_fraction: 0.01 },
+                  { window: "bimonthly", remaining_fraction: 0.01 },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      "gemini-3.8-flash-high",
       NOW,
     ),
   ).toEqual([]);
@@ -556,17 +586,27 @@ test("stalled, malformed and failed children finish bounded and return unknown",
   }
 });
 
-test("deadline completes even when a descendant inherits stdout", async () => {
+test("deadline exits the process even when a descendant inherits stdout", async () => {
   const start = Date.now();
-  const result = await checkQuota("agy", "gemini-3.8-flash-high", {
-    command: [
+  const scriptPath = join(import.meta.dir, "..", "scripts", "check-quota.ts");
+  const child = Bun.spawn(
+    [
       process.execPath,
       "-e",
-      `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 2500)"], { stdio: ["ignore", "inherit", "ignore"], detached: true }).unref(); setInterval(() => {}, 1000);`,
+      `import { checkQuota } from ${JSON.stringify(scriptPath)};
+       const r = await checkQuota("agy", "gemini-3.8-flash-high", {
+         command: [process.execPath, "-e", 'require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 2500)"], { stdio: ["ignore", "inherit", "ignore"], detached: true }).unref(); setInterval(() => {}, 1000);'],
+         timeoutMs: 120,
+       });
+       console.log(JSON.stringify(r));`,
     ],
-    timeoutMs: 100,
-  });
+    { stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+  );
+  const out = await new Response(child.stdout).text();
+  const code = await child.exited;
+  expect(code).toBe(0);
   expect(Date.now() - start).toBeLessThan(1500);
+  const result = JSON.parse(out.trim());
   expect(result.status).toBe("unavailable");
   expect(result.windows).toEqual([]);
 });
