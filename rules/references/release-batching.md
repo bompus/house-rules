@@ -25,6 +25,23 @@ baseline, so say that and treat the publish as its first release. The
 recommendation is not permission to tag, publish or announce, and it does not
 hold a ready batch for unrelated work.
 
+Before every version bump, check for updated dependencies, open Dependabot or
+Renovate alerts and pull requests, and run each package manager's own
+vulnerability audit (`bun audit`, `npm audit`, `cargo audit`, or the ecosystem
+equivalent) across shipped, development and benchmark or comparison manifests.
+Do not rely on forge security alerts alone: they can miss lockfiles or
+ecosystems that the package manager's audit catches. Record the findings and
+land or explicitly defer each required update before cutting the release commit.
+
+Before cutting the release commit, re-run existing benchmarks (and any
+comparison or correctness screens) whenever an updated dependency, runtime,
+benchmark harness or compared competitor dependency could affect published
+metrics, and land the refreshed evidence first. Strictly CI, lint or
+formatter-only bumps that cannot affect runtime or benchmark behavior do not
+require a benchmark rerun. Where a rerun needs separate authorization, record
+the stale metrics as an unresolved accuracy blocker rather than publishing them
+unchecked.
+
 Before any release or public announcement, audit every public-facing
 material against the intended revision or artifact and current verified state:
 the README and package READMEs, comparisons, performance metrics, graphics and
