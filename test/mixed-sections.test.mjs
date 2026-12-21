@@ -247,6 +247,7 @@ const MOVED = {
     "Brief each worker with",
     "Give each item a check",
     "Number the items of a batch",
+    "A helper started read-only cannot save a result file",
   ],
   "Shared machine load": [
     "`nproc --all` ignores a cgroup CPU quota",

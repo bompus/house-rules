@@ -98,10 +98,14 @@ to `npm view`, so pass it there too.
 
 If a tag-triggered release workflow fails partway, do not click "Re-run failed
 jobs" after fixing the workflow on the default branch: a failed-job rerun
-replays the workflow file from the tag's original commit without the fix.
-Instead, use a `workflow_dispatch` workflow on the default branch that accepts
-the tag as an input and checks out that tag explicitly (separately from the
-workflow ref so it does not publish the branch tip).
+replays the workflow file from the tag's original commit without the fix. For
+workflows whose artifacts are not attested against the workflow event commit,
+use a `workflow_dispatch` workflow on the default branch that accepts the tag as
+an input and checks out that tag explicitly (separately from the workflow ref so
+it does not publish the branch tip). Where npm automatic provenance is enabled
+(which attests the workflow event's `GITHUB_SHA` and `GITHUB_REF`), cut a new
+release commit and tag from the corrected default branch instead of publishing
+an older tag under a newer dispatch SHA.
 
 When configuring an npm Trusted Publisher (OpenID Connect) for GitHub Actions
 on a workflow intended to publish directly (rather than using staged-publish
