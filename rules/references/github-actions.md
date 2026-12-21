@@ -96,15 +96,19 @@ leave less than about 31 minutes. Query the registry the publish used: a
 `publishConfig.registry` or a `--registry` given to `npm publish` does not apply
 to `npm view`, so pass it there too.
 
-If a tag-triggered release workflow fails partway, fix the cause on the default
-branch and dispatch a fresh run for the same tag from that branch rather than
-clicking "Re-run failed jobs": a failed-job rerun replays the workflow file from
-the tag's original commit without the fix.
+If a tag-triggered release workflow fails partway, do not click "Re-run failed
+jobs" after fixing the workflow on the default branch: a failed-job rerun
+replays the workflow file from the tag's original commit without the fix.
+Instead, use a `workflow_dispatch` workflow on the default branch that accepts
+the tag as an input and checks out that tag explicitly (separately from the
+workflow ref so it does not publish the branch tip).
 
-When configuring an npm Trusted Publisher (OpenID Connect) for GitHub Actions,
-enable direct `npm publish` under allowed actions (a new configuration permits
-only staged publishes until enabled) and complete the first publish within two
-days before a new configuration expires (otherwise delete and recreate it).
+When configuring an npm Trusted Publisher (OpenID Connect) for GitHub Actions
+on a workflow intended to publish directly (rather than using staged-publish
+approval), enable direct `npm publish` under allowed actions—a new
+configuration permits only staged publishes until enabled—and complete the
+first publish within two days before a newly created configuration expires
+(otherwise delete and recreate it).
 
 ### Forks and notifications
 
