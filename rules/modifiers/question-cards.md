@@ -27,17 +27,7 @@ chose text only (the opt-out above).
 
 1. Write the complete text offer first, with every part § Offers lists, then
    call the tool in the same reply. The card never replaces it, because some
-   hosts cannot show cards. On a host that folds earlier turn text behind a
-   pending card (such as T3 Code) and exposes a mid-turn `send_to_user` tool,
-   send the complete text offer (findings or answer the choice rests on, every
-   question and option, and the acceptance line) through `send_to_user`
-   immediately before calling the card tool, call the card in that same turn
-   only after `send_to_user` succeeds (never in the same parallel tool batch,
-   so a validation failure cannot leave a contextless card), keep each
-   `send_to_user` message under its 4,000-character limit (split sequentially
-   or shorten links if longer), and end with one line pointing to the offer
-   ("The offer is above."). Never place the answer only in the final message
-   after the card; a reply with no card keeps its offer in the final message.
+   hosts cannot show cards.
 2. One card question per offer question, in order, over several cards when the
    tool holds fewer questions. Each option keeps its text-offer label, code and
    "(Recommended)", such as `1a (Recommended) pylon`, with a description that
@@ -52,6 +42,18 @@ chose text only (the opt-out above).
    hosts add their own.
 3. Treat the card's answer as a typed reply naming the same options. On some
    hosts it arrives as a new turn.
+
+On a host that folds earlier turn text behind a pending card (such as T3 Code)
+and exposes a mid-turn `send_to_user` tool, send the complete text offer
+(findings or answer the choice rests on, every question and option, and the
+acceptance line) through `send_to_user` immediately before calling the card
+tool, call the card in that same turn only after `send_to_user` succeeds (never
+in the same parallel tool batch, so a validation failure cannot leave a
+contextless card), keep each `send_to_user` message under its 4,000-character
+limit (split sequentially or shorten links if longer), and end with one line
+pointing to the offer ("The offer is above."). Never place the answer only in
+the final message after the card; a reply with no card keeps its offer in the
+final message.
 
 With no such tool, or when the tool fails, send the text offer alone and call no
 substitute. When you answer a card a delegated agent raised despite § End of every reply, key each answer by

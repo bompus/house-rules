@@ -251,22 +251,25 @@ newest first, and their `limit` and `maxCharsPerItem` defaults differ. Read item
 `view=activity` and state `afterPosition` (`-1` to start from position 0; `0` omits
 position 0), `limit` and `maxCharsPerItem` in every call; a full read of a long thread is very large.
 
-When a thread shows queued runs and no progress, compare `activeRunId` with
-`latestRunId` before sending another message. An `activeRunId` older than
+When a top-level thread shows queued runs and no progress, compare `activeRunId`
+with `latestRunId` before sending another message. An `activeRunId` older than
 `latestRunId` whose work was already delivered is a stale pointer that steers
 new messages into the old run; clear it with `t3_thread_interrupt` on that exact
-run so the queue drains.
+run so the queue drains (never call `t3_thread_interrupt` on a delegated child
+thread; use `task_cancel` for delegates).
 
 Call `t3_background_wait` only with the task ID of a background command this
 session started that is still running. After a T3 server restart those tasks are
-cancelled and their IDs match nothing; start the command again and treat
-`invalid_request` from an unmatched ID as nothing to wait on.
+cancelled and their IDs match nothing; treat `invalid_request` from an unmatched
+ID as nothing to wait on, check whether an unsafe-to-repeat external action
+already completed (§ Durable notes) before re-running the command, and restart
+only commands that are safe to repeat.
 
 The newest item is the one with the highest `position`. To read the end of a thread,
-take `itemCount` N from the header and read from `afterPosition` max(0, N minus 60) with
+take `itemCount` N from the header and read from `afterPosition` max(-1, N minus 60) with
 `limit` 30, following `nextPosition` while `hasMore` is true. A check for background
-work reads back (from `afterPosition` max(0, N minus 120), then max(0, N minus 240) and so
-on; stop when the start reaches 0) until an item is older than the current run's `startedAt`, because a command started early can still be running. The
+work reads back (from `afterPosition` max(-1, N minus 120), then max(-1, N minus 240) and so
+on; stop when the start reaches -1) until an item is older than the current run's `startedAt`, because a command started early can still be running. The
 thread header carries:
 
 - `status` and `activeRunId`: whether a run is in progress.
