@@ -68,7 +68,9 @@ commit was cut too early.
 Audit the pending changelog entries at the same point on every version bump,
 public or private, and land the corrected changelog first. Check each entry
 against the code that will ship: names, commands, counts and figures are
-verified, not copied, and no transient number stays. Format entries as short,
+verified, not copied, and no transient number stays.
+
+Format entries as short,
 plain-language, user-facing one-line bullets grouped under standard Keep a
 Changelog headings (`### Added`, `### Changed`, `### Fixed`, `### Removed`),
 omitting internal implementation dumps, file or function inventories, transient
