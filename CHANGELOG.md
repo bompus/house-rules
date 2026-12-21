@@ -4,6 +4,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Changed
+
+- `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
+
 ## 0.32.0 - 2026-12-21
 
 ### Added

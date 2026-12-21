@@ -202,5 +202,47 @@
     "target": "hr-ponytail",
     "should_select": false,
     "request": "Rename getUser to fetchUser across the codebase and update the callers."
+  },
+  {
+    "id": "ps-sweep",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Do a broad performance and simplification sweep across this repository: find algorithmic cliffs, cut over-engineering and check how close we are to real performance ceilings."
+  },
+  {
+    "id": "ps-web-delivery",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Our app feels slow to load and build. Audit bundle size, lazy loading, Lighthouse delivery, build-tool performance flags and dead abstractions across the repo."
+  },
+  {
+    "id": "ps-lean-fast",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Push this service toward its speed and memory ceilings while simplifying redundant layers and speeding up the dev and agent edit loop."
+  },
+  {
+    "id": "ps-diff-review",
+    "target": "hr-perf-simplify",
+    "should_select": false,
+    "request": "Review this pull request diff for coding standards, spec conformance and what it might break."
+  },
+  {
+    "id": "ps-benchmark-only",
+    "target": "hr-perf-simplify",
+    "should_select": false,
+    "request": "Run a repeated benchmark comparing latency and peak RSS of parser A versus parser B on these fixtures."
+  },
+  {
+    "id": "ps-structure-only",
+    "target": "hr-perf-simplify",
+    "should_select": false,
+    "request": "Give this codebase a strict maintainability and over-engineering review without measuring performance or editing files."
+  },
+  {
+    "id": "ps-bug-regression",
+    "target": "hr-perf-simplify",
+    "should_select": false,
+    "request": "Checkout latency jumped 4x after yesterday's deploy. Diagnose what broke."
   }
 ]

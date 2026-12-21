@@ -26,11 +26,12 @@ than inferring bundle shape from source imports.
   - Watch both extremes: over-splitting creates waterfall request overhead and
     hurts compression dictionaries; over-inlining bloats uncached HTML and
     delays streaming paint.
-- **Dead weight and tree-shaking:** check for duplicate package versions,
-  non-tree-shakable CommonJS dependencies, missing `"sideEffects": false` on
-  owned pure packages, barrel files that defeat dead-code elimination,
-  unintended polyfills for unsupported old browsers and production source maps
-  or dev-only helpers accidentally shipped to browsers.
+- **Dead weight, unused CSS and tree-shaking:** check for duplicate package
+  versions, non-tree-shakable CommonJS dependencies, missing
+  `"sideEffects": false` on owned pure packages, barrel files that defeat
+  dead-code elimination, large unused CSS rulesets, unintended polyfills for
+  unsupported old browsers and production source maps or dev-only helpers
+  accidentally shipped to browsers.
 
 ## 2. Browser loading speed and Lighthouse metrics
 
@@ -42,10 +43,20 @@ mark metrics unmeasured if no browser trace could run.
   image/font with `fetchpriority="high"`, avoid `loading="lazy"` on
   above-the-fold LCP media, set `preconnect` only for genuinely critical
   origins and keep server TTFB and redirect chains minimal.
-- **Delivery encoding and media:** serve precompressed or negotiated `zstd` /
-  `br` / `gzip` for text assets, modern image formats (WebP/AVIF with explicit
-  `width`/`height` and responsive `srcset`) and subsetted WOFF2 fonts with an
-  intentional `font-display` policy.
+- **Client-server fetch waterfalls and render churn:** eliminate serial API or
+  data fetches chained behind JS download and hydration, prefetch or stream
+  critical route data (SSR/streaming HTML vs blank CSR shell where the app
+  architecture allows), and cut redundant component re-renders on high-frequency
+  updates.
+- **Delivery encoding, caching headers and media:** serve precompressed or
+  negotiated `zstd` / `br` / `gzip` with `Vary: Accept-Encoding` for text
+  assets, set `Cache-Control: public, max-age=31536000, immutable` only on
+  publicly shareable content-hashed static assets (preserve `private` and
+  access controls on authenticated or tenant-scoped assets) with deliberate
+  ETag or revalidation headers on HTML/API responses, ship modern image formats
+  (WebP/AVIF with explicit `width`/`height` and responsive `srcset`) and use
+  subsetted WOFF2 fonts with an intentional `font-display` policy and fallback
+  metric overrides (`size-adjust`) to limit layout shift.
 - **INP, TBT and CLS:** break up main-thread long tasks (>50 ms), defer
   non-essential third-party scripts and analytics, avoid forced synchronous
   layouts during hydration/scroll and reserve aspect ratios or dimensions for
