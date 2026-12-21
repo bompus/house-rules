@@ -36,9 +36,52 @@ When you change rule wording, say in the pull request which agent behavior
 it changes and how you saw it. The end-of-reply eval in `evals/end-of-reply/`
 is one way to show it.
 
+## Development
+
+```bash
+node --test test/*.test.mjs   # composer and eval grader
+bun test test/                # the same under Bun
+bun test skills/              # skill scripts
+npm run check:package -- --bun   # npm tarball: packs, installs, runs the CLI
+bun install && bun run check     # format, lint and type check
+```
+
+`npm run check` runs `bun fmt` (Bun 1.4.4 or later), oxlint, `bun --check`, ruff, shfmt,
+shellcheck and `check:docs`. Apart from the two Bun commands, the JavaScript tools are pinned dev dependencies. Ruff 0.17.1, shellcheck 0.11.0
+and shfmt 3.15.0 come from your `PATH`; `scripts/install-check-tools.sh DIR`
+installs those versions on Linux x86_64, as CI does. The type check covers every
+folder except `node_modules` and the skill test fixtures (`tsconfig.check.json`).
+
+`npm run check` runs `bun fmt --no-script --check`, which reads `.oxfmtrc.json`. The flag keeps
+Bun's formatter from running a `package.json` `fmt` script instead. It checks authored Markdown, HTML, JSON, JSONC, YAML, TOML and CSS as well
+as JavaScript and TypeScript. The pinned `oxfmt` stays installed for editors that use it.
+Test fixtures stay excluded because scanner tests depend on their exact text and line
+numbers. Package fields and dependency maps are sorted; script order is preserved.
+
+Tests remove their own fixture directories after each test, including failures.
+Set `HOUSE_RULES_TEST_TMP` to an existing directory to choose their scratch root;
+otherwise they use the operating system temporary directory. Choose a disk-backed
+location when the system temporary directory is RAM-backed.
+
+CI runs these checks on every pull request and on pushes to `main`, and also
+runs the tests and the tarball check on Windows.
+
+The local-reference gate runs in `test/guidance-links.test.mjs`. Audit another
+checkout with `bun guidance-links.mjs --root <checkout> --repository
+owner/repo=<local-checkout>`; repeat `--repository` for other available sources.
+Its JSON report identifies GitHub file pointers to replace. When a remote
+link deliberately cites current provenance, downloads a file or refreshes
+upstream guidance, use one of these comments on that line. Each needs a reason:
+
+- `<!-- local-reference: source <reason> -->`
+- `<!-- local-reference: download <reason> -->`
+- `<!-- local-reference: remote-refresh <reason> -->`
+
+Pinned history and images are exempt.
+
 ## Before you open a pull request
 
-1. Run the checks in the README's Development section. CI runs them too.
+1. Run the checks under [Development](#development). CI runs them too.
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
    notice. The maintainer batches approved changes into versioned releases;
    each pull request does not need its own version or tag.

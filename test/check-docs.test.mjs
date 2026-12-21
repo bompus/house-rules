@@ -12,6 +12,7 @@ const readme = readFileSync(join(rootDir, "README.md"), "utf8");
 const configDoc = readFileSync(join(rootDir, "docs", "configuration.md"), "utf8");
 const modifiersDoc = readFileSync(join(rootDir, "docs", "modifiers.md"), "utf8");
 const skillsDoc = readFileSync(join(rootDir, "docs", "skills.md"), "utf8");
+const contributing = readFileSync(join(rootDir, "CONTRIBUTING.md"), "utf8");
 const expected = loadExpectedDocs(rootDir);
 
 /**
@@ -79,12 +80,12 @@ test("detects drift in starter skill count across the docs", () => {
 
 test("enforces strict numeric token boundaries for pinned tool and runtime versions", () => {
   const badRuffTrailingDigit = mutateOnce(
-    readme,
+    contributing,
     `Ruff ${expected.tools.ruff}`,
     `Ruff ${expected.tools.ruff}1`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, texts: { "README.md": badRuffTrailingDigit } }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "CONTRIBUTING.md": badRuffTrailingDigit } }).some((e) =>
       e.includes("check tool versions"),
     ),
   );

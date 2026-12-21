@@ -1,5 +1,5 @@
 // Documentation number- and inventory-drift gate:
-// Checks README.md and docs/*.md against canonical repo files:
+// Checks README.md, CONTRIBUTING.md and docs/*.md against canonical repo files:
 //   - examples/person/house-rules.json (fresh-install skill count and modifiers)
 //   - scripts/install-check-tools.sh (pinned ruff, shellcheck, shfmt versions)
 //   - package.json, install.sh, install.ps1 (minimum Bun and Node.js versions)
@@ -437,8 +437,8 @@ export function checkDocNumbers({ rootDir, texts = {} }) {
 
   // --- Pinned check-tool versions ---
   expectPhrase(
-    "README.md development check tool versions",
-    readme,
+    "CONTRIBUTING.md development check tool versions",
+    doc("CONTRIBUTING.md"),
     `Ruff ${exp.tools.ruff}, shellcheck ${exp.tools.shellcheck} and shfmt ${exp.tools.shfmt} come from your`,
   );
 

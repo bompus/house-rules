@@ -273,6 +273,48 @@ step. Use `hr-house-rules-setup` for the guided workflow. Custom rule prose
 still belongs in layer fragments; the protected completion sections stay
 required.
 
+## Your own layer
+
+Your layer is a directory, by default `~/.config/house-rules/`. `house-rules.json`
+names the modifiers you enable, `rules/` holds your own sections, and `skills/`
+holds your own skills. A skill there replaces the house-rules skill of the same
+name.
+
+The config's other keys are optional. `layers` lists layer directories relative
+to the config (default `["."]`, its own directory). `skills.include`,
+`skills.exclude` and `skills.independent` choose skills; see
+[Browse and inspect](#browse-and-inspect) and the
+[skill name guide](skill-names.md).
+
+### Write your own sections
+
+A rules file in your layer starts with frontmatter that names one operation
+and a core heading, followed by its own `## ` heading:
+
+```markdown
+---
+after: Implementation economy
+---
+
+## My tooling
+
+Use pnpm for JavaScript projects unless the repository uses another manager.
+```
+
+The operations are `replaces:`, `after:`, `before:` and `removes:`; a
+`removes:` file has no body. A file without frontmatter is added at the end.
+Frontmatter may also hold `description:`, `requires:` (a comma-separated
+list of skills the section relies on; the core rules and any modifier that relies
+on skills declare them, and composing warns when one is not in the composed
+set) and `reference:` (a procedure file the section links to; see
+[reference output](#reference-output)) and `core:` (`true` or `false`: whether the
+sections the file adds must stay in the always-on text; see
+[core sections](#core-sections)); any other key is an error. Files apply
+in name order, after the modifiers.
+
+Composition fails on a duplicate heading, an unknown target or any attempt to
+replace the end-of-reply check.
+
 ## Core sections
 
 A section can be marked core: it holds a safeguard that nothing makes an agent go and read, so it must stay in

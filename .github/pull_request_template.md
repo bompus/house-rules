@@ -4,6 +4,6 @@
 common task or observed failure, existing alternative, evidence and activation
 limits, setup/context cost, and placement. -->
 
-- [ ] The checks in the README's Development section pass.
+- [ ] The checks in CONTRIBUTING.md's Development section pass.
 - [ ] A change users will notice has a `CHANGELOG.md` entry under `Unreleased`.
 - [ ] Nothing names a private project or repository, a local path, a home directory or a credential.

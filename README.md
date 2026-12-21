@@ -15,7 +15,7 @@
 <p align="center">
   <a href="rules/core.md">Core rules</a>&nbsp;·
   <a href="docs/modifiers.md">Opt-in modifiers</a>&nbsp;·
-  <a href="#writing-your-own-sections">Your own layer</a>&nbsp;·
+  <a href="docs/configuration.md#your-own-layer">Your own layer</a>&nbsp;·
   <a href="examples/project/AGENTS.md">Each repo's AGENTS.md</a>
 </p>
 
@@ -47,12 +47,8 @@ don't install or copy anything on your own.
 3. **Your own rules**, called your layer in the files (by default `~/.config/house-rules/`): `house-rules.json`
    names the modifiers you enable, `rules/` holds your own sections, and
    `skills/` holds your own skills. A skill there replaces the house-rules
-   skill of the same name. The config's other keys are optional: `layers`
-   lists layer directories relative to the config (default `["."]`, its own
-   directory). `skills.include` selects shipped skills; omitting it keeps the
-   full shipped set for existing configs. Personal skills remain included.
-   `skills.exclude` leaves names out of every layer. `skills.independent` records
-   generic personal names you intend to keep beside renamed house-rules skills.
+   skill of the same name. The [configuration guide](docs/configuration.md#your-own-layer)
+   lists the config's other keys.
 4. **The repository** (`AGENTS.md`, `CLAUDE.md` or your host's equivalent):
    its commands, branch names, safeguards, required checks and landing path.
    It adds to your rules and does not replace them. See
@@ -212,29 +208,9 @@ the MIT notice kept (see `LICENSE`).
 
 ## Writing your own sections
 
-A rules file in your layer starts with frontmatter that names one operation
-and a core heading, followed by its own `## ` heading:
-
-```markdown
----
-after: Implementation economy
----
-
-## My tooling
-
-Use pnpm for JavaScript projects unless the repository uses another manager.
-```
-
-The operations are `replaces:`, `after:`, `before:` and `removes:`; a
-`removes:` file has no body. A file without frontmatter is added at the end.
-Frontmatter may also hold `description:`, `requires:` (a comma-separated
-list of skills the section relies on; the core rules and any modifier that relies
-on skills declare them, and composing warns when one is not in the composed
-set) and `reference:` (a procedure file the section links to; see
-[reference output](docs/configuration.md#reference-output)) and `core:` (`true` or `false`: whether the
-sections the file adds must stay in the always-on text; see
-[core sections](docs/configuration.md#core-sections)); any other key is an error. Files apply
-in name order, after the modifiers.
+A rules file in your layer replaces, removes or sits beside a core section. The
+[configuration guide](docs/configuration.md#write-your-own-sections) has the
+format and an example.
 
 ## Modifiers
 
@@ -286,46 +262,8 @@ breakdown and limits.
 
 ## Development
 
-```bash
-node --test test/*.test.mjs   # composer and eval grader
-bun test test/                # the same under Bun
-bun test skills/              # skill scripts
-npm run check:package -- --bun   # npm tarball: packs, installs, runs the CLI
-bun install && bun run check     # format, lint and type check
-```
-
-`npm run check` runs `bun fmt` (Bun 1.4.4 or later), oxlint, `bun --check`, ruff, shfmt,
-shellcheck and `check:docs`. Apart from the two Bun commands, the JavaScript tools are pinned dev dependencies. Ruff 0.17.1, shellcheck 0.11.0
-and shfmt 3.15.0 come from your `PATH`; `scripts/install-check-tools.sh DIR`
-installs those versions on Linux x86_64, as CI does. The type check covers every
-folder except `node_modules` and the skill test fixtures (`tsconfig.check.json`).
-
-`npm run check` runs `bun fmt --no-script --check`, which reads `.oxfmtrc.json`. The flag keeps
-Bun's formatter from running a `package.json` `fmt` script instead. It checks authored Markdown, HTML, JSON, JSONC, YAML, TOML and CSS as well
-as JavaScript and TypeScript. The pinned `oxfmt` stays installed for editors that use it.
-Test fixtures stay excluded because scanner tests depend on their exact text and line
-numbers. Package fields and dependency maps are sorted; script order is preserved.
-
-Tests remove their own fixture directories after each test, including failures.
-Set `HOUSE_RULES_TEST_TMP` to an existing directory to choose their scratch root;
-otherwise they use the operating system temporary directory. Choose a disk-backed
-location when the system temporary directory is RAM-backed.
-
-CI runs these checks on every pull request and on pushes to `main`, and also runs the tests and the tarball check on Windows. See
-[CONTRIBUTING.md](CONTRIBUTING.md) before opening one.
-
-The local-reference gate runs in `test/guidance-links.test.mjs`. Audit another
-checkout with `bun guidance-links.mjs --root <checkout> --repository
-owner/repo=<local-checkout>`; repeat `--repository` for other available sources.
-Its JSON report identifies GitHub file pointers to replace. When a remote
-link deliberately cites current provenance, downloads a file or refreshes
-upstream guidance, use one of these comments on that line. Each needs a reason:
-
-- `<!-- local-reference: source <reason> -->`
-- `<!-- local-reference: download <reason> -->`
-- `<!-- local-reference: remote-refresh <reason> -->`
-
-Pinned history and images are exempt.
+[CONTRIBUTING.md](CONTRIBUTING.md#development) has the test and check commands,
+what fits in this repository and how changes land.
 
 ## Sponsoring
 
