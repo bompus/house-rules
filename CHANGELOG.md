@@ -185,7 +185,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - **Breaking:** `acp-panel-client.mjs` replaces positional `<server-cmd-json>` with typed flags (`--seat-agent`, `--server-exe`, `--server-arg`, `--bin-dir`), refuses `PATH` lookup and package runners (`bunx`/`npx`; preinstall adapters and pass an absolute `--server-exe`), starts non-`agy` seats in empty private directories with `BUN_OPTIONS` hardening (`agy` still starts in the review root), and requires all six companion script modules beside the client.
-- **Breaking:** Claude review seats now receive only `ANTHROPIC_*` and twelve allowlisted `CLAUDE_*` variables; pass additional variables explicitly via `ACP_PANEL_PASS_ENV`.
+- **Breaking:** Claude review seats now receive only `ANTHROPIC_*` and twelve allowlisted `CLAUDE_*` variables; pass other allowed variables via `ACP_PANEL_PASS_ENV` (`*_COMMAND`, `*_SHELL_PREFIX`, `*_HELPER`, and `*_AUTH_REFRESH` are always blocked; see `acp-client.md`).
 - Core rules, modifiers, and skills tightened for direct error recovery, non-redundant landing guidance, and clearer approval wording.
 - `hr-grilling` examples updated to lowercase coded option lists.
 
@@ -203,7 +203,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Fixed
 
-- **Security:** Isolated Codex, Devin, and Antigravity (`agy acp`) review seats from user hooks and MCP servers (requires `seat-hooks.mjs` beside `acp-panel-client.mjs`; refuses Devin and `agy` on Windows and unrecognized `agy` invocations unless `--policy-option hooks-masked` is passed); upgrade if reviewing untrusted checkouts.
+- **Security:** Isolated Codex, Devin, and Antigravity (`agy acp`) review seats from user hooks and MCP servers (requires `seat-hooks.mjs` beside `acp-panel-client.mjs`; refuses Devin and `agy` on Windows and unrecognized `agy` invocations unless `--policy-option hooks-masked` declares the caller already isolated hooks and MCP servers independently); upgrade if reviewing untrusted checkouts.
 
 ## 0.22.1 - 2026-11-09
 
@@ -219,14 +219,14 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Ten new skills: `hr-codebase-design`, `hr-domain-modeling`, `hr-grilling`, `hr-better-interface`, `hr-break`, `hr-explain-interface`, `hr-ponytail`, `hr-ponytail-review`, `hr-lessons-sweep`, and `hr-multi-model-panel`.
 - `design-audiences` opt-in modifier ranking design trade-offs by users, agents, and developers.
 - `skills/hr-code-review/scripts/opencode-seat.mjs` for running sandboxed read-only OpenCode review seats under bubblewrap on Linux.
-- Allowlisted seat environments, `--no-web`, `--allow-reads`, `--policy`, checkout-outside binary checks, and Bun/Antigravity launch guards in `acp-panel-client.mjs`.
+- Allowlisted seat environments, `--no-web`, `--allow-reads`, `--policy`, and checkout-outside binary checks in `acp-panel-client.mjs`; launch from a trusted directory outside the checkout and mask Antigravity checkout agent folders before passing `--policy-option agy-masked`.
 - Bulk-fetch parallelism, timeout, and rate-limit rules plus interface-simplification guidance in Implementation economy.
 
 ### Changed
 
 - `hr-better-*` skills updated to `jakubkrehel/skills` `157da62` with WCAG 2 contrast defaults, logical properties, and copy patterns.
 - Core test-gate rule treats zero-executed or all-skipped test runs as failures even on exit `0`.
-- `hr-diagnosing-bugs` distinguishes legitimate inputs from invalid internal states; `hr-code-review` adds idempotency, lock-staleness, and cleanup-registration checks.
+- `hr-diagnosing-bugs` distinguishes legitimate inputs from invalid internal states; `hr-code-review` adds idempotency, lock-staleness, and cleanup-registration checks, and switches large-diff briefs from shell commands to diff files inside the review root.
 - Legacy unprefixed skill checks apply only to skills shipped before this release so personal skills matching newly added names need no `skills.independent` entry.
 
 ## 0.21.0 - 2026-11-06
@@ -253,7 +253,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - `question-cards` sends a card beside the complete text offer on every offer when supported, referencing text-only material from the card question.
-- `hr-code-review` independent review briefs name all contributing author models and pass diff files instead of shell commands; `hr-maintainability-review` and `hr-plain-prose` add coupling and comment-history rules.
+- `hr-code-review` independent review briefs name all contributing author models; `hr-maintainability-review` and `hr-plain-prose` add coupling and comment-history rules.
 - Condensed always-on `periodic-updates` and `squash-landing` text with unchanged requirements.
 
 ### Fixed
@@ -272,7 +272,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- **Behavior change:** Core rules no longer forbid host question-card tools by default; add `text-only-questions` (or run `config set --questions plain`) to keep text-only questions.
+- **Behavior change:** Core rules no longer forbid host question-card tools by default; add `text-only-questions` (or preview `config set --questions plain`, save with `--apply --expect <revision>`, and recompose or reinstall) to keep text-only questions.
 - `effort-estimates` and `periodic-updates` allow time figures only when backed by a named comparable finished run.
 - `hr-benchmarking` and `hr-code-review` add serial-await/default-diagnostic hunting, shared-login usage caps, and evidence-backed review thresholds.
 - Generalized owner-specific phrasing in `hr-sqlite` and `hr-handoff`.
@@ -296,9 +296,9 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- **Breaking:** Folded `hr-split-to-prs` into `hr-writing-pr`; replace `hr-split-to-prs` with `hr-writing-pr` in `skills.include` (or remove it when `hr-writing-pr` is already listed).
+- **Breaking:** Folded `hr-split-to-prs` into `hr-writing-pr`; replace `hr-split-to-prs` with `hr-writing-pr` in `skills.include` (or remove it when already listed), confirm `hr-writing-pr` is not in `skills.exclude`, and update or remove any personal `hr-writing-pr` override.
 - **Breaking:** `merge-pr.sh` now requires an explicit repository (`owner/repo#<n>`, PR URL, or `<n> --repo owner/repo`), and `merge-pr.sh` / `verify-landed.sh` reject the removed `--idle-primary` and `--preflight` flags.
-- **Behavior change:** `check-pr-review.ts` no longer hardcodes a private reviewer or advisory check; export `HR_PRIVATE_REVIEWER` and `HR_ADVISORY_CHECKS` explicitly.
+- **Behavior change:** `check-pr-review.ts` no longer hardcodes a private reviewer or advisory check; export `HR_PRIVATE_REVIEWER` and `HR_ADVISORY_CHECKS` (JSON array of check names), verify the App login against actual reviews, and confirm the current head manually if discovery fails.
 - **Behavior change:** Close-out `All done` no longer drops unasked items, and `shared-host-load` gates only performance measurements rather than ordinary work.
 - `npm run check` now uses `bun fmt --no-script --check`, `bun --check`, oxlint, ruff, shfmt, and shellcheck (requires Bun 1.4.4+ for contributors).
 - Excluded `docs/assets/` from the npm tarball and switched `coded-offers` to lowercase option codes (`1a`, `1b`).
