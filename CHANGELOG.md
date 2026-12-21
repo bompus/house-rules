@@ -6,6 +6,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Added
 
+- Opt-in `public-readme` modifier with a standard for the README of a public repository.
 - `hr-handoff` adds an opt-in quota helper and reference for reading subscription quota windows on request without spending a model turn.
 
 ### Changed
