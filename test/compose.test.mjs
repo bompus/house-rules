@@ -660,6 +660,10 @@ test("the fresh install's composed rules stay under the size ceiling", (t) => {
     bytes <= FRESH_INSTALL_CEILING_BYTES,
     `the fresh install composes to ${bytes} bytes, over the ${FRESH_INSTALL_CEILING_BYTES}-byte ceiling in test/compose.test.mjs; raise the ceiling in the same change and state why`,
   );
+  assert.match(
+    readFileSync(join(root, "README.md"), "utf8"),
+    new RegExp(`about ${Math.round(bytes / 1000)} KB to every session`),
+  );
 });
 
 test("excluding a skill the core rules rely on warns instead of composing silently", (t) => {
