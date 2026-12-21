@@ -46,7 +46,7 @@ benchmark.
 
 ## Tested versions
 
-Recovered from the owner's records of each measurement session. A version counts
+Recovered from the records of each measurement session. A version counts
 only when the record of that session states it. "Not recorded" means the records
 do not state it, so treat that row as a historical result whose versions are
 unknown.
@@ -373,7 +373,7 @@ Reading:
 The checklist items on swapping a driver and on reading rank first are unchanged: like the
 reconstruction, this is one synthetic workload.
 
-Admission: each unit ran in its own bench-lock hold with the continuous observer.
+Admission: each unit ran under the host benchmark lock with the continuous observer.
 The first attempt, with the file insert in the same unit as the reads, was rejected twice for
 the insert's own I/O pressure (workload 135 ms and host 121 ms of full stall in an interval,
 against 100 ms), so the file insert moved to its own unit before any admitted run. Of 140
@@ -387,7 +387,7 @@ The small local message store's row above (3.09 to 0.52 ms per send, Bun 1.4.2 o
 under WSL2) was measured again on 2026-12-19 on the native Linux host with Bun 1.4.5 and
 Bun 1.5.0 (`bun:sqlite`, SQLite 3.54.1). The server code, host and disk all differ from the
 first run, so the two are not a paired comparison. Six arms (NORMAL and FULL on each Bun
-release, plus an A/A arm of each on Bun 1.5.0), 5 rotated rounds, one arm per bench-lock
+release, plus an A/A arm of each on Bun 1.5.0), 5 rotated rounds, one arm per host benchmark lock
 hold; no unit was refused or rejected. Each run made 300 sequential sends and fetches, then
 300 sends over 8 clients, on a fixed fixture of 12 agents and 250 messages. Median and
 (minimum-maximum) of the 5 runs:
