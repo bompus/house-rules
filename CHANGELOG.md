@@ -7,7 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
-- `hr-rust` adds `[lints]`/`#[expect]` hygiene, `lto = false` vs `"off"`, `[profile.quick]`, FFI call-boundary batching, and a `references/porting.md` workflow for porting existing code to Rust.
+- `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, and batching native calls.
 
 ### Fixed
 

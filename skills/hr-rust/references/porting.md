@@ -48,7 +48,7 @@ common cross-language divergences:
 - **Regular expressions and Unicode classes:** the `regex` crate's `\w`, `\b`,
   `\d`, and case-insensitive matching differ from JavaScript, Python, and Java
   on non-ASCII characters (for example Turkish dotless `ı` and the Kelvin sign
-  `K`). Likewise, `char::is_alphanumeric` accepts a different set of code points
-  than Java's `isLetterOrDigit` or Python's `isalpha`.
+  `K`, U+212A). Likewise, `char::is_alphanumeric` accepts a different set of
+  code points than Java's `isLetterOrDigit` or Python's `isalpha`.
 - **Iteration order and numeric formatting:** map key iteration order and float
   formatting (such as `1e21` and `-0`) differ across runtimes.
