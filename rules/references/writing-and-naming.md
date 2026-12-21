@@ -55,6 +55,22 @@ second, anything someone waits on in ms or seconds, and comparisons as a multipl
 - Leave raw results, code and field names in their own units, and convert from the saved
   result instead of from a rounded figure.
 
+When a document compares the project with competitors:
+
+- Put the project in the first row or column, in bold, and give each competitor one
+  name throughout.
+- When a table or chart shows one measurement, sort the competitors best to worst on it
+  and mark the better direction in the header with ↓ or ↑. Put "not supported" last and
+  order ties alphabetically. Sort a small table of a few related measurements by its
+  first measurement column.
+- When a table covers many measurements or features, list the competitors
+  alphabetically, ignoring case and punctuation.
+- Say how the table is ordered in one short line above it. Where the project can, have a
+  script write or check the order.
+- In the README, show one visual of the headline numbers and one compact feature table,
+  and show each number once. Keep full tables, versions and method in the benchmarks
+  document. Say where a competitor wins next to the claim it qualifies.
+
 Operational references to available repository guidance use local files.
 For installed skills, bundle the reference with the skill or name the repository
 that owns it; verify the reference resolves after installation and in worktrees. Keep remote links

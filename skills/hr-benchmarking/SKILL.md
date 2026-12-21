@@ -392,6 +392,14 @@ write "under 0.01 ms" for a time that would round to zero. Use a third decimal o
 where two hide a real difference, and add no digits the result lacks. State the
 multiple in a comparison ("22 times as fast"). Use one unit per table or chart, never µs.
 
+In a published comparison with competitors, put the project first, in bold, and give
+each competitor one name throughout. Sort competitors best to worst when the table or
+chart shows one measurement, with ↓ or ↑ in the header for the better direction, "not
+supported" last and ties alphabetical. Sort a few related measurements by the first
+measurement column, and list competitors alphabetically, ignoring case and punctuation,
+when there are many measurements or features. State the order in one line above the
+table, and have a script write or check it where the project can.
+
 For every performance improvement and comparative evaluation, surface both a
 numeric before/after benchmark table (baseline, after, benefit as percent change
 or a times improvement, latency or throughput, and memory and CPU where
