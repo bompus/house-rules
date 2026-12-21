@@ -23,8 +23,8 @@ few lines that point to `CONTRIBUTING.md`, which holds the build, test and check
 commands.
 
 Show at most one benchmark chart and one compact table. State the date, the versions
-measured, how each tool was called, and any case the project loses. Put further
-results in `docs/`.
+measured and how each tool was called. For units, the order of competitors and how to
+state a loss, follow § Writing and its procedure.
 
 Use a light and a dark banner of the same size and layout, with alt text that says
 what the banner says. A package registry may not resolve a relative path in a
