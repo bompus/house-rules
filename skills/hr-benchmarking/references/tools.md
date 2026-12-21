@@ -32,13 +32,13 @@ and record how the workload was loaded.
 
 ## Timing and resource measurement
 
-| Task                               | Default and reason                                                                                                                                     | Limits to record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Whole CLI commands                 | [Hyperfine](https://github.com/sharkdp/hyperfine): repeated runs with wall time, CPU time and peak memory, warmup/preparation and JSON output.         | Works across Linux, macOS and Windows. Declare warm/cold conditions: `--warmup N` makes a warm run; `--prepare` resets the state before every run (clear a cache, restore a database or build) and makes a cold one. Since 2.0 commands run without a shell unless `-S` or `--shell` is given; 1.x needs `-N` for that. Peak memory and `--metrics` hardware counters are measured on Linux and macOS only; on Windows use another tool for memory. Check `schema_version` before reading exported JSON; 2.0 changed its layout. |
-| JavaScript operations              | [Tinybench](https://github.com/tinylibs/tinybench), directly or through the project's benchmark runner: warmup and task latency/throughput statistics. | The unit is a task invocation. For 1,000-operation batches, batch p99 divided by 1,000 is the p99 of batch-average costs, not mean operation cost or individual-operation p99.                                                                                                                                                                                                                                                                                                                                                   |
-| HTTP load, including JS/TS servers | [oha](https://github.com/hatoo/oha): a native load generator with concurrency/rate controls, latency distributions and JSON output.                    | Declare protocol, connections, rate, deadlines, keepalive and error handling. Check generator CPU/network limits. For fixed-rate load, `--latency-correction` corrects coordinated omission; it is ignored unless `-q` is set.                                                                                                                                                                                                                                                                                                   |
-| Command CPU and memory             | [GNU time](https://www.gnu.org/software/time/manual/time.html), commonly `/usr/bin/time -v`: wall time, CPU and maximum RSS.                           | GNU options differ from shell `time` and BSD/macOS tools. RSS is a lifetime high-water mark for the observed process; it does not isolate retained cache memory.                                                                                                                                                                                                                                                                                                                                                                 |
-| Host or process contention         | Linux [mpstat/pidstat](https://github.com/sysstat/sysstat): processor utilization and process CPU, memory and I/O observations.                        | Sampling can miss short bursts; some counters need kernel support. These explain interference, not application latency.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Task                               | Default and reason                                                                                                                                     | Limits to record                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whole CLI commands                 | [Hyperfine](https://github.com/sharkdp/hyperfine): repeated runs with wall time, CPU time and peak memory, warmup/preparation and JSON output.         | Works across Linux, macOS and Windows. Declare warm/cold conditions: `--warmup N` makes a warm run; `--prepare` resets the state before every run (clear a cache, restore a database or build) and makes a cold one. Since 2.0 commands run without a shell unless `-S` or `--shell` is given; 1.x needs `-N` for that. Peak memory (which carries a small launcher floor, about 3.7 MiB for `true` vs 1.5 MiB under GNU time, so compare arms launched the same way) and `--metrics` (`time` or `all`: `instructions`, `cpu_cycles`, `cache_references`, `cache_misses`, `branch_misses`) are measured on Linux and macOS only; on Windows use another tool for memory. Check `schema_version` before reading exported JSON; 2.0 changed its layout. |
+| JavaScript operations              | [Tinybench](https://github.com/tinylibs/tinybench), directly or through the project's benchmark runner: warmup and task latency/throughput statistics. | The unit is a task invocation. For 1,000-operation batches, batch p99 divided by 1,000 is the p99 of batch-average costs, not mean operation cost or individual-operation p99.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| HTTP load, including JS/TS servers | [oha](https://github.com/hatoo/oha): a native load generator with concurrency/rate controls, latency distributions and JSON output.                    | Declare protocol, connections, rate, deadlines, keepalive and error handling. Check generator CPU/network limits. For fixed-rate load, `--latency-correction` corrects coordinated omission; it is ignored unless `-q` is set.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Command CPU and memory             | [GNU time](https://www.gnu.org/software/time/manual/time.html), commonly `/usr/bin/time -v`: wall time, CPU and maximum RSS.                           | GNU options differ from shell `time` and BSD/macOS tools. RSS is a lifetime high-water mark for the observed process; it does not isolate retained cache memory.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Host or process contention         | Linux [mpstat/pidstat](https://github.com/sysstat/sysstat): processor utilization and process CPU, memory and I/O observations.                        | Sampling can miss short bursts; some counters need kernel support. These explain interference, not application latency.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 No runner above times a live browser or UI (page load, frame time, interaction
 latency over the DevTools protocol). Use the browser's own tracing with repeated
@@ -202,6 +202,30 @@ Avoid realtime [CPU](https://man7.org/linux/man-pages/man7/sched.7.html) or
 benchmark noise reduction; they can starve dependencies or monitoring.
 Preserve the host's scheduling policy unless it authorizes a different regime.
 
+### Fenced-core arm
+
+On a shared host where brief bursts from other sessions repeatedly fail
+host-wide admission, a fenced-core arm keeps other work off chosen CPUs for a
+finite phase. It is a declared sensitivity arm requiring user authorization
+because it changes other sessions' CPU placement:
+
+1. Choose benchmark CPUs as whole physical cores (including SMT siblings) and
+   pin every arm, its runtime or browser, and its children to them.
+2. Move every other thread you are permitted to change off the benchmark CPUs,
+   recording each thread's PID, TID, birth ticks and original affinity without
+   stopping or signaling anything; threads that set their own affinity may stay
+   eligible and still count toward foreign CPU.
+3. Gate on foreign CPU on the benchmark CPUs (`cpuBusyCores` minus only the
+   recorded workload cgroup's interval CPU; do not subtract `reapedChildCores`,
+   which can include earlier CPU). Verify every workload thread's affinity at
+   batch start and end (or confine with a cpuset if the workload can widen its
+   own affinity), reject batches that ran elsewhere, and record unfenced threads
+   plus host-wide load as context.
+4. At the phase boundary—even on failure—restore recorded threads after checking
+   birth ticks, and repeat the census until no permitted thread started during
+   the window remains fenced. Report results as constrained to the pinned cores
+   and record processes you could not fence.
+
 ## Profiling and debugging
 
 Use a separate diagnostic run; instrumentation changes the work it observes.
@@ -218,14 +242,33 @@ Use a separate diagnostic run; instrumentation changes the work it observes.
 
 Keep native symbols in the diagnostic build. For a Rust release build, use
 `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none`.
-For Node JIT frames under `perf`, add `--perf-basic-prof`. A runtime CPU profile
-may attribute a native addon's work to its JavaScript caller; use native samples
-to see inside that call. Node `--cpu-prof` writes separate files for worker threads;
-retain them alongside the main-thread profile.
+Release Bun binaries carry only dynamic symbols; use the release
+`bun-linux-x64-profile.zip` build (or `bunx bun-pr --profile <pr>`) for native
+symbols. For Node JIT frames under `perf`, add `--perf-basic-prof`. A runtime
+CPU profile may attribute a native addon's work to its JavaScript caller; use
+native samples to see inside that call. Node `--cpu-prof` writes separate files
+for worker threads; retain them alongside the main-thread profile.
+
+Split waiting from working before relying on on-CPU samples by comparing wall
+time with the thread's own CPU time (`/proc/thread-self/stat` fields 14 and 15
+in clock ticks) or whole-process CPU (`/proc/self/stat`): wall time far above
+CPU time means the thread blocks. For worker-thread scaling, time 1 worker
+against N doing the same fixed work and diff per-function self samples per
+worker (`perf script -F pid,tid,ip,sym`, filtering `tid != pid`).
 
 If `perf report` stalls while expanding a large binary's inline frames, try
 `perf report --stdio --no-inline`. This omits inline-call expansion, so record
 that limit when attributing samples.
+
+### Host behaviour probes
+
+To verify how an interactive agent host behaves in a live session (hooks, wake
+events, queued input), drive it on a private tmux server:
+`tmux -L <name> new-session -d -s <host> -c <scratch>`, then `send-keys` and
+`capture-pane -p`. Use a scratch project with its own hooks (leaving user-level
+settings alone), gate one-shot hooks on a marker file the hook deletes, and
+afterward run `tmux -L <name> kill-server`, remove any trust entries saved for
+the scratch directory, and stop any side-effect service started by the probe.
 
 ### Viewing profiles
 

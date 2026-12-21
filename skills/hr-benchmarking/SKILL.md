@@ -56,6 +56,13 @@ record their hashes and the executed artifact's identity. Agreement across
 runtimes alone does not verify the intended artifact. Keep these fixed across
 repeated arms; reject mixed versions when resuming a checkpoint.
 
+For controlled comparisons (including model or agent evaluations), both arms use
+the same model, effort and settings. If a model or route becomes unavailable
+mid-comparison, retain the failed attempts and restart both arms into a fresh
+output directory with the fallback; never pool results across different models
+or fallbacks, and never use a stronger fallback to establish a weaker model's
+sufficiency.
+
 Compare runtime knobs within the same build. Use equivalent outputs, release
 settings and comparable tuning. An untuned arm compares configurations rather
 than implementations.
@@ -193,6 +200,22 @@ an implementation defect. Keep rejected runs outside the accepted sample and
 report them; a later passing run neither erases a rejection nor loosens the
 criteria.
 
+Declare observer CPU, resident-memory and I/O budgets separately from
+foreign-load and pressure gates, and assign a protocol version before execution
+(changing an observer budget starts a new protocol version; keep historical
+verdicts with their original version). Declare per-case retry budgets beforehand
+(a budget grants no retry authority); after rejecting a case, continue other
+cases only when their admission passes and the failure cannot invalidate shared
+controls. Hold isolated-measurement reservations only during active local
+measurement—release them during remote waits, reviews and finite phase
+boundaries, seeking fresh admission for the next phase.
+
+Before loading a shared service other sessions depend on (such as a shared dev
+server), compare its open file descriptors (`ls /proc/<pid>/fd | wc -l`) with
+its soft limit (`grep 'open files' /proc/<pid>/limits`) and check whether the
+count rises per request; benchmark a copy on another port when headroom is small
+or climbing.
+
 Attribute CPU, load and resident memory to the recorded benchmark process tree
 or resource scope before calling them competing work. Expected benchmark
 utilization is not contention, and total host CPU and load average include it.
@@ -301,6 +324,13 @@ cohort and results to their recorded identities and artifact hashes. Validate
 historical reports against that frozen archive; later changes in the live
 checkout alone do not invalidate historical evidence. Verify run identities and
 stages against the declared plan.
+
+When a frozen receipt pins source files by hash, record the matching commit in a
+small file beside the receipt (leaving the receipt unchanged) and verify hashes
+in the repository's check script via `git show <commit>:<path>` rather than
+against live files. List any never-committed runner hashes in that same file as
+unverifiable with the reason, and keep updating live source to current standards
+instead of excluding it.
 
 Recompute qualification from recorded raw counters and preset limits; an accepted
 summary or changed label is insufficient. Reject missing, duplicate or
