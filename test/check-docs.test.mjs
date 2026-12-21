@@ -10,6 +10,8 @@ import { checkDocNumbers, countWord, loadExpectedDocs } from "../scripts/check-d
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const readme = readFileSync(join(rootDir, "README.md"), "utf8");
 const configDoc = readFileSync(join(rootDir, "docs", "configuration.md"), "utf8");
+const modifiersDoc = readFileSync(join(rootDir, "docs", "modifiers.md"), "utf8");
+const skillsDoc = readFileSync(join(rootDir, "docs", "skills.md"), "utf8");
 const expected = loadExpectedDocs(rootDir);
 
 /**
@@ -23,7 +25,7 @@ function mutateOnce(text, find, replace) {
   return text.replace(find, replace);
 }
 
-test("current README.md and docs/configuration.md have zero drift", () => {
+test("current documentation has zero drift", () => {
   assert.deepEqual(checkDocNumbers({ rootDir }), []);
 });
 
@@ -33,7 +35,7 @@ test("CLI accepts --docs-only and rejects unknown flags", () => {
     [join(rootDir, "scripts", "check-docs.mjs"), "--docs-only"],
     { encoding: "utf8" },
   );
-  assert.match(out, /match canonical repository sources/);
+  assert.match(out, /matches canonical repository sources/);
   assert.throws(
     () =>
       execFileSync(process.execPath, [join(rootDir, "scripts", "check-docs.mjs"), "--bogus"], {
@@ -43,7 +45,7 @@ test("CLI accepts --docs-only and rejects unknown flags", () => {
   );
 });
 
-test("detects drift in starter skill count across README.md and docs/configuration.md", () => {
+test("detects drift in starter skill count across the docs", () => {
   const wrongWord = countWord(expected.freshSkills + 1);
   const badReadmeLead = mutateOnce(
     readme,
@@ -51,14 +53,14 @@ test("detects drift in starter skill count across README.md and docs/configurati
     `Fresh installs select ${wrongWord} skills`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badReadmeLead }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badReadmeLead } }).some((e) =>
       e.includes("lead fresh-install skill count"),
     ),
   );
 
   const badModifiersLead = mutateOnce(readme, "Modifiers start off.", "Modifiers start on.");
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badModifiersLead }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badModifiersLead } }).some((e) =>
       e.includes("lead modifiers-off claim"),
     ),
   );
@@ -69,7 +71,7 @@ test("detects drift in starter skill count across README.md and docs/configurati
     `sample config with ${wrongWord} skills`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, configDocText: badConfig }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "docs/configuration.md": badConfig } }).some((e) =>
       e.includes("docs/configuration.md fresh-install count"),
     ),
   );
@@ -82,7 +84,7 @@ test("enforces strict numeric token boundaries for pinned tool and runtime versi
     `Ruff ${expected.tools.ruff}1`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badRuffTrailingDigit }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badRuffTrailingDigit } }).some((e) =>
       e.includes("check tool versions"),
     ),
   );
@@ -93,7 +95,7 @@ test("enforces strict numeric token boundaries for pinned tool and runtime versi
     `[Bun](https://bun.sh) ${expected.runtime.bunDisplayMin}1 or newer`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badBunTrailingDigit }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badBunTrailingDigit } }).some((e) =>
       e.includes("quick-start runtime requirements"),
     ),
   );
@@ -104,57 +106,57 @@ test("enforces strict numeric token boundaries for pinned tool and runtime versi
     `Node ${expected.runtime.nodeDisplayMin}1+ supports the same\ninterface.`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, configDocText: badNodeTrailingDigit }).some((e) =>
-      e.includes("docs/configuration.md CLI Node minimum"),
+    checkDocNumbers({ rootDir, texts: { "docs/configuration.md": badNodeTrailingDigit } }).some(
+      (e) => e.includes("docs/configuration.md CLI Node minimum"),
     ),
   );
 });
 
-test("detects stale, duplicate, and missing rows in README Modifiers and Skills tables", () => {
+test("detects stale, duplicate, and missing rows in the modifier and skill catalogs", () => {
   const firstMod = expected.modifiers[0];
   const firstSkill = expected.skills[0];
   assert.ok(firstMod && firstSkill);
 
   const withStaleMod = mutateOnce(
-    readme,
+    modifiersDoc,
     `| \`${firstMod}\``,
     `| \`stale-modifier-row\` | Stale entry. |\n| \`${firstMod}\``,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: withStaleMod }).some((e) =>
-      e.includes("## Modifiers stale rows: stale-modifier-row"),
+    checkDocNumbers({ rootDir, texts: { "docs/modifiers.md": withStaleMod } }).some((e) =>
+      e.includes("docs/modifiers.md stale rows: stale-modifier-row"),
     ),
   );
 
   const withDuplicateSkill = mutateOnce(
-    readme,
+    skillsDoc,
     `| \`${firstSkill}\``,
     `| \`${firstSkill}\` | Duplicate. |\n| \`${firstSkill}\``,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: withDuplicateSkill }).some((e) =>
-      e.includes(`## Skills duplicate rows: ${firstSkill}`),
+    checkDocNumbers({ rootDir, texts: { "docs/skills.md": withDuplicateSkill } }).some((e) =>
+      e.includes(`docs/skills.md duplicate rows: ${firstSkill}`),
     ),
   );
 
   const withUnbacktickedStaleSkill = mutateOnce(
-    readme,
+    skillsDoc,
     `| \`${firstSkill}\``,
     `| stale-plain-skill | Obsolete entry without backticks. |\n| \`${firstSkill}\``,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: withUnbacktickedStaleSkill }).some((e) =>
-      e.includes("## Skills stale rows: stale-plain-skill"),
+    checkDocNumbers({ rootDir, texts: { "docs/skills.md": withUnbacktickedStaleSkill } }).some(
+      (e) => e.includes("docs/skills.md stale rows: stale-plain-skill"),
     ),
   );
 
-  const missingSkill = readme
+  const missingSkill = skillsDoc
     .split("\n")
     .filter((line) => !line.startsWith(`| \`${firstSkill}\``))
     .join("\n");
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: missingSkill }).some((e) =>
-      e.includes(`## Skills missing rows: ${firstSkill}`),
+    checkDocNumbers({ rootDir, texts: { "docs/skills.md": missingSkill } }).some((e) =>
+      e.includes(`docs/skills.md missing rows: ${firstSkill}`),
     ),
   );
 });
@@ -168,7 +170,7 @@ test("detects drift in core reference list and historical eval replay scores", (
     ", Extra section always contribute their references",
   );
   assert.ok(
-    checkDocNumbers({ rootDir, configDocText: badConfigRef }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "docs/configuration.md": badConfigRef } }).some((e) =>
       e.includes("core references stale: Extra section"),
     ),
   );
@@ -179,7 +181,7 @@ test("detects drift in core reference list and historical eval replay scores", (
     `${expected.evalReplay.opus.rules}0 of ${expected.evalReplay.total} replies`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badEvalScore }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badEvalScore } }).some((e) =>
       e.includes("eval replay rules scores"),
     ),
   );
@@ -194,7 +196,7 @@ test("detects drift in core reference list and historical eval replay scores", (
     `${capWrongRuns} runs per scenario is a small sample`,
   );
   assert.ok(
-    checkDocNumbers({ rootDir, readmeText: badRunsCaveat }).some((e) =>
+    checkDocNumbers({ rootDir, texts: { "README.md": badRunsCaveat } }).some((e) =>
       e.includes("eval replay sample-size caveat"),
     ),
   );

@@ -33,7 +33,7 @@ For an agent running without a terminal, use the preview/apply workflow below.
    selection in step 3
    with `--disable-modifier <name>` or `--questions`.
    For any other status failure, show the error and preserve the existing file
-   or filesystem object. Show skill choices from the README's Skills table and
+   or filesystem object. Show skill choices from the table in `docs/skills.md` and
    known personal skill directories. Stop before `config set`, composition or
    host writes. Ask the user how to repair the configuration or select a usable
    path. For `config must be a regular file, not a symlink or directory`, ask

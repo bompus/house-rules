@@ -56,6 +56,8 @@ try {
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "docs/configuration.md",
+    "docs/modifiers.md",
+    "docs/skills.md",
   ]) {
     assert(files.has(required), `Missing ${required}`);
   }

@@ -482,16 +482,17 @@ test("every shipped skill's description parses as one line of text", () => {
   }
 });
 
-test("the README lists every modifier with its description, and every skill", () => {
-  const readme = readFileSync(join(root, "README.md"), "utf8");
+test("the docs catalogs list every modifier with its description, and every skill", () => {
+  const modifiers = readFileSync(join(root, "docs", "modifiers.md"), "utf8");
+  const skills = readFileSync(join(root, "docs", "skills.md"), "utf8");
   /** @param {string} s */
   const plain = (s) => s.replace(/`/g, "");
   for (const m of modifierList()) {
-    const row = readme.split("\n").find((l) => l.split("|")[1]?.trim() === "`" + m.name + "`");
+    const row = modifiers.split("\n").find((l) => l.split("|")[1]?.trim() === "`" + m.name + "`");
     assert.equal(plain(row?.split("|")[2]?.trim() ?? ""), plain(m.description ?? ""), m.name);
   }
   for (const s of readdirSync(join(root, "skills"))) {
-    assert.match(readme, new RegExp("`" + s + "`"), s);
+    assert.match(skills, new RegExp("`" + s + "`"), s);
   }
 });
 

@@ -1,9 +1,9 @@
 // Documentation number- and inventory-drift gate:
-// Checks README.md and docs/configuration.md against canonical repo files:
+// Checks README.md and docs/*.md against canonical repo files:
 //   - examples/person/house-rules.json (fresh-install skill count and modifiers)
 //   - scripts/install-check-tools.sh (pinned ruff, shellcheck, shfmt versions)
 //   - package.json, install.sh, install.ps1 (minimum Bun and Node.js versions)
-//   - rules/modifiers/*.md and skills/*/SKILL.md (exact Modifiers and Skills tables)
+//   - rules/modifiers/*.md and skills/*/SKILL.md (exact catalog tables in docs/modifiers.md and docs/skills.md)
 //   - rules/core.md frontmatter references (Core reference sections in docs/configuration.md)
 //   - evals/end-of-reply/README.md (historical 2026-10-11 replay counts in README.md)
 // Usage: bun scripts/check-docs.mjs [--docs-only]
@@ -324,15 +324,16 @@ export function loadExpectedDocs(rootDir) {
 }
 
 /**
- * Verify README.md and docs/configuration.md claims against canonical repository sources.
- * @param {{ rootDir: string, readmeText?: string, configDocText?: string }} opts
+ * Verify documentation claims against canonical repository sources.
+ * @param {{ rootDir: string, texts?: Record<string, string> }} opts `texts` replaces files by repo path
  * @returns {string[]}
  */
-export function checkDocNumbers({ rootDir, readmeText, configDocText }) {
+export function checkDocNumbers({ rootDir, texts = {} }) {
   const exp = loadExpectedDocs(rootDir);
-  const readme = readmeText ?? readFileSync(join(rootDir, "README.md"), "utf8");
-  const configDoc =
-    configDocText ?? readFileSync(join(rootDir, "docs", "configuration.md"), "utf8");
+  /** @param {string} path */
+  const doc = (path) => texts[path] ?? readFileSync(join(rootDir, path), "utf8");
+  const readme = doc("README.md");
+  const configDoc = doc("docs/configuration.md");
   /** @type {string[]} */
   const errors = [];
 
@@ -441,15 +442,15 @@ export function checkDocNumbers({ rootDir, readmeText, configDocText }) {
     `Ruff ${exp.tools.ruff}, shellcheck ${exp.tools.shellcheck} and shfmt ${exp.tools.shfmt} come from your`,
   );
 
-  // --- Exact 1-to-1 Modifiers and Skills tables ---
+  // --- Exact 1-to-1 modifier and skill catalogs ---
   /**
-   * @param {string} sectionName
+   * @param {string} path
    * @param {string[]} expectedNames
    */
-  const checkTableExact = (sectionName, expectedNames) => {
-    const section = extractSection(readme, sectionName);
+  const checkTableExact = (path, expectedNames) => {
+    const section = extractSection(doc(path), "Catalog");
     if (section === null) {
-      errors.push(`README.md: missing ## ${sectionName} section`);
+      errors.push(`${path}: missing ## Catalog section`);
       return;
     }
     const found = tableFirstColumnNames(section);
@@ -467,17 +468,17 @@ export function checkDocNumbers({ rootDir, readmeText, configDocText }) {
     const missing = expectedNames.filter((name) => !seen.has(name));
     const extra = [...seen].filter((name) => !expectedSet.has(name)).sort();
     if (duplicates.length > 0) {
-      errors.push(`README.md ## ${sectionName} duplicate rows: ${duplicates.join(", ")}`);
+      errors.push(`${path} duplicate rows: ${duplicates.join(", ")}`);
     }
     if (missing.length > 0) {
-      errors.push(`README.md ## ${sectionName} missing rows: ${missing.join(", ")}`);
+      errors.push(`${path} missing rows: ${missing.join(", ")}`);
     }
     if (extra.length > 0) {
-      errors.push(`README.md ## ${sectionName} stale rows: ${extra.join(", ")}`);
+      errors.push(`${path} stale rows: ${extra.join(", ")}`);
     }
   };
-  checkTableExact("Modifiers", exp.modifiers);
-  checkTableExact("Skills", exp.skills);
+  checkTableExact("docs/modifiers.md", exp.modifiers);
+  checkTableExact("docs/skills.md", exp.skills);
 
   // --- Core reference sections listed in docs/configuration.md ---
   const refSection = extractSection(configDoc, "Reference output");
@@ -565,7 +566,7 @@ function main() {
     console.error(`Documentation drift detected:\n  - ${errors.join("\n  - ")}`);
     process.exit(1);
   }
-  console.log("README.md and docs/configuration.md match canonical repository sources");
+  console.log("Documentation matches canonical repository sources");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
