@@ -1,6 +1,6 @@
-// Checks three guidance-text rules: prose-block length ceilings across shipped skills (to catch
-// stacked additions that should be rewritten in place), dated wording outside explicit logs, and
-// changelog phrasing in rules and skills.
+// Checks four guidance-text rules: prose-block length ceilings across shipped skills (to catch
+// stacked additions that should be rewritten in place), dated wording outside explicit logs,
+// changelog phrasing in rules and skills, and performance figures in microseconds.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -257,4 +257,17 @@ test("rules and skills add no release-note phrasing beyond the baseline", () => 
     [],
     "these baseline entries no longer match; remove them from CHANGELOG_BASELINE",
   );
+});
+
+test("docs, rules and skills give no performance figure in microseconds", () => {
+  const files = [
+    ...["README.md", "CONTRIBUTING.md"].map((name) => join(root, name)),
+    ...["docs", "evals", "rules", "skills"].flatMap((dir) => markdownFiles(join(root, dir))),
+  ];
+  const found = files.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/\d\s*(?:[µμu]s\b|microseconds?\b)/g)].map(
+      (match) => `${repoPath(file)}: ${match[0]}`,
+    ),
+  );
+  assert.deepEqual(found, [], "use a rate per second, ms or seconds (§ Writing)");
 });

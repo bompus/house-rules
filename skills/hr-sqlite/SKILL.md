@@ -92,7 +92,7 @@ different engine, driver or pool, read
     `CREATE INDEX` (D). The `0x10000` bit and the automatic analysis limit
     arrived in SQLite 3.46.0. On older releases set `PRAGMA analysis_limit`
     yourself and run `ANALYZE` (D). Missing statistics made one query scan: 10.3
-    to 12.5 ms became 0.0075 ms. The first run on a 15 GB file took 72 to 80 s
+    to 12.5 ms became under 0.01 ms. The first run on a 15 GB file took 72 to 80 s
     and blocked writers; repeats took 0.5 to 1.2 s. Run it first at a time you
     choose (M).
 11. **Check the plan before rewriting a query.** `EXPLAIN QUERY PLAN`, then

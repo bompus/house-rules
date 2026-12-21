@@ -12,6 +12,8 @@ measures those shapes again with a rebuilt harness, with Bun 1.4.5 and the earli
 Node releases as controls.
 
 Every figure names its workload and its count where the source recorded them.
+Rates per second for single queries, rows and commits are computed from the measured
+times, one operation at a time; they are not load tests.
 [Tested versions](#tested-versions) lists the SQLite, driver, runtime and operating
 system versions recovered from the records of each measurement. Where a version
 could not be recovered, the table says "Not recorded".
@@ -23,9 +25,9 @@ benchmark.
 
 | Setting or pattern                                  | Result                                                                                                                                                                                                                                                       | Workload and limits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Missing planner statistics                          | One query 10.3 to 12.5 ms became 0.0075 ms after `PRAGMA optimize` (about 1,400 to 1,700 times faster, from these rounded times). Rerun: [Node 26.13.1](#rerun-on-node-26131)                                                                                | Two 15 GB copies of an application database, one cold run each. First copy: median of 5 processes by 20 passes, 15 of 183 query plans changed, first optimize 72.3 s, repeats 0.5 to 1.2 s. Second copy: 80.5 s with the cache dropped. During a cold run 1,598 of 1,602 writer probes with `busy_timeout` 0 failed and all reads succeeded                                                                                                                                                                  |
-| `synchronous` FULL to NORMAL (microbenchmark)       | 1,170 to 13.4 µs per commit. Rerun: [Node 26.13.1](#rerun-on-node-26131)                                                                                                                                                                                     | 1,000 commits per run of one 3,000-character row plus one index, 5 runs per arm alternating, each in a fresh process and database on the live database's disk. Taken while online `discard` was mounted, so the FULL figure includes those stalls and was not re-measured after remounting                                                                                                                                                                                                                   |
-| `synchronous` FULL to NORMAL (application write)    | 1,809 to 433 µs per event write, p99 29% worse; 318 to 18 added `fsync` calls per 300 writes; end-to-end median 4.18 to 2.93 ms (30% lower), p95 unchanged                                                                                                   | 4 to 8 runs, synthetic load; the `fsync` counts are one `strace` count each. A review panel found that effects outside the file do not roll back, so after an operating-system crash a retry could run an effect again, and nothing shown made them idempotent. The author had not checked                                                                                                                                                                                                                   |
+| Missing planner statistics                          | One query 10.3 to 12.5 ms became under 0.01 ms after `PRAGMA optimize` (about 1,400 to 1,700 times as fast). Rerun: [Node 26.13.1](#rerun-on-node-26131)                                                                                                     | Two 15 GB copies of an application database, one cold run each. First copy: median of 5 processes by 20 passes, 15 of 183 query plans changed, first optimize 72.3 s, repeats 0.5 to 1.2 s. Second copy: 80.5 s with the cache dropped. During a cold run 1,598 of 1,602 writer probes with `busy_timeout` 0 failed and all reads succeeded                                                                                                                                                                  |
+| `synchronous` FULL to NORMAL (microbenchmark)       | About 855 to 74,600 commits per second, one at a time (87 times as fast). Rerun: [Node 26.13.1](#rerun-on-node-26131)                                                                                                                                        | 1,000 commits per run of one 3,000-character row plus one index, 5 runs per arm alternating, each in a fresh process and database on the live database's disk. Taken while online `discard` was mounted, so the FULL figure includes those stalls and was not re-measured after remounting                                                                                                                                                                                                                   |
+| `synchronous` FULL to NORMAL (application write)    | 1.81 to 0.43 ms per event write (4.2 times as fast), p99 29% worse; 318 to 18 added `fsync` calls per 300 writes; end-to-end median 4.18 to 2.93 ms (30% lower), p95 unchanged                                                                               | 4 to 8 runs, synthetic load; the `fsync` counts are one `strace` count each. A review panel found that effects outside the file do not roll back, so after an operating-system crash a retry could run an effect again, and nothing shown made them idempotent. The author had not checked                                                                                                                                                                                                                   |
 | `synchronous` NORMAL on a small local message store | Message send 3.09 to 0.52 ms; p99 about 5 ms unchanged. Rerun: [Bun 1.5.0](#message-store-synchronous-full-and-normal-on-bun-150)                                                                                                                            | 3 interleaved rounds. The owner chose NORMAL over a keep-FULL recommendation                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `temp_store=MEMORY`, `mmap_size=256MB`              | No difference beyond noise                                                                                                                                                                                                                                   | 3 rounds by 4 arms on a 560 KB database. Not adopted. Untested on large databases                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Online `discard` on ext4                            | Main-thread disk wait 26.8% and 16.8% became 0.6% and 0.8%; waits of 1 s or more went from 17 and 4 to 0 and 0                                                                                                                                               | Two 240 s samples per arm and a 158 minute follow-up with 0 stalls. 2.4 TiB was discarded in about 2,290 s. Lowering the kernel's dirty-page limits did not help and was reverted. The remedy chosen was `nodiscard` plus a weekly `fstrim`                                                                                                                                                                                                                                                                  |
@@ -36,7 +38,7 @@ benchmark.
 | FTS5 delete by an unindexed column                  | Refresh logical reads 79.9 to 18.2 MiB                                                                                                                                                                                                                       | Session-search index; the change deleted through an indexed source-to-rowid map instead of an unindexed column. The wall-clock gap on refresh was inconclusive. A service reached its 1,500 MiB cgroup cap at 1,492 MiB of file cache and 15 MiB resident; the cause of the kill is unresolved                                                                                                                                                                                                               |
 | FTS5 hit and context lookups                        | 18 native hit and context calls 5,741.6 to 133.6 ms (43 times); logical reads 21,902.88 to 118.52 MiB                                                                                                                                                        | The same index after a later change: indexed source rowids and bounded rowid lookups for reads, with a context join order that no longer scans FTS metadata. Confirmation wall-time variation 0.77% and 1.92%; 144 outputs hash-matched                                                                                                                                                                                                                                                                      |
 | Covering index and rank-first FTS                   | `LIKE` 7 to 10 ms became 1 to 2.4 ms; rank-first FTS 84 to 37 ms                                                                                                                                                                                             | Code-search explore calls, output byte-identical. 80 to 92% of call time was inside SQLite. A separate change that passed an edge kind to the query and cached a name list cut rows read in 12 explores from 1.38 million to 313 thousand                                                                                                                                                                                                                                                                    |
-| Driver swap                                         | No clear difference between three drivers: 1,330 to 1,810 ms across them                                                                                                                                                                                     | A 500,000-edge indexing workload: better-sqlite3 about 1,400 ms, bun:sqlite about 1,500 ms, node:sqlite 1,330 to 1,810 ms. An isolated in-memory insert arm: node:sqlite and bun:sqlite about 0.5 µs per row, better-sqlite3 about 1.8 times slower. On the explore read path better-sqlite3 was 0.8% faster and both Bun drivers 8% to 11% slower than Node                                                                                                                                                 |
+| Driver swap                                         | No clear difference between three drivers: 1,330 to 1,810 ms across them                                                                                                                                                                                     | A 500,000-edge indexing workload: better-sqlite3 about 1,400 ms, bun:sqlite about 1,500 ms, node:sqlite 1,330 to 1,810 ms. An isolated in-memory insert arm: node:sqlite and bun:sqlite about 2 million rows per second, better-sqlite3 about 1.8 times slower. On the explore read path better-sqlite3 was 0.8% faster and both Bun drivers 8% to 11% slower than Node                                                                                                                                      |
 | Micro-win that did not transfer                     | Foreign keys off ran 7.6 times faster alone and 32.9 to 32.8 s in the real loop                                                                                                                                                                              | One indexing workload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Live-database copy                                  | `sqlite3 .backup` restarted until stopped after reading 2.8 TB; `VACUUM INTO` took 54 s for 14 GB; driver `backup()` took 36.4 s for 15.2 GB. Rerun: [Node 26.13.1](#rerun-on-node-26131)                                                                    | One sample each. Copying the files while a transaction is active can capture old and new content together (SQLite documentation). A restic restore of three live databases (14.6 GiB) with their WAL files passed `quick_check` and `integrity_check` in one drill                                                                                                                                                                                                                                           |
 | Polling a live database                             | Per-query page reads fell when the filter was made once per row. Figures omitted: tested versions not recorded                                                                                                                                               | The cut in rescans by checking `PRAGMA data_version` first is modeled, not measured on the deployed service                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -99,11 +101,11 @@ was made on the new host. Hyperfine 2.0.0 timed whole commands and
 Tinybench 6.2.2 timed operations. Variation is (maximum minus minimum) over the median
 of the runs, and above 25% counts as flagged. **M** applies to every figure below.
 
-| Row                                           | First run                                                                                                            | Rerun on Node 26.13.1                                                                                                                                                                                                                                                                                                                          | Reading                                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing planner statistics                    | One query 10.3 to 12.5 ms on the three largest threads, 0.0075 ms after `PRAGMA optimize`; first optimize 72 to 80 s | The same query text on the three largest threads and one of 40 nodes: 20.4, 6.7, 8.3 and 0.0098 ms with no statistics, 0.0059 ms on all four after `PRAGMA optimize` (130 rows in `sqlite_stat1`). Median of 5 fresh processes per cell, variation 1% to 5%. First `PRAGMA optimize` with the copy's file cache dropped: 9.57, 9.38 and 9.40 s | Statistics made the query faster on all four threads, with the same row and row hash in every process. Whether 3.54.1 changed the no-statistics time is untested. The plan changed from a search by thread index to a search by primary key                                                                     |
-| `synchronous` FULL to NORMAL (microbenchmark) | 1,170 to 13.4 µs per commit                                                                                          | 119.5 µs (range 118.9 to 120.3, variation 1.2%) to 15.9 µs (15.6 to 16.3, 4.3%) per commit; p99 of the batch averages 122 to 132 µs and 17 to 19 µs                                                                                                                                                                                            | NORMAL is still about 7.5 times lower, not 87 times (this phase was rejected by the observer, see Admission below, so read the ratio as indicative): FULL is about 10 times lower on this disk, NORMAL 18% higher, which is inside the flag and not attributable to a version. The disk is the likely cause (U) |
-| Live-database copy                            | `VACUUM INTO` 54 s for 14 GB (the `sqlite3` shell); driver `backup()` 36.4 s for 15.2 GB; one sample each            | `backup()` 5.03, 5.17 and 5.27 s (variation 4.6%); `VACUUM INTO` 6.80, 6.89 and 6.93 s (1.9%); both through `node:sqlite` from a read-only connection to the live file; peak resident memory 59 MB                                                                                                                                             | `VACUUM INTO` took about 1.3 times as long as `backup()` (first run about 1.5 times); this phase was rejected by the observer (see Admission below), so read the ratio as indicative. Times fall with the disk and a warm file cache (U)                                                                        |
+| Row                                           | First run                                                                                                                | Rerun on Node 26.13.1                                                                                                                                                                                                                                                                                                                        | Reading                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing planner statistics                    | One query 10.3 to 12.5 ms on the three largest threads, under 0.01 ms after `PRAGMA optimize`; first optimize 72 to 80 s | The same query text on the three largest threads and one of 40 nodes: 20.4, 6.7, 8.3 and 0.010 ms with no statistics, 0.006 ms on all four after `PRAGMA optimize` (130 rows in `sqlite_stat1`). Median of 5 fresh processes per cell, variation 1% to 5%. First `PRAGMA optimize` with the copy's file cache dropped: 9.57, 9.38 and 9.40 s | Statistics made the query faster on all four threads, with the same row and row hash in every process. Whether 3.54.1 changed the no-statistics time is untested. The plan changed from a search by thread index to a search by primary key                                                                                             |
+| `synchronous` FULL to NORMAL (microbenchmark) | About 855 to 74,600 commits per second, one at a time                                                                    | 8,370 commits per second (range 8,310 to 8,410, variation 1.2%) to 63,100 (61,300 to 64,000, 4.3%), one at a time; the slowest 1% of batches ran at 7,600 to 8,200 and 53,000 to 59,000                                                                                                                                                      | NORMAL is still about 7.5 times as fast, not 87 times (this phase was rejected by the observer, see Admission below, so read the ratio as indicative): FULL is about 10 times as fast on this disk and NORMAL takes 18% longer per commit, which is inside the flag and not attributable to a version. The disk is the likely cause (U) |
+| Live-database copy                            | `VACUUM INTO` 54 s for 14 GB (the `sqlite3` shell); driver `backup()` 36.4 s for 15.2 GB; one sample each                | `backup()` 5.03, 5.17 and 5.27 s (variation 4.6%); `VACUUM INTO` 6.80, 6.89 and 6.93 s (1.9%); both through `node:sqlite` from a read-only connection to the live file; peak resident memory 59 MB                                                                                                                                           | `VACUUM INTO` took about 1.3 times as long as `backup()` (first run about 1.5 times); this phase was rejected by the observer (see Admission below), so read the ratio as indicative. Times fall with the disk and a warm file cache (U)                                                                                                |
 
 Workloads, in the order of the table:
 
@@ -121,9 +123,9 @@ Workloads, in the order of the table:
 - **Synchronous.** Batches of 1,000 commits (`BEGIN IMMEDIATE`, one 3,000-character row
   and one index entry, `COMMIT`) in WAL mode, on the disk that holds the live file. One
   fresh process and database per run, one warmup batch and 10 timed batches, 5 runs per
-  arm, alternating. A batch's milliseconds equal the microseconds per commit; the figure
-  is the median of the run medians. Tinybench reports batch statistics, so the p99 is a
-  percentile of batch averages, not of single commits.
+  arm, alternating. The commit rate is 1,000 commits divided by the batch time; the figure
+  is the median of the run medians. Tinybench reports batch statistics, so the slowest 1%
+  is of whole batches, not of single commits.
 - **Copy.** Whole commands, 3 rounds with the order alternating, one run per arm per
   round, each output deleted after its run. `backup()` ran in one step. The file cache
   was not dropped, so after the first read the source came from memory (770 KB read from
@@ -190,8 +192,13 @@ Median and (minimum-maximum) of the five process medians per runtime, with `node
 | FTS5, join first (ms)               | 24.8 (24.7-25.6)          | 23.4 (23.3-24.0)          | 24.6 (24.5-25.1)          | 23.8 (23.7-24.1)          | 24.8 (24.6-24.9)          | 23.8 (23.6-23.8)          |
 | FTS5, rank first (ms)               | 43.3 (43.3-43.4)          | 40.9 (40.7-41.2)          | 46.0 (45.8-46.1)          | 44.3 (44.2-45.3)          | 47.6 (47.1-47.8)          | 42.5 (42.4-42.6)          |
 | Recursive CTE round (ms)            | 2.37 (2.35-2.37)          | 2.22 (2.21-2.29)          | 2.34 (2.34-2.36)          | 2.33 (2.30-2.41)          | 2.37 (2.36-2.37)          | 2.37 (2.36-2.44)          |
-| CTE read three times, round (ms)    | 0.0184 (0.0182-0.0184)    | 0.0772 (0.0759-0.0781)    | 0.0174 (0.0173-0.0175)    | 0.0169 (0.0167-0.0171)    | 0.0161 (0.0160-0.0162)    | 0.0701 (0.0695-0.0707)    |
-| Edge count per source, round (ms)   | 0.0123 (0.0121-0.0123)    | 0.0254 (0.0252-0.0257)    | 0.0110 (0.0109-0.0111)    | 0.0117 (0.0117-0.0118)    | 0.0088 (0.0088-0.0090)    | 0.0220 (0.0217-0.0226)    |
+
+Tiny queries, in queries per second, one at a time (higher is better):
+
+| Arm                   | Node 24.21.0              | Node 24.23.0              | Node 26.8.2               | Node 26.14.0              | Bun 1.4.2                 | Bun 1.4.5                 |
+| --------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- |
+| CTE read three times  | 435,000 (435,000-440,000) | 104,000 (102,000-105,000) | 460,000 (457,000-462,000) | 473,000 (468,000-479,000) | 497,000 (494,000-500,000) | 114,000 (113,000-115,000) |
+| Edge count per source | 650,000 (650,000-661,000) | 315,000 (311,000-317,000) | 727,000 (721,000-734,000) | 684,000 (678,000-684,000) | 909,000 (889,000-909,000) | 364,000 (354,000-369,000) |
 
 Drivers on the new runtimes (file insert and in-memory insert, ms; same form):
 
@@ -212,21 +219,26 @@ form:
 | ----------------------------------- | -------------------------- | -------------------------- | --------------------------- | --------------------------- |
 | In-memory insert, 500,000 rows (ms) | 110.2 (108.0-111.4)        | 83.4 (83.1-86.3)           | 143.6 (142.5-145.3)         | 144.9 (142.9-145.2)         |
 | FTS5, rank first (ms)               | 49.6 (49.5-50.2)           | 42.6 (42.5-42.7)           | 38.5 (38.1-38.6)            | 38.6 (38.5-38.9)            |
-| CTE read three times, round (ms)    | 0.0199 (0.0198-0.0201)     | 0.0701 (0.0693-0.0704)     | 0.0901 (0.0898-0.0916)      | 0.0894 (0.0893-0.0897)      |
-| Edge count per source, round (ms)   | 0.0113 (0.0112-0.0114)     | 0.0218 (0.0218-0.0219)     | 0.0307 (0.0305-0.0313)      | 0.0307 (0.0303-0.0309)      |
+
+Tiny queries, in queries per second, one at a time (higher is better):
+
+| Arm                   | `node:sqlite` on Bun 1.4.2 | `node:sqlite` on Bun 1.4.5 | better-sqlite3 on Bun 1.4.2 | better-sqlite3 on Bun 1.4.5 |
+| --------------------- | -------------------------- | -------------------------- | --------------------------- | --------------------------- |
+| CTE read three times  | 402,000 (398,000-404,000)  | 114,000 (114,000-115,000)  | 88,800 (87,300-89,100)      | 89,500 (89,200-89,600)      |
+| Edge count per source | 708,000 (702,000-714,000)  | 367,000 (365,000-367,000)  | 261,000 (256,000-262,000)   | 261,000 (259,000-264,000)   |
 
 Reading:
 
 - **SQLite 3.54.1 and CTEs.** A CTE read three times took 4.2 times as long on Node 24.23.0
   as on Node 24.21.0, 4.4 times as long on Bun 1.4.5 (`bun:sqlite`) as on Bun 1.4.2, and
   3.5 times as long through `node:sqlite` on Bun; the edge count took 2.1, 2.5 and 1.9
-  times as long. Node 26.14.0's medians stayed close to Node 26.8.2's (0.0174 and 0.0169 ms; 0.0110
-  and 0.0117 ms); those cells are below the floor, so that is not a no-change finding. Its SQLite
+  times as long. Node 26.14.0's medians stayed close to Node 26.8.2's (473,000 and 460,000 queries per second;
+  684,000 and 727,000); those cells are below the floor, so that is not a no-change finding. Its SQLite
   has the same source id and compile options as Node 24.23.0's apart from the compiler
   (`clang-20.1.8` against `gcc-12.2.1`). The cause (3.54.1, the build or the compiler) is
-  untested (U) and the plans were not compared. The three-times CTE slowdown is about 7
-  microseconds per query and the edge-count slowdown about 1.5. The controls' cells are
-  below 0.05 ms, the floor set before the run for interpreting a cell, so read the ratios
+  untested (U) and the plans were not compared. On Node 24 the three-times CTE went from 435,000 to 104,000 queries per second
+  and the edge count from 650,000 to 315,000. The controls' cells are below the floor of 0.05 ms per
+  round of 8 (above 160,000 queries per second), set before the run for interpreting a cell, so read the ratios
   as observed in five processes each (variation under 3%), not as established (U). The recursive CTE did not change, and this is not the expression-depth
   failure reported for 3.54.1 above.
 - **Runtimes.** Bun 1.4.5 was 24% to 25% faster on the in-memory insert (`bun:sqlite` 88.5
@@ -238,8 +250,7 @@ Reading:
   round was 10% to 12% faster on Node 24.23.0 and on Bun 1.4.5 against their controls.
   The file insert, join-first FTS and the recursive CTE stayed within the noise on every
   runtime. Node 26.14.0 against Node 26.8.2 was within the noise on every arm above the
-  floor; on the two arms below it (the CTE read three times, 0.0174 and 0.0169 ms, and
-  the edge count, 0.0110 and 0.0117 ms) the medians were close, which the floor does not
+  floor; on the two arms below it (the CTE read three times and the edge count) the medians were close, which the floor does not
   let this section call no change.
 - **Drivers.** better-sqlite3 took 19% to 20% less time than `node:sqlite` and `bun:sqlite`
   on the file insert on every new runtime, and 1.6 to 2.2 times as long on the in-memory
@@ -259,8 +270,8 @@ record's workload and are unchanged: this reconstruction is a different workload
 Admission: each round ran under the host benchmark lock, in its own cgroup, with the
 continuous observer. Two attempts (rounds 3 and 4) were rejected for host pressure (in round 4
 also workload pressure) in an interval and rerun; the five rounds used here passed. Limits: synthetic
-data, a different host and no same-SQLite control for better-sqlite3; the micro-query
-cells (under 0.05 ms) are near the timer's floor.
+data, a different host and no same-SQLite control for better-sqlite3; the tiny-query
+cells above 160,000 queries per second (under 0.05 ms per round) are near the timer's floor.
 
 ## Rerun on Bun 1.5.0, Node 24.24.0 and Node 26.15.1
 
@@ -295,22 +306,27 @@ better-sqlite3 build differs only in one opcode address. The largest A/A gap was
 variation was at most 15.6%. The two cells marked \* are the median of the four admitted
 units: the observer rejected the fifth for the arm's own I/O pressure, and it is left out.
 A difference counts when the ranges do not overlap and the medians differ by more than 10%.
-Cells under 0.05 ms are below the floor set before the run, so a gap between them is an
+Cells above 160,000 queries per second (under 0.05 ms per round of 8) are below the floor set before the run, so a gap between them is an
 observation, not a counted difference, unless a separate run confirms it.
 
 Median and (minimum-maximum) in ms, built-in driver (`node:sqlite` on Node, `bun:sqlite` on Bun):
 
-| Arm                            | Node 24.23.0           | Node 24.24.0           | Node 26.14.0           | Node 26.15.1           | Bun 1.4.5              | Bun 1.5.0              |
-| ------------------------------ | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- |
-| File insert, 500,000 rows      | 2,597 (2,584-2,632)\*  | 2,584 (2,527-2,639)\*  | 2,591 (2,582-2,629)    | 2,579 (2,569-2,633)    | 2,553 (2,528-2,603)    | 2,521 (2,499-2,533)    |
-| In-memory insert, 500,000 rows | 210.0 (207.8-212.6)    | 177.7 (175.6-179.8)    | 188.7 (187.0-189.2)    | 187.4 (187.2-189.0)    | 132.3 (131.7-132.8)    | 131.2 (130.3-133.0)    |
-| `LIKE` round, no index         | 40.26 (40.00-40.79)    | 39.88 (39.81-40.32)    | 42.47 (42.15-44.26)    | 42.93 (42.24-43.85)    | 43.02 (41.68-43.58)    | 42.08 (41.63-43.24)    |
-| `LIKE` round, covering index   | 0.120 (0.120-0.122)    | 0.121 (0.120-0.121)    | 0.136 (0.136-0.136)    | 0.137 (0.137-0.138)    | 0.0703 (0.0702-0.0706) | 0.0704 (0.0703-0.0713) |
-| FTS5, join first               | 48.72 (48.66-48.82)    | 48.68 (48.60-48.93)    | 50.18 (50.04-50.64)    | 49.38 (49.16-50.36)    | 49.87 (49.77-50.39)    | 49.60 (49.56-49.89)    |
-| FTS5, rank first               | 121.2 (121.0-121.4)    | 121.3 (121.2-121.8)    | 131.6 (130.4-131.8)    | 131.7 (130.7-132.6)    | 126.4 (126.3-128.2)    | 126.0 (125.6-126.5)    |
-| Recursive CTE round            | 9.95 (9.90-10.26)      | 9.95 (9.94-10.47)      | 10.27 (10.25-10.38)    | 10.35 (10.31-10.45)    | 10.50 (10.41-10.62)    | 10.35 (10.31-10.72)    |
-| CTE read three times, round    | 0.0875 (0.0855-0.0883) | 0.0876 (0.0864-0.0890) | 0.0354 (0.0352-0.0357) | 0.0354 (0.0354-0.0357) | 0.0679 (0.0677-0.0680) | 0.0698 (0.0694-0.0701) |
-| Edge count per source, round   | 0.0373 (0.0372-0.0380) | 0.0374 (0.0372-0.0375) | 0.0234 (0.0233-0.0234) | 0.0234 (0.0233-0.0240) | 0.0205 (0.0205-0.0206) | 0.0203 (0.0202-0.0204) |
+| Arm                            | Node 24.23.0          | Node 24.24.0          | Node 26.14.0        | Node 26.15.1        | Bun 1.4.5           | Bun 1.5.0           |
+| ------------------------------ | --------------------- | --------------------- | ------------------- | ------------------- | ------------------- | ------------------- |
+| File insert, 500,000 rows      | 2,597 (2,584-2,632)\* | 2,584 (2,527-2,639)\* | 2,591 (2,582-2,629) | 2,579 (2,569-2,633) | 2,553 (2,528-2,603) | 2,521 (2,499-2,533) |
+| In-memory insert, 500,000 rows | 210.0 (207.8-212.6)   | 177.7 (175.6-179.8)   | 188.7 (187.0-189.2) | 187.4 (187.2-189.0) | 132.3 (131.7-132.8) | 131.2 (130.3-133.0) |
+| `LIKE` round, no index         | 40.26 (40.00-40.79)   | 39.88 (39.81-40.32)   | 42.47 (42.15-44.26) | 42.93 (42.24-43.85) | 43.02 (41.68-43.58) | 42.08 (41.63-43.24) |
+| FTS5, join first               | 48.72 (48.66-48.82)   | 48.68 (48.60-48.93)   | 50.18 (50.04-50.64) | 49.38 (49.16-50.36) | 49.87 (49.77-50.39) | 49.60 (49.56-49.89) |
+| FTS5, rank first               | 121.2 (121.0-121.4)   | 121.3 (121.2-121.8)   | 131.6 (130.4-131.8) | 131.7 (130.7-132.6) | 126.4 (126.3-128.2) | 126.0 (125.6-126.5) |
+| Recursive CTE round            | 9.95 (9.90-10.26)     | 9.95 (9.94-10.47)     | 10.27 (10.25-10.38) | 10.35 (10.31-10.45) | 10.50 (10.41-10.62) | 10.35 (10.31-10.72) |
+
+Tiny queries, in queries per second, one at a time (higher is better):
+
+| Arm                    | Node 24.23.0              | Node 24.24.0              | Node 26.14.0              | Node 26.15.1              | Bun 1.4.5                 | Bun 1.5.0                 |
+| ---------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- | ------------------------- |
+| `LIKE`, covering index | 66,500 (65,800-66,600)    | 66,200 (65,900-66,400)    | 58,900 (58,700-59,000)    | 58,400 (58,000-58,600)    | 114,000 (113,000-114,000) | 114,000 (112,000-114,000) |
+| CTE read three times   | 91,400 (90,600-93,500)    | 91,300 (89,900-92,600)    | 226,000 (224,000-227,000) | 226,000 (224,000-226,000) | 118,000 (118,000-118,000) | 115,000 (114,000-115,000) |
+| Edge count per source  | 215,000 (210,000-215,000) | 214,000 (213,000-215,000) | 342,000 (342,000-344,000) | 342,000 (334,000-343,000) | 390,000 (387,000-390,000) | 395,000 (392,000-395,000) |
 
 Other drivers, same form:
 
@@ -319,12 +335,17 @@ Other drivers, same form:
 | File insert, 500,000 rows      | 2,589 (2,562-2,647)        | 2,542 (2,526-2,576)        | 2,389 (2,366-2,408)         | 2,390 (2,375-2,430)         | 2,412 (2,399-2,428)            | 2,398 (2,362-2,432)            |
 | In-memory insert, 500,000 rows | 161.3 (160.0-161.8)        | 150.5 (148.5-150.7)        | 280.0 (279.2-281.8)         | 275.1 (273.5-275.3)         | 288.9 (287.3-330.2)            | 287.5 (283.7-328.6)            |
 | `LIKE` round, no index         | 42.25 (41.75-43.57)        | 42.10 (41.87-43.66)        | 45.47 (45.02-47.05)         | 44.98 (44.92-47.34)         | 45.34 (44.87-46.73)            | 45.04 (44.89-45.78)            |
-| `LIKE` round, covering index   | 0.0821 (0.0819-0.0831)     | 0.0829 (0.0824-0.0831)     | 0.105 (0.105-0.108)         | 0.104 (0.103-0.105)         | 0.103 (0.103-0.103)            | 0.101 (0.101-0.102)            |
 | FTS5, join first               | 50.21 (49.96-50.87)        | 49.44 (49.39-49.69)        | 54.40 (54.24-55.09)         | 54.83 (54.28-56.19)         | 54.39 (54.14-54.89)            | 54.35 (54.23-54.49)            |
 | FTS5, rank first               | 125.7 (125.5-126.2)        | 126.2 (125.7-126.3)        | 119.1 (116.8-120.0)         | 118.5 (118.4-119.4)         | 118.6 (116.7-119.0)            | 118.5 (118.3-119.2)            |
 | Recursive CTE round            | 10.51 (10.46-10.55)        | 10.37 (10.36-10.42)        | 8.69 (8.68-8.82)            | 8.68 (8.66-8.90)            | 8.73 (8.70-8.88)               | 8.73 (8.70-9.29)               |
-| CTE read three times, round    | 0.0802 (0.0799-0.0811)     | 0.0814 (0.0811-0.0819)     | 0.0950 (0.0932-0.0959)      | 0.0945 (0.0937-0.0955)      | 0.0990 (0.0979-0.101)          | 0.101 (0.0994-0.101)           |
-| Edge count per source, round   | 0.0320 (0.0318-0.0322)     | 0.0319 (0.0318-0.0321)     | 0.0411 (0.0409-0.0415)      | 0.0412 (0.0411-0.0415)      | 0.0445 (0.0441-0.0448)         | 0.0440 (0.0435-0.0445)         |
+
+Tiny queries, in queries per second, one at a time (higher is better):
+
+| Arm                    | `node:sqlite` on Bun 1.4.5 | `node:sqlite` on Bun 1.5.0 | better-sqlite3 on Bun 1.4.5 | better-sqlite3 on Bun 1.5.0 | better-sqlite3 on Node 24.24.0 | better-sqlite3 on Node 26.15.1 |
+| ---------------------- | -------------------------- | -------------------------- | --------------------------- | --------------------------- | ------------------------------ | ------------------------------ |
+| `LIKE`, covering index | 97,400 (96,300-97,700)     | 96,500 (96,200-97,100)     | 75,900 (73,900-76,500)      | 77,200 (76,400-77,300)      | 77,500 (77,300-77,700)         | 78,900 (78,200-79,400)         |
+| CTE read three times   | 99,700 (98,700-100,000)    | 98,200 (97,700-98,600)     | 84,200 (83,400-85,900)      | 84,700 (83,800-85,400)      | 80,800 (79,500-81,700)         | 79,500 (78,900-80,500)         |
+| Edge count per source  | 250,000 (249,000-251,000)  | 250,000 (249,000-252,000)  | 195,000 (193,000-196,000)   | 194,000 (193,000-195,000)   | 180,000 (178,000-182,000)      | 182,000 (180,000-184,000)      |
 
 Reading:
 
@@ -338,10 +359,11 @@ Reading:
   the covering-index `LIKE`.
 - **Bun against Node, confirmed separately.** These were reported upstream as
   [oven-sh/bun#51334](https://github.com/oven-sh/bun/issues/51334):
-  - The CTE read three times. In the main runs Node 26.15.1 took 0.0354 ms per round
-    against 0.0698 ms on Bun 1.5.0, a cell below the floor. A reduced script on an
-    in-memory table, 10 alternating rounds, confirmed it: 2.2 µs per query on Node 26.15.1
-    against 6.9 µs on Bun 1.5.0 (3.1 times) and 6.9 µs on Bun 1.4.5, Node ahead in all 10.
+  - The CTE read three times. In the main runs Node 26.15.1 ran 226,000 queries per
+    second against 115,000 on Bun 1.5.0, with Node's cell below the floor. A reduced script on an
+    in-memory table, 10 alternating rounds, confirmed it: 448,000 queries per second, one at a
+    time, on Node 26.15.1 against 145,000 on Bun 1.5.0 (3.1 times as fast) and 144,000 on
+    Bun 1.4.5, Node ahead in all 10.
   - The recursive CTE. Node 24.24.0's range overlapped Bun 1.5.0's in the main runs; the
     reduced script put Node 24.24.0 4.2% ahead in 10 of 10 rounds (10.20 against 10.63 ms).
 
@@ -350,7 +372,7 @@ Reading:
   as Bun there. better-sqlite3, which bundles its own SQLite, was within 1% across runtimes
   on these reads and faster on Bun for the CTE read three times, so the gaps sit in the
   runtimes' SQLite builds, not in their JavaScript. A plain `clang -O2` build of the same
-  amalgamation ran the reduced query in 1.9 µs with or without `SQLITE_DEFAULT_MEMSTATUS=0`,
+  amalgamation ran the reduced query about 530,000 times per second with or without `SQLITE_DEFAULT_MEMSTATUS=0`,
   so that option does not explain the single-thread gap. The cause in Bun's build is
   untested (U).
 
@@ -392,16 +414,17 @@ hold; no unit was refused or rejected. Each run made 300 sequential sends and fe
 300 sends over 8 clients, on a fixed fixture of 12 agents and 250 messages. Median and
 (minimum-maximum) of the 5 runs:
 
-| Metric                  | NORMAL, Bun 1.4.5   | NORMAL, Bun 1.5.0   | FULL, Bun 1.4.5     | FULL, Bun 1.5.0    |
-| ----------------------- | ------------------- | ------------------- | ------------------- | ------------------ |
-| Send p50 (ms)           | 0.089 (0.087-0.093) | 0.085 (0.061-0.091) | 0.229 (0.208-0.288) | 0.274 (0.202-2.70) |
-| Send, 8 clients (req/s) | 11,100              | 11,600              | 4,800               | 4,970              |
-| Fetch p50 (ms)          | 0.095               | 0.090               | 0.197               | 0.194              |
+| Metric         | NORMAL, Bun 1.4.5 | NORMAL, Bun 1.5.0 | FULL, Bun 1.4.5  | FULL, Bun 1.5.0  |
+| -------------- | ----------------- | ----------------- | ---------------- | ---------------- |
+| Send p50 (ms)  | 0.09 (0.09-0.09)  | 0.09 (0.06-0.09)  | 0.23 (0.21-0.29) | 0.27 (0.20-2.70) |
+| Fetch p50 (ms) | 0.10              | 0.09              | 0.20             | 0.19             |
 
-FULL took about 2.6 to 3.2 times as long per send as NORMAL at the median and gave 57% less
-throughput over 8 clients, on both releases; the p99 ranges overlapped on Bun 1.5.0. Bun
-1.5.0 against 1.4.5 showed no clear change in either setting (the A/A arms gave 0.086 ms
-NORMAL and 0.218 ms FULL). One FULL run on Bun 1.5.0 had a 2.70 ms median, one slow-fsync
+Over 8 clients at once, NORMAL handled 11,100 sends per second on Bun 1.4.5 and 11,600 on
+1.5.0; FULL handled 4,800 and 4,970.
+
+NORMAL was about 2.6 to 3.2 times as fast per send as FULL at the median and 2.3 times as fast over
+8 clients, on both releases; the p99 ranges overlapped on Bun 1.5.0. Bun
+1.5.0 against 1.4.5 showed no clear change in either setting (the A/A arms gave 0.09 ms NORMAL and 0.22 ms FULL). One FULL run on Bun 1.5.0 had a 2.70 ms median, one slow-fsync
 run that the protocol kept; it sets the top of that range and not the median. No Node arm
 was run, because the store uses `bun:sqlite`.
 
