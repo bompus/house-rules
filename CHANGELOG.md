@@ -6,6 +6,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Added
 
+- `hr-perf-simplify` skill for finding major performance gains and removing over-engineering across code, developer and agent workflows, browser delivery, and build-tool configs.
 - `hr-rust` skill covering Rust release profiles, PGO trade-offs, memory/RSS control, on-disk encoding, and zero-dependency Bun/Node.js native bindings.
 - `tool-batching` opt-in modifier for batching independent reads and edits, reading full files or large ranges, and avoiding redundant re-reads.
 - Simplified changelog guidance for writing short, user-facing one-line entries grouped by category while keeping breaking changes and upgrade steps clear.
