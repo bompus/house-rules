@@ -26,7 +26,10 @@ pass `--no-script` to run Bun's own tool.
 
 A contributor or CI job lacking Bun is not a reason to choose another runtime.
 Name Bun as a prerequisite in the repository's contributing guide and install it
-in CI with a pinned `oven-sh/setup-bun` step.
+in CI with a pinned `oven-sh/setup-bun` step. When running Bun inside a checkout
+that tracks another package manager's lockfile (such as an upstream npm
+repository), verify before pushing that no stray `bun.lock` or `bun.lockb` was
+added.
 
 When a caller parses pure JSON from stdout, keep stdout separate from stderr
 diagnostics and pass `--silent` to `bun run` (`bun run --silent <name>`) when

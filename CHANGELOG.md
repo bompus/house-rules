@@ -14,6 +14,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, and batching native calls.
 - Tightened trigger descriptions for `hr-agent-guidance-refresh`, `hr-plain-prose`, and `hr-usage-report`, and generalized the resume guidance check in `hr-handoff`.
 - Release batching now requires checking dependencies and running package-manager vulnerability audits before every version bump, and re-running benchmarks when updates can affect published metrics.
+- Added MCP tool-design guidance, foreign lockfile pre-push guards, GitHub Actions tag-rerun and npm OIDC notes, Codex tool mapping, and read-only helper output guidance.
 
 ### Fixed
 

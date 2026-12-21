@@ -142,6 +142,14 @@ recipient operation, replay of a completed effect, or waiver of access,
 attempt, publication or frozen-evaluation limits; an unknown external outcome
 still needs verification before repetition.
 
+Where a host (such as Codex) exposes no named file tool, references to Read,
+Grep, Glob, Edit, Write and WebFetch describe operations: `rg` for content
+search, `rg --files` for file discovery, bounded `sed -n` reads for source
+regions, `apply_patch` for edits and new files, and the available web tool for
+fetching. This permits those read-only shell reads despite a general
+prohibition on shell reads, never a shell write; path-triggered rules, re-reads
+before edits, scope restrictions and hook protections still apply.
+
 On a host whose delegated tasks run through T3 Code (`delegate_task`), the T3 section below covers telling working from waiting or stuck.
 
 ### Reading a T3 delegated task's progress
