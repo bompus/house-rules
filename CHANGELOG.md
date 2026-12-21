@@ -8,6 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
 - `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, and batching native calls.
+- Tightened trigger descriptions for `hr-agent-guidance-refresh`, `hr-plain-prose`, and `hr-usage-report`, and generalized the resume guidance check in `hr-handoff`.
 
 ### Fixed
 

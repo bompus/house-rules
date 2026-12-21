@@ -1,6 +1,6 @@
 ---
 name: hr-plain-prose
-description: Revise text a person will read (commit messages, PR descriptions, changelogs, docs, code comments, replies, the final report on a task) so it is plain, specific and free of AI tells. Use when drafting or revising human-facing text, even a short message or reply, or when asked to "unslop" text or make it sound less generated.
+description: Revise text a person will read (commit messages, PR descriptions, changelogs, docs, code comments, replies, the final report on a task) so it is plain, specific and free of AI tells. Use when drafting or revising a commit message, pull request, doc or report, or when asked to "unslop" text or make it sound less generated. Routine short replies need no invocation.
 ---
 
 # Plain prose

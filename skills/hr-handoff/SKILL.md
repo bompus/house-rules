@@ -88,9 +88,9 @@ as the offer; do not ask a new selection question.
 
 A session resuming from a handoff re-reads the repository's guidance index,
 meaning its `AGENTS.md` (or configured instruction root) and the rules and docs
-it names. It also checks `git log` on those paths plus the house-rules checkout
-for changes since the handoff was written; an installed or composed copy of
-the rules can lag its source. Boot-injected rules are a snapshot, not proof of
+it names. It also checks `git log` on those paths plus the shared configuration
+checkout for changes since the handoff was written; installed adapters can lag
+their canonical sources. Boot-injected rules are a snapshot, not proof of
 current text.
 
 Include a **Git** section when the handoff involves repo work:

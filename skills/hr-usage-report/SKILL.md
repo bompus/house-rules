@@ -1,6 +1,6 @@
 ---
 name: hr-usage-report
-description: Measure where Claude Code, Codex and OpenCode usage went by provider, model and role, and chart model comparisons as HTML. Use for quota or cost questions and to show a model or role recommendation visually.
+description: Measure agent usage by provider, model and role from local Claude Code, Codex and OpenCode records, and chart model comparisons. Use for quota or cost questions.
 ---
 
 # Usage report

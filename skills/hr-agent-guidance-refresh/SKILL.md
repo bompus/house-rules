@@ -1,6 +1,6 @@
 ---
 name: hr-agent-guidance-refresh
-description: "Reread the agent guidance a session loaded (instruction files, skills and subagent definitions) and report what changed since. Use for reload requests, session start or resume, or a signal that guidance was updated."
+description: "Re-read a repository's agent guidance, meaning its instruction root and the rules, docs and skills it names, and report what changed since this session loaded it. Use for 're-read the rules', 'reload agent guidance', or resuming a session whose injected rules may be stale."
 ---
 
 # Agent guidance refresh
