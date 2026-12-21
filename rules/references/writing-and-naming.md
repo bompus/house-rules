@@ -30,9 +30,15 @@ explain an unfamiliar term when first used. Do not reuse a
 coined label without saying again what it means. `hr-plain-prose` has the
 full procedure.
 
+Name every model by vendor, model name and version, with its effort where it
+matters (for example "OpenAI GPT-6.1 Sol xhigh", "Google Gemini 4 Neon high",
+"Anthropic Opus 5.5 high"), on its first mention in a reply or document; a short
+form may follow in the same text. Never use a family or variant word alone where
+it could mean more than one model.
+
 Operational references to available repository guidance use local files.
 For installed skills, bundle the reference with the skill or name the repository
 that owns it; verify the reference resolves after installation and in worktrees. Keep remote links
 for external sources, pinned history, downloads and explicit upstream refreshes.
 
-Before settling a public name (project, repository, package, command, MCP server), search the registries it could publish to, GitHub and, for an MCP server, the MCP registries. Report exact and near matches (ignoring case and separators: one letter different, or containing the name) and let the user pick.
+Before settling a public name (project, repository, package, command, MCP server), search the registries it could publish to, GitHub and, for an MCP server, the MCP registries (including Glama and awesome-mcp-servers). Report exact and near matches (ignoring case and separators: one letter different, or containing the name) and let the user pick.

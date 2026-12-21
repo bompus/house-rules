@@ -15,7 +15,11 @@ card as well as text, every time; this replaces any text-alone exception in
 § Offers. Material the choice rests on (images, tables, code, links, a long draft
 or comparison) stays in the text offer, and the card's question names it. When
 the questions exceed what one card holds, send them in several cards; the text
-offer keeps every question. When one single-choice question has more options than
+offer keeps every question. Put the questions whose answers unblock or change
+the others in the first card, name the rest briefly (such as "Q1-4 of 7; still
+to come: ..."), and send each later card after the previous answer.
+
+When one single-choice question has more options than
 the tool holds, the card carries the recommended option and the likeliest others,
 the text offer lists every option, and the user may answer the rest in text. Send
 text alone only when there is no such tool, when the tool fails, or when the user

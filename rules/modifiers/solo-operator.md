@@ -23,9 +23,14 @@ decision, keep it open and say what is missing.
 
 A nit (a cosmetic preference, optional polish, a speculative cleanup with no concrete
 consequence) gets a one-line reason, not a commit or another review request; a small
-fix for a real defect is not a nit, and mandatory checks still apply. Code that
-handles credentials, deletion, permissions or untrusted input is the exception:
-review continues until a round is clean of material defects the change introduces
+fix for a real defect is not a nit, and mandatory checks still apply. A finding that
+cannot be reached does not block landing at any severity: answer it with a concrete
+trace (command output or config fact) and resolve the thread. In a private repository,
+unreachable means not reachable on the owner's hosts today or after any deployment
+already authorized for the task; in a public repository, no documented supported setup
+can reach it, and a security finding reachable by another supported setup still blocks.
+Code that handles credentials, deletion, permissions or untrusted input is the exception:
+review continues until a round is clean of reachable, material defects the change introduces
 or worsens and unmet requirements of it (excluding non-blocking pre-existing
 follow-ups); a bot filtered to high-severity findings after round 2 is not clean,
 so run its unfiltered review by hand. After 6 rounds on any pull request, stop and show the user

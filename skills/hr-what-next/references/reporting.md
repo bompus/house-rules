@@ -66,6 +66,8 @@ requirements for continuing authorized work and making offers.
 
 Put the answer and anything the user must act on in the text after the reply's last tool call; some hosts hide earlier text behind a summary row. Finish bookkeeping first. If a tool call must follow the answer, repeat the whole answer after it, with any closing lines the rules ask for (such as the parked-item note), unless that call is a question-card tool call. When the reply ends with a question-card tool call, that text goes right before the card.
 
+Do not announce that a turn or run is ending at an ordinary turn boundary (such as saying you are ending the turn so queued messages arrive): it reads as if the session is finished. State what the reply waits on and what happens next; announce closing only when actually closing, archiving or settling the session.
+
 Verify work with completed checks and their output. Confirm each check's exit status or final
 result before claiming a pass, and do not hide failures by filtering output. A pass counts only
 from a run after your last edit to what it covers: after a later edit, rerun the check or report
