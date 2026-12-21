@@ -10,6 +10,7 @@ import {
   existsSync,
   chmodSync,
   statSync,
+  utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -1563,8 +1564,13 @@ test(
           args.join(" "),
         );
       git("init", "-q", "--template=");
-      writeFileSync(join(root, ".gitattributes"), "* filter=probe\n");
-      writeFileSync(join(root, "tracked.txt"), "one");
+      writeFileSync(join(root, ".gitattributes"), "tracked.txt filter=probe\n");
+      const tracked = join(root, "tracked.txt");
+      writeFileSync(tracked, "one");
+      // Backdate tracked.txt before staging so it is never a racy-git entry, then replace it with
+      // the same byte length and a distinct mtime so `git status` must run filter.probe.clean
+      // instead of marking it modified from stat size alone.
+      utimesSync(tracked, 1_700_000_000, 1_700_000_000);
       git("add", "-A");
       git(
         "-c",
@@ -1579,13 +1585,15 @@ test(
         "-m",
         "init",
       );
-      // A clean filter runs when git compares a modified file; a filesystem monitor on every status.
+      // A clean filter runs on status when git must compare file contents; a filesystem monitor on
+      // every status.
       git("config", "filter.probe.clean", `env > "${dir}/filter-env"; cat`);
       writeFileSync(join(dir, "monitor.sh"), `#!/bin/sh\ntouch "${dir}/monitor-ran"\n`, {
         mode: 0o755,
       });
       git("config", "core.fsmonitor", join(dir, "monitor.sh"));
-      writeFileSync(join(root, "tracked.txt"), "two, changed after the commit");
+      writeFileSync(tracked, "two");
+      utimesSync(tracked, 1_700_000_010, 1_700_000_010);
     };
     const r = run({ env: SECRETS, readBack: ["filter-env", "monitor-ran"] }, [], prepare);
     assert.equal(r.code, 0, r.error);
