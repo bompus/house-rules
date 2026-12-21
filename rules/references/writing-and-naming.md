@@ -36,6 +36,25 @@ matters (for example "OpenAI GPT-6.1 Sol xhigh", "Google Gemini 4 Neon high",
 form may follow in the same text. Never use a family or variant word alone where
 it could mean more than one model.
 
+In performance figures people read, never use µs. Give tiny repeated work as a rate per
+second, anything someone waits on in ms or seconds, and comparisons as a multiple
+("22 times as fast"). This covers docs, charts, pull requests and replies:
+
+- Give tiny work that a program repeats, such as signing a request, as a rate per
+  second: "about 950,000 requests per second, one at a time". Keep "one at a time"
+  when the rate is the inverse of a sequential per-call time, because that is not a
+  load test.
+- Give anything someone waits on, such as a search, a save or startup, in ms with
+  two decimals, or in seconds when it is long. Write "under 0.01 ms" for a time that
+  would round to zero. Use a third decimal only where two would hide a real difference,
+  and never add digits the saved result does not have.
+- State the multiple in a comparison ("22 times as fast"). A gap too small to read as a
+  multiple may stay a percentage.
+- Use one unit per table or chart. Draw bars on a plain linear scale from zero
+  where they stay readable.
+- Leave raw results, code and field names in their own units, and convert from the saved
+  result instead of from a rounded figure.
+
 Operational references to available repository guidance use local files.
 For installed skills, bundle the reference with the skill or name the repository
 that owns it; verify the reference resolves after installation and in worktrees. Keep remote links

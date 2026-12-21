@@ -384,6 +384,14 @@ Omit operational measurement details unless the reader needs them to interpret
 the result or asks for them. A claimed difference with unknown limits, unequal
 work or missing repetitions is unverified or inconclusive.
 
+Keep raw results in the units the runner gives, and convert the figures people read,
+computing from the saved results. Give tiny work a program repeats as a rate per
+second, marked "one at a time" when it is the inverse of a sequential per-call time.
+Give anything someone waits on in ms with two decimals, or in seconds when long, and
+write "under 0.01 ms" for a time that would round to zero. Use a third decimal only
+where two hide a real difference, and add no digits the result lacks. State the
+multiple in a comparison ("22 times as fast"). Use one unit per table or chart, never µs.
+
 For every performance improvement and comparative evaluation, surface both a
 numeric before/after benchmark table (baseline, after, benefit as percent change
 or a times improvement, latency or throughput, and memory and CPU where
@@ -418,7 +426,7 @@ display visuals. Choose the chart for the question:
 | Resource cost (CPU, memory)      | Bars per variant, one panel per resource   |
 | Change with load or time         | Line chart                                 |
 
-Put units and run counts on the axes, start bars at zero, mark a gap inside the
+Put units and run counts on the axes, start bars at zero on a plain linear scale where they stay readable, mark a gap inside the
 variation criterion as no clear change, and give the chart an explicit background colour so
 it reads the same on a light or a dark page.
 In a pull request body, follow `hr-writing-pr` for the headline chart and when

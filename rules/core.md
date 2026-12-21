@@ -432,3 +432,7 @@ rule in place or delete the obsolete workaround. Never restate a live tool schem
 message or harness-injected instruction in guidance (quote a message only as the tell for a
 failure); record what the runtime does not state: policy, safety rules, reasons and
 workarounds.
+
+In performance figures people read, never use µs. Give tiny repeated work as a rate per
+second, anything someone waits on in ms or seconds, and comparisons as a multiple
+("22 times as fast").
