@@ -180,11 +180,14 @@ provider and model with nonempty `inheritedOptions`, use `delegate_task` so
 those settings reach the child; otherwise pass the discovered
 `providerInstanceId`, `model` and provider-specific effort option
 (`reasoningEffort`, `effort`, `thought_level`) in `target` and verify effective
-settings instead of assuming an installed reviewer pin binds the child. Pass
-`isolation: "worktree"` for a child that edits files (branches from the parent's
-last local commit without copying uncommitted edits; without it the child shares
-the parent's checkout). `delegate_task` has no read-only mode, so state in the
-brief to return text and write no files.
+settings instead of assuming an installed reviewer pin binds the child.
+
+Pass `isolation: "worktree"` for a child that edits files (branches from the
+parent's last local commit without copying uncommitted edits; without it the
+child shares the parent's checkout). `delegate_task` has no read-only mode, so
+for read-only assignments state in the brief to return text and write no files;
+for authorized implementation in an isolated worktree, state the permitted write
+scope explicitly.
 
 #### When the task is over
 
@@ -232,9 +235,11 @@ for progress.
   is not by itself a blockage: read the pending requests first (see
   `pendingRequestCount` below) and handle a question by deciding it or asking the
   user, then answering it in the child, instead of interrupting; fix the brief.
-  Interrupt with `t3_thread_interrupt` only when the child waits
+  Cancel with `task_cancel` only when the child waits
   on an approval nobody will see, or the stall check under "Is it stuck?"
-  (pending requests, then the newest activity) confirms nothing is moving.
+  (pending requests, then the newest activity) confirms nothing is moving
+  (reserve `t3_thread_interrupt` for top-level threads, never a delegated child
+  thread).
   Say so to the user and relaunch only after fixing the cause. Do not poll beyond this check while
   completion wakes the parent; the cases below that never send that wake get
   bounded follow-up checks instead.
@@ -330,8 +335,8 @@ behavior.
   stall, or at a timeout selected for the task in advance, not on age alone.
 - Cancelling shows the task as cancelled or interrupted, not `result_available`.
   Take the result from the end of the thread, read as under "While it runs".
-  `t3_thread_interrupt` on such a child
-  closed it in about 10 seconds, the SDK's interrupt timeout.
+  (Historically, `t3_thread_interrupt` closed such a child in about 10 seconds,
+  the SDK's interrupt timeout; use `task_cancel` for delegated children instead.)
 - A finish signal without the sentinel: T3 writes the SDK's `turn-ended` update to the child's
   provider log, `<T3 home>/userdata/logs/provider/events.thread-delegated-task-command-3amcp-3a<mcp-id>*.log`
   (T3 home is `$T3CODE_HOME`, `$HOME/.t3` when it is unset, so a Monitor started without T3's

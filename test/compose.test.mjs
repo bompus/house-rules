@@ -639,8 +639,8 @@ test("scripted composition warns about missing benchmarking without adding it", 
 
 // The fresh install is what a new user's agent loads in every session, so growth past this
 // ceiling needs a reason stated in the change that raises it. v0.10.0 was 18 KB, v0.11.0 26 KB.
-// Raised from 34,800 to 35,200 for app-session local-branch retention in § Cleanup and
-// outside-folder/site-path reporting links in § Reporting.
+// Raised from 34,800 to 35,200 (measured 35,019 B) for app-session local-branch retention in
+// § Cleanup and outside-folder/site-path reporting links in § Reporting.
 const FRESH_INSTALL_CEILING_BYTES = 35_200;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
