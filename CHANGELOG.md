@@ -17,6 +17,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Added MCP tool-design guidance, foreign lockfile pre-push guards, GitHub Actions tag-rerun and npm OIDC notes, Codex tool mapping, and read-only helper output guidance.
 - Clarified steering-note continuity, ordinary turn-boundary reporting, multi-card question ordering, unreachable review findings, first-mention model naming, and MCP registry searches.
 - `hr-benchmarking` explains how to restart interrupted comparisons and measure reliably on shared machines.
+- Added T3 Code guidance for `send_to_user` pending-card offers, delegate capability discovery and worktree isolation, stale run pointers, `afterPosition: -1`, restart recovery, app-session worktree/branch retention, and browser/PR/schedule quirks.
 
 ### Fixed
 

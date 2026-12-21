@@ -39,7 +39,10 @@ After integration:
   default branch.
 - Delete the merged remote branch when it is this task's own branch
   (`git push origin --delete <branch>` when the merge did not); § Cleanup
-  covers branches others may rely on. Before merging a pull request that another open pull
+  covers branches others may rely on. For an app-session worktree (such as a T3
+  Code thread under `~/.t3/worktrees/`), delete only the remote branch and keep
+  both the worktree and local branch so the session can reopen without losing
+  uncommitted files or its branch tip. Before merging a pull request that another open pull
   request targets, retarget that one to the default branch first.
 - When the change landed by squash, verify the pull request's recorded squash
   commit is in the fetched default branch and the intended changes landed; the

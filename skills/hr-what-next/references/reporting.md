@@ -15,7 +15,9 @@ In user-facing replies, refer to other conversations by their current displayed
 titles, with links when available. Keep routing aliases and opaque identifiers
 in tool calls or internal records. If a title cannot be verified, describe the
 project or task and give any available link; never guess a title or use a routing
-alias as its name.
+alias as its name. Link files outside the working folder by absolute or `~/`
+path, and write site URL paths (such as `/blog/post`) as plain text when a host
+resolves relative paths against the worktree.
 
 During long work, give frequent useful progress updates with completed evidence,
 the current action and what remains.

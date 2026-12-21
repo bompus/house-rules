@@ -165,6 +165,27 @@ fresh request in the child; that result grants no authority to approve it.
 Field names below were read from live `t3_thread_read` output; the stall rule is
 a heuristic, not a T3 contract.
 
+#### Discovering and configuring T3 delegates
+
+Call `orchestrator_capabilities` before choosing a T3 delegation route. Its
+default response is a shortlist, not the complete catalog: when `omittedModels`
+is nonzero or the requested model is absent, pass `search` with its name before
+declaring it unavailable (confirm the tool schema advertises `search` first).
+Catalog availability does not prove quota, inference success, effective settings
+or instruction loading.
+
+For same-provider work, use native subagent tools when they support the chosen
+model and no model options are requested or inherited. When keeping the parent
+provider and model with nonempty `inheritedOptions`, use `delegate_task` so
+those settings reach the child; otherwise pass the discovered
+`providerInstanceId`, `model` and provider-specific effort option
+(`reasoningEffort`, `effort`, `thought_level`) in `target` and verify effective
+settings instead of assuming an installed reviewer pin binds the child. Pass
+`isolation: "worktree"` for a child that edits files (branches from the parent's
+last local commit without copying uncommitted edits; without it the child shares
+the parent's checkout). `delegate_task` has no read-only mode, so state in the
+brief to return text and write no files.
+
 #### When the task is over
 
 `task_status(taskId)` is the end of the task. Its `workState` is `working`,
@@ -227,8 +248,19 @@ thread header, so a header-only read is `limit: 1`, `maxCharsPerItem: 1`,
 `runLimit: 1`. T3 builds differ in what a read does by default (pingdotgg/t3code
 #33428): with no `afterPosition` one returns the oldest items first and another the
 newest first, and their `limit` and `maxCharsPerItem` defaults differ. Read items with
-`view=activity` and state `afterPosition` (an integer of 0 or more), `limit` and
-`maxCharsPerItem` in every call; a full read of a long thread is very large.
+`view=activity` and state `afterPosition` (`-1` to start from position 0; `0` omits
+position 0), `limit` and `maxCharsPerItem` in every call; a full read of a long thread is very large.
+
+When a thread shows queued runs and no progress, compare `activeRunId` with
+`latestRunId` before sending another message. An `activeRunId` older than
+`latestRunId` whose work was already delivered is a stale pointer that steers
+new messages into the old run; clear it with `t3_thread_interrupt` on that exact
+run so the queue drains.
+
+Call `t3_background_wait` only with the task ID of a background command this
+session started that is still running. After a T3 server restart those tasks are
+cancelled and their IDs match nothing; start the command again and treat
+`invalid_request` from an unmatched ID as nothing to wait on.
 
 The newest item is the one with the highest `position`. To read the end of a thread,
 take `itemCount` N from the header and read from `afterPosition` max(0, N minus 60) with
@@ -333,3 +365,16 @@ behavior.
 Do not start another independent review round by sending a message to `childThreadId`; start a
 new `delegate_task` with the full brief. A follow-up that needs the same child's conversation is
 the exception: send it with `t3_thread_send` on `childThreadId`.
+
+#### T3 browser, pull-request and schedule quirks
+
+- `preview_snapshot` with `save=true` writes the screenshot to disk and returns
+  `screenshotPath`; embed that path as an image in the reply so the user sees it.
+- T3 stops refreshing a thread's linked pull requests once the thread settles,
+  so an open status shown on a settled thread may be stale; confirm live state
+  (`gh pr view <n> -R <owner/repo> --json state`) before acting on it.
+- A scheduled task stores the creating thread's model and `schedule_task`
+  updates accept and ignore `modelSelection`. Create a task only from a thread
+  already on the intended model (confirmed with `t3_thread_configure` without
+  `modelSelection`), and change an existing task's stored model via Settings or
+  `scheduledTasks.upsert`.

@@ -160,7 +160,9 @@ In user-facing replies, refer to other conversations by their current displayed
 titles, with links when available. Keep routing aliases and opaque identifiers
 in tool calls or internal records. If a title cannot be verified, describe the
 project or task and give any available link; never guess a title or use a routing
-alias as its name.
+alias as its name. Link files outside the working folder by absolute or `~/`
+path, and write site URL paths (such as `/blog/post`) as plain text when a host
+resolves relative paths against the worktree.
 
 During long work, give frequent useful progress updates with completed evidence,
 the current action and what remains.
@@ -331,7 +333,11 @@ When a change alters something the project states about itself (its scope, suppo
 
 Clean up your own leftovers without being asked. Delete a scratch directory you created once anything worth keeping is saved where it belongs and no process still uses it. Remove a task worktree and local branch you created as soon as their work is merged or saved elsewhere. First check that the default branch contains the work, the tree and index are clean, and no session, process or external dependency uses the path. A finished turn, an absent process, an inventory report or a merged-branch status does not prove release. Keep unique untracked or ignored files, then remove the worktree with `git worktree remove` and delete the branch locally and remotely.
 
-Keep a worktree an app session is bound to, such as a T3 thread's, and leave it to the app's own cleanup, because removing it breaks reopening that session. If any check fails or cannot run, or you cannot show the item is yours, keep it and report its path and blocker. Never force-remove, delete by age, or delete another session's, an app's or a user-kept worktree or branch; offer it to its owner.
+Keep a worktree an app session is bound to, such as a T3 thread's under
+`~/.t3/worktrees/`, and keep its local branch too (removing either loses
+uncommitted/untracked files or breaks branch-tip recovery on the next turn);
+delete only the remote branch after landing and leave worktree retirement to the
+app's own cleanup. If any check fails or cannot run, or you cannot show the item is yours, keep it and report its path and blocker. Never force-remove, delete by age, or delete another session's, an app's or a user-kept worktree or branch; offer it to its owner.
 
 ## Coordination and isolation
 
