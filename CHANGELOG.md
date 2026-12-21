@@ -4,6 +4,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+## 0.32.0 - 2026-12-21
+
 ### Added
 
 - `hr-perf-simplify` skill for finding major performance gains and removing over-engineering across code, developer and agent workflows, browser delivery, and build-tool configs.
