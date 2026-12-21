@@ -16,7 +16,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Release batching now requires checking dependencies and running package-manager vulnerability audits before every version bump, and re-running benchmarks when updates can affect published metrics.
 - Added MCP tool-design guidance, foreign lockfile pre-push guards, GitHub Actions tag-rerun and npm OIDC notes, Codex tool mapping, and read-only helper output guidance.
 - Clarified steering-note continuity, ordinary turn-boundary reporting, multi-card question ordering, unreachable review findings, first-mention model naming, and MCP registry searches.
-- Expanded `hr-benchmarking` with controlled-comparison fallback restarts, observer/retry/reservation contracts, shared-service descriptor checks, frozen-receipt git verification, fenced-core arms, live host probes, and profiling details.
+- `hr-benchmarking` explains how to restart interrupted comparisons and measure reliably on shared machines.
 
 ### Fixed
 

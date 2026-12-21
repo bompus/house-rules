@@ -200,21 +200,27 @@ an implementation defect. Keep rejected runs outside the accepted sample and
 report them; a later passing run neither erases a rejection nor loosens the
 criteria.
 
-Declare observer CPU, resident-memory and I/O budgets separately from
-foreign-load and pressure gates, and assign a protocol version before execution
-(changing an observer budget starts a new protocol version; keep historical
-verdicts with their original version). Declare per-case retry budgets beforehand
-(a budget grants no retry authority); after rejecting a case, continue other
-cases only when their admission passes and the failure cannot invalidate shared
-controls. Hold isolated-measurement reservations only during active local
-measurement—release them during remote waits, reviews and finite phase
-boundaries, seeking fresh admission for the next phase.
+Declare required observers, their measurement interval, coverage criteria, and
+CPU, resident-memory and I/O budgets separately from foreign-load and pressure
+gates. Preserve observer exit status, errors and missing samples; reject
+evidence with unexplained observer failures or insufficient coverage, and retain
+over-budget runs with an over-budget status excluded from accepted performance
+evidence. Assign a protocol version before execution (changing an observer
+budget starts a new protocol version; keep historical verdicts with their
+original version).
+
+Declare per-case retry budgets beforehand (a budget grants no retry authority);
+after rejecting a case, continue other cases only when their admission passes
+and the failure cannot invalidate shared controls. Hold isolated-measurement
+reservations only during active local measurement—release them during remote
+waits, reviews and finite phase boundaries, seeking fresh admission for the next
+phase.
 
 Before loading a shared service other sessions depend on (such as a shared dev
 server), compare its open file descriptors (`ls /proc/<pid>/fd | wc -l`) with
 its soft limit (`grep 'open files' /proc/<pid>/limits`) and check whether the
 count rises per request; benchmark a copy on another port when headroom is small
-or climbing.
+or the open-descriptor count climbs.
 
 Attribute CPU, load and resident memory to the recorded benchmark process tree
 or resource scope before calling them competing work. Expected benchmark
