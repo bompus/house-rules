@@ -4,6 +4,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Added
+
+- `hr-handoff` adds `scripts/check-quota.ts` and `references/quota.md` to read subscription quota windows on explicit request without spending a model turn.
+
 ### Changed
 
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.

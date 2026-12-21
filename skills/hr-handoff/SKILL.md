@@ -14,7 +14,9 @@ is necessary to reach a safe boundary. Do not abandon time-critical duty mid-act
 current state, Git ownership
 and next action first so they survive an interrupted write; then fill in the
 remaining context. Record the triggering bucket, reading source/time and reset
-time when known, and unknown quota/reset information as unknown.
+time when known, and unknown quota/reset information as unknown. When the user
+explicitly asks for a quota reading without spending a model turn, follow
+[quota.md](references/quota.md).
 
 Verify the saved handoff, report its absolute path, and end the turn without
 continuing substantive work, even if tasks were previously authorized; this is the stop
