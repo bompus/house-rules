@@ -427,7 +427,7 @@ sponsor it monthly or once through
 [GitHub Sponsors](https://github.com/sponsors/bompus), or leave a tip on
 [Ko-fi](https://ko-fi.com/bompus).
 
-## Licence
+## License
 
 MIT. Some skills adapt MIT-licensed work, and `CODE_OF_CONDUCT.md` is the
 Contributor Covenant under CC BY 4.0; see `THIRD_PARTY_NOTICES.md`.
