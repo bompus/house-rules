@@ -56,6 +56,7 @@ try {
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "docs/configuration.md",
+    "docs/install.md",
     "docs/modifiers.md",
     "docs/skills.md",
   ]) {

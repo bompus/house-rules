@@ -41,3 +41,27 @@ section after one, and all of them are off in a fresh install. Turn them on with
 | `tool-batching`                                                                                                                                          | Batch independent search, read and edit calls in one turn, read whole files or large ranges instead of small sequential slices, and skip re-reading unchanged files already in context.                                                                                                                                                                                                                          |
 | `upstream-contributions`                                                                                                                                 | A measured optimization, fix or defect found in a third-party project is offered for submission to that project through its own contribution route.                                                                                                                                                                                                                                                              |
 | `web-image-formats`                                                                                                                                      | Prefer WebP for web raster images when it saves bytes at acceptable quality, with format exceptions and delivered-file checks.                                                                                                                                                                                                                                                                                   |
+
+## How agents ask you questions
+
+By default house-rules does not forbid your host's own question tool: the core
+rules let it be used, with the whole decision in the card, and every decision
+still gets a complete text offer. `--questions core` returns to this state from
+any other choice. Setup asks how you want questions asked:
+
+- **Model default**: house-rules gives no instruction, so your model and host ask
+  their usual way (`model-default-questions`).
+- **Text only**: plain text options, with or without short reply codes such as
+  `1a` (`text-only-questions`, or `coded-offers` for codes). No question tools are
+  called, even when the host exposes them.
+- **Clickable choices when available**: complete text options plus a
+  question card (`question-cards`). Cards can be unavailable, skipped or shown
+  unexpectedly across hosts, providers and models; the text offer remains usable
+  on its own.
+
+Each choice has costs, listed in
+[What each choice costs](configuration.md#what-each-question-choice-costs).
+Text only is the one that hides a question from hosts that show pending ones.
+
+`hr-house-rules-setup` asks which you want and explains these limits before
+changing the configuration.

@@ -10,6 +10,7 @@ import { checkDocNumbers, countWord, loadExpectedDocs } from "../scripts/check-d
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const readme = readFileSync(join(rootDir, "README.md"), "utf8");
 const configDoc = readFileSync(join(rootDir, "docs", "configuration.md"), "utf8");
+const installDoc = readFileSync(join(rootDir, "docs", "install.md"), "utf8");
 const modifiersDoc = readFileSync(join(rootDir, "docs", "modifiers.md"), "utf8");
 const skillsDoc = readFileSync(join(rootDir, "docs", "skills.md"), "utf8");
 const contributing = readFileSync(join(rootDir, "CONTRIBUTING.md"), "utf8");
@@ -55,14 +56,18 @@ test("detects drift in starter skill count across the docs", () => {
   );
   assert.ok(
     checkDocNumbers({ rootDir, texts: { "README.md": badReadmeLead } }).some((e) =>
-      e.includes("lead fresh-install skill count"),
+      e.includes("quick-start fresh-install selection"),
     ),
   );
 
-  const badModifiersLead = mutateOnce(readme, "Modifiers start off.", "Modifiers start on.");
+  const badInstall = mutateOnce(
+    installDoc,
+    `selects ${expected.freshSkillsWord} skills`,
+    `selects ${wrongWord} skills`,
+  );
   assert.ok(
-    checkDocNumbers({ rootDir, texts: { "README.md": badModifiersLead } }).some((e) =>
-      e.includes("lead modifiers-off claim"),
+    checkDocNumbers({ rootDir, texts: { "docs/install.md": badInstall } }).some((e) =>
+      e.includes("docs/install.md fresh-install count"),
     ),
   );
 

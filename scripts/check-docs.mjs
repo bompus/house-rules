@@ -334,6 +334,7 @@ export function checkDocNumbers({ rootDir, texts = {} }) {
   const doc = (path) => texts[path] ?? readFileSync(join(rootDir, path), "utf8");
   const readme = doc("README.md");
   const configDoc = doc("docs/configuration.md");
+  const installDoc = doc("docs/install.md");
   /** @type {string[]} */
   const errors = [];
 
@@ -386,20 +387,19 @@ export function checkDocNumbers({ rootDir, texts = {} }) {
     );
   }
   expectPhrase(
-    "README.md lead fresh-install skill count",
+    "README.md quick-start fresh-install selection",
     readme,
-    `Fresh installs select ${exp.freshSkillsWord} skills`,
+    `Fresh installs select ${exp.freshSkillsWord} skills and no optional rules.`,
   );
-  expectPhrase("README.md lead modifiers-off claim", readme, "Modifiers start off.");
   expectPhrase(
     "README.md overview alt text fresh-install count",
     readme,
     `core rules on, modifiers off, ${exp.freshSkillsWord} skills.`,
   );
   expectPhrase(
-    "README.md quick-start fresh-install count",
-    readme,
-    `The fresh config selects the ${exp.freshSkillsWord} skills named above and no modifiers.`,
+    "docs/install.md fresh-install count",
+    installDoc,
+    `The fresh config selects ${exp.freshSkillsWord} skills and no modifiers.`,
   );
   expectPhrase(
     "docs/configuration.md fresh-install count",
@@ -413,15 +413,19 @@ export function checkDocNumbers({ rootDir, texts = {} }) {
     readme,
     `[Bun](https://bun.sh) ${bunMin} or newer or Node.js ${nodeMin} or newer.`,
   );
-  expectPhrase("README.md installer Bun minimum", readme, `newest Bun ${bunMin} or newer`);
   expectPhrase(
-    "README.md installer Node.js minimum",
-    readme,
+    "docs/install.md installer Bun minimum",
+    installDoc,
+    `newest Bun ${bunMin} or newer`,
+  );
+  expectPhrase(
+    "docs/install.md installer Node.js minimum",
+    installDoc,
     `newest Node.js ${nodeMin} or newer.`,
   );
   expectPhrase(
-    "README.md npm Node minimum",
-    readme,
+    "docs/install.md npm Node minimum",
+    installDoc,
     `Node ${nodeMin}+ remains supported for npm consumers.`,
   );
   expectPhrase(
