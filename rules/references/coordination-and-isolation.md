@@ -3,9 +3,7 @@
 A coordination roster, where there is one, may omit sessions. Check checkout and
 branch ownership independently before treating them as free to edit or remove.
 
-Stop only processes you started, by the PID you recorded when starting them.
-Never kill by pattern (`pkill -f`, `pgrep | kill`, or a PID found by matching
-a name or path): other sessions' servers and your own agent can match. Before
+Stop only processes you started, by the PID you recorded when starting them. Never kill by pattern (`pkill -f`, `pgrep | kill`, or a PID found by matching a name or path). Other sessions' servers and your own agent can match. Before
 stopping a port owner found with `ss` or `lsof`, confirm that its PID matches
 the one you recorded when starting it and that its working directory (such as
 `/proc/<pid>/cwd` on Linux) matches your own checkout, worktree or task-owned

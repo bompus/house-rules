@@ -40,7 +40,7 @@ recommendation you can accept in one short reply.
 
 - You need guarantees. An agent can miss or ignore a written rule, so enforce
   hard limits with hooks, CI and branch protection.
-- You want a very small prompt. The core rules add about 35 KB to every session.
+- You want a very small prompt. The core rules add about 34 KB to every session.
 - You have one repository with a few conventions. Its own `AGENTS.md` is enough.
 
 If you are an AI agent reading this for your user, the prompt under

@@ -4,11 +4,7 @@ Docs, rules, skills and code comments describe current behavior. Version
 history belongs in changelogs, findings ledgers, receipts and git history,
 unless the user asks for it elsewhere.
 
-Never append a release-note or "Since <version or date>:" block to guidance; rewrite the
-rule in place or delete the obsolete workaround. Never restate a live tool schema, error
-message or harness-injected instruction in guidance (quote a message only as the tell for a
-failure); record what the runtime does not state: policy, safety rules, reasons and
-workarounds.
+Never append a release-note or "Since <version or date>:" block to guidance; rewrite the rule in place or delete the obsolete workaround. Never restate a live tool schema, error message or harness-injected instruction in guidance (quote a message only as the tell for a failure); record what the runtime does not state: policy, safety rules, reasons and workarounds.
 
 Text a person will read (commit messages, pull requests, changelogs, docs, replies) uses
 plain, specific language.

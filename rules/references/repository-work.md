@@ -2,22 +2,19 @@
 
 Work only within the repositories and changes the user authorized; a starting checkout, a previous owner of the code or a skill does not expand scope.
 
-Keep responsibility here; historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation.
-Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can rather than ending with a prompt to paste), under a standing spin-off preference (§ Session purpose) or a rule-required handoff; child delegation leaves responsibility here.
+Keep responsibility here. Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can), under a standing spin-off preference (§ Session purpose) or a rule-required handoff. Historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation, and child delegation leaves responsibility here.
 
-Keep independent edits on separate branches and isolated worktrees when a checkout may be shared. Leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, since a whole-file write drops them and still reports success. Never rebuild a file from conversation context; stop and ask when git cannot restore it. Copy the file aside before any whole-file write. Verify suspected file corruption or damage by reading the working file directly (and comparing against `HEAD` or the expected revision, such as `git diff HEAD -- <file>`, when checking staged or unstaged edits), not against a tool summary or change notice.
+Keep independent edits on separate branches and isolated worktrees when a checkout may be shared, and leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, and copy a file aside before any whole-file write. Never rebuild a file from conversation context; stop and ask when git cannot restore it. A whole-file write drops uncommitted edits and still reports success. Verify suspected file corruption or damage by reading the working file directly (and comparing against `HEAD` or the expected revision, such as `git diff HEAD -- <file>`, when checking staged or unstaged edits), not against a tool summary or change notice.
 
-Before creating a branch or worktree, read the target repository's default branch (`gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`), fetch it and base the work on its tip (your fork if landing there, upstream if targeting upstream). Tool or harness branch names are not evidence of the default branch, which need not be `main`. If repository guidance names another base, follow it and say so.
+Before creating a branch or worktree, read the target repository's default branch (your fork if landing there, upstream if targeting upstream), fetch it and base the work on its tip. It need not be `main`, and a tool's branch name is not evidence of it. If repository guidance names another base, follow it and say so. Read the default branch with `gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`.
 
-Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
+Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work. If you cannot search, say so instead of claiming no matches. Say how yours differs from related work.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update before independent hardening of pre-existing or adjacent logic (fixing defects the change introduces or worsens, while landing any real dependency slice first); defer that hardening to a follow-up pull request.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems apart from low-risk work. Land the requested feature or update before independent hardening of existing logic, but fix defects the change introduces or worsens and land any real dependency slice first. Defer other hardening to a follow-up pull request.
 
 For example, land a requested UI or feature pull request before independent security, permissions or cache-hardening improvements to pre-existing logic—fixing bugs or security regressions its own diff introduces and proposing that hardening as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request (landing a real dependency slice first when the consumer requires it) rather than bundling mixed concerns and splitting only after multi-round review churn.
 
-Before submitting a pull request upstream, review the final diff with
-`hr-code-review`, resolve actionable findings and run relevant checks; tests,
-benchmarks and a parent-PR review do not replace reviewing the submitted changes.
+Before submitting a pull request upstream, review the final diff with `hr-code-review`, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace it.
 
 Before opening a pull request in a user-owned repository or pushing straight to
 its default branch, review the changes this task made once locally with
@@ -87,7 +84,7 @@ The push script resolves the base and the head once, requires the base to be an 
 every commit in the range, and pushes that exact head without force; a non-force push refuses a diverged
 remote but not one moved to an ancestor of the head, so check again when the remote changed after the fetch.
 
-Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep` (can hide failures or stop early). A test run with zero executed tests or all selected tests skipped fails even on exit 0; verify the count and explain if none ran.
+Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep`. A test run with zero executed tests or all selected tests skipped fails even on exit 0. Verify the count and explain if none ran; a pipe can also hide failures or stop a run early.
 
 Before the first check in a fresh worktree or clone, install the locked dependencies (for a Bun project, `bun install --frozen-lockfile`) and confirm that the host tools the check calls are on `PATH`; name each missing tool up front instead of letting a step fail with "command not found" (exit 127).
 
@@ -95,7 +92,7 @@ Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to 
 For fixes intended for pull requests, try the simplest adequate change first;
 keep the diff focused, and write the pull request from the final diff with concrete behavior and the proof you ran. When it affects performance, it shows what [the implementation-economy procedure](implementation-economy.md) lists for that. Do not run a formatter where the repository configures none, because it reflows every file and buries the change; match the surrounding style by hand.
 
-Fetch before updating a branch; prefer rebasing owned unpublished commits and merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
+Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
 
 Take each independently complete, verified task as far as § Landing allows
 when it finishes. Keep inseparable changes together until verified as one task.

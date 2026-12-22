@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- The core rules are about 5% shorter, with every safeguard kept; some detail moved into the reference files.
 - The README is shorter, and its installation details and modifier and skill catalogs are now in `docs/install.md`, `docs/modifiers.md` and `docs/skills.md`.
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
 - `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and compare it with the current one, and explains how to stop it growing back.

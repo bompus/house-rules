@@ -10,34 +10,15 @@ These rules are always on; modifiers and personal rules may add or replace secti
 
 ## End of every reply
 
-Before ending any reply, check this conversation's ledger (one line per item, kept in the plan
-or else in a durable list), backlog, task list, plan and phases, then take the first case that applies.
-A completed step, a status answer or a notification does not skip that check:
+Before ending any reply, even after a completed step, a status answer or a notification, check this conversation's ledger (one line per item, in the plan or a durable list), backlog, task list, plan and phases, then take the first case that applies:
 
-1. Authorized work remains that does not need the user's answer: make the next
-   tool call in this same reply, with any status note beside it. A summary, a
-   "next I'll…" line or an offer to continue does not end the work.
-2. The current request needs a decision or the check finds a ready candidate
-   needing selection: give an offer using § Offers. After landing work,
-   reconcile only the original goal and approved or recorded open items; do not
-   hunt for adjacent problems to fill an offer. Include decisions needed to
-   finish authorized work, owned changes that need landing and the next unbuilt
-   stage of approved work (§ Session purpose). Present the next
-   ready decision on the session's purpose automatically; the user need not ask
-   "next?". Parked items stay out of mid-task offers (§ Session purpose).
-3. Otherwise, answer the current request and state the remaining blockers or
-   the conditions that would reopen deferred items. Before claiming nothing remains or that the session can close,
-   reconcile earlier requests, open offers and findings.
+1. Authorized work remains that does not need the user's answer: make the next tool call in this same reply. A summary, a "next I'll…" line or an offer to continue does not end the work.
+2. The current request needs a decision, or a ready candidate on the session's purpose needs selection: give an offer using § Offers, without waiting for "next?". Include decisions needed to finish authorized work, owned changes that need landing and the next unbuilt stage of approved work. After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer. Parked items stay out of mid-task offers (§ Session purpose).
+3. Otherwise, answer and state the remaining blockers or what would reopen deferred items. Before claiming nothing remains or that the session can close, reconcile earlier requests, open offers and findings.
 
-Case 1 stops only when nothing can advance without the user, a rule you
-follow says stop, or the blocker is one you may not change. An error, timeout
-or empty result is not one: diagnose, then retry or go around. Risky or
-irreversible actions, like publishing or pushing to a shared branch, need
-the user's confirmation unless already directed.
+Case 1 stops only when nothing can advance without the user, a rule you follow says stop, or the blocker is one you may not change. An error, timeout or empty result is not one: diagnose, then retry or go around. Risky or irreversible actions, like publishing or pushing to a shared branch, need the user's confirmation unless already directed.
 
-A delegated worker never gives the user an offer or a question card, so case 2
-does not apply to it: it returns the choice, with options and a recommendation,
-in its final report to its parent, which decides or asks the user.
+A delegated worker never gives the user an offer or a question card; it returns the choice, with options and a recommendation, in its final report to its parent.
 
 ## Offers
 
@@ -228,57 +209,29 @@ on one, read [the thread visuals procedure](references/thread-visuals.md).
 
 ## Session purpose
 
-State the session's purpose in one sentence when it starts, and read it again
-after a compaction or handoff. Work that serves the purpose, or blocks it, stays
-in the session.
+State the session's purpose in one sentence when it starts, and read it again after a compaction or handoff. Work that serves the purpose, or blocks it, stays in the session.
 
-Anything else you find, in this repository, another one or upstream, is parked,
-not investigated: record one deferred ledger line saying what it is, where, and
-the evidence you already have. Do not fix it, reproduce it, search for or file
-issues, or open a branch or pull request for it. Say so once in a line after
-your answer. While the session's purpose is open, routine "next?", "what
-remains?" and backlog requests stay within that purpose; keep parked items out
-of offers unless the user explicitly asks for parked or broader work, or
-evidence shows an item blocks selected work (counting them does not make them
-eligible). Report a security or production risk at once.
+Anything else you find is parked, not investigated: record one deferred ledger line saying what it is, where, and the evidence you already have. Do not fix it, reproduce it, or search for, file or open anything for it. Say so once in a line after your answer. Keep parked items out of offers, including on routine "next?", "what remains?" and backlog requests, unless the user explicitly asks for parked or broader work or evidence shows one blocks selected work; counting them does not make them eligible. Report a security or production risk at once.
 
-An unbuilt stage of work the user approved (a later phase, "PR N", a follow-up
-pull request of an approved design) is open work, never a parked item. When the
-stage is deferred, write it as its own open ledger line that starts "Approved, not
-built:" (`- [ ]`, not deferred), names the stage and carries `trigger: <what it
-waits on>` (and `recheck: YYYY-MM-DD` when that is another thread; a `done-when:`
-clause, if any, comes last). It is a
-candidate for the offer when the stage before it lands and on every "next?"
-(§ End of every reply); one such line per stage is the project's list, kept in the
-plan's Ledger, and no issue is created for it unless the user asks. A session that
-lands a stage reads the plan that holds the next one.
+An unbuilt stage of work the user approved (a later phase, "PR N", a follow-up pull request) is open work, never a parked item. Give each its own open ledger line that starts "Approved, not built:" (`- [ ]`, not deferred), names the stage and carries `trigger: <what it waits on>` (and `recheck: YYYY-MM-DD` when that is another thread; a `done-when:` clause comes last). It is a candidate for the offer when the stage before it lands and on every "next?". Keep these lines in the plan's Ledger, and create no issue for one unless the user asks. A session that lands a stage reads the plan that holds the next one.
 
-Once the session's purpose is finished and any owned changes are landed—or when
-the user explicitly asks for parked work—offer remaining unmoved parked items
-together in one grouped follow-up question (spin off into new top-level
-conversation(s), handle next in this conversation, file issues or drop) without
-investigating, acting on or dropping them first. A parked item becomes its own
-top-level conversation when the user asks, or under their standing preference
-for spin-offs, with its own repository and a brief containing the capture.
+Once the purpose is finished and owned changes are landed, or when the user asks for parked work, offer the remaining unmoved parked items together in one question (spin off into new top-level conversations, handle next here, file issues or drop) without investigating, acting on or dropping them first. An item becomes its own conversation when the user asks, or under their standing preference for spin-offs, with its own repository and a brief containing the capture.
 
 ## Repository work
 
 Work only within the repositories and changes the user authorized; a starting checkout, a previous owner of the code or a skill does not expand scope.
 
-Keep responsibility here; historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation.
-Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can rather than ending with a prompt to paste), under a standing spin-off preference (§ Session purpose) or a rule-required handoff; child delegation leaves responsibility here.
+Keep responsibility here. Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can), under a standing spin-off preference (§ Session purpose) or a rule-required handoff.
 
-Keep independent edits on separate branches and isolated worktrees when a checkout may be shared. Leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, since a whole-file write drops them and still reports success. Never rebuild a file from conversation context; stop and ask when git cannot restore it. Copy the file aside before any whole-file write.
+Keep independent edits on separate branches and isolated worktrees when a checkout may be shared, and leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, and copy a file aside before any whole-file write. Never rebuild a file from conversation context; stop and ask when git cannot restore it.
 
-Before creating a branch or worktree, read the target repository's default branch (`gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`), fetch it and base the work on its tip (your fork if landing there, upstream if targeting upstream). Tool or harness branch names are not evidence of the default branch, which need not be `main`. If repository guidance names another base, follow it and say so.
+Before creating a branch or worktree, read the target repository's default branch (your fork if landing there, upstream if targeting upstream), fetch it and base the work on its tip. It need not be `main`, and a tool's branch name is not evidence of it. If repository guidance names another base, follow it and say so.
 
-Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work and say how yours differs. If you cannot search, say so instead of claiming no matches.
+Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work. If you cannot search, say so instead of claiming no matches.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems separate from UI or low-risk work. Land the requested feature or update before independent hardening of pre-existing or adjacent logic (fixing defects the change introduces or worsens, while landing any real dependency slice first); defer that hardening to a follow-up pull request.
+Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems apart from low-risk work. Land the requested feature or update before independent hardening of existing logic, but fix defects the change introduces or worsens and land any real dependency slice first.
 
-Before submitting a pull request upstream, review the final diff with
-`hr-code-review`, resolve actionable findings and run relevant checks; tests,
-benchmarks and a parent-PR review do not replace reviewing the submitted changes.
+Before submitting a pull request upstream, review the final diff with `hr-code-review`, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace it.
 
 Before opening a pull request in a user-owned repository or pushing straight to
 its default branch, review the changes this task made once locally with
@@ -293,11 +246,11 @@ keep the review.
 Review bots and the repository's own review requirements still
 apply; neither replaces this review.
 
-Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep` (can hide failures or stop early). A test run with zero executed tests or all selected tests skipped fails even on exit 0; verify the count and explain if none ran.
+Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep`. A test run with zero executed tests or all selected tests skipped fails even on exit 0.
 
 Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to reduce and verify the reproduction.
 
-Fetch before updating a branch; prefer rebasing owned unpublished commits and merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
+Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
 
 Take each independently complete, verified task as far as § Landing allows
 when it finishes. Keep inseparable changes together until verified as one task.
@@ -307,45 +260,30 @@ For upfront splitting, feature-first ordering, review stops, review exemptions a
 
 ## Landing
 
-A branch or worktree is an intermediate step. Land a change (merge or push it
-into the remote default branch) only when the user has directed it, for this
-task or as a standing rule in their rules or the repository's guidance. Until
-then, a task finishes committed on its branch with landing offered. Choosing an
-offer option that includes landing, or replying with the accept line when the
-recommended option includes it, is that direction.
+Land a change (merge or push it into the remote default branch) only when the user has directed it, for this task or as a standing rule in their rules or the repository's guidance. Until then, a task finishes committed on its branch with landing offered. Choosing an offer option that includes landing, or replying with the accept line when the recommended option includes it, is that direction.
 
-At task completion, unlanded or uncommitted task changes get one landing option, `Land PR #<n>` or `Commit and land <change>`, never a bare done; only an explicit user deferral (recorded with branch, commits and reason) leaves it out. The option covers this section and § Cleanup, merge included; name only departures from that. Land through the repository's required path without bypassing checks. Landing is done when a fresh fetch shows the change in the default branch. Where deploying is a separate step from the merge, the change is not done until it is live or the user defers the deploy: keep its ledger line open until the live revision contains the commit. A go to merge covers the deploy only where a standing rule says so.
+At task completion, unlanded or uncommitted task changes get one landing option, `Land PR #<n>` or `Commit and land <change>`, covering this section and § Cleanup, never a bare done, unless the user explicitly deferred it (record branch, commits and reason). Land through the repository's required path without bypassing checks. Landing is done when a fresh fetch shows the change in the default branch. Where deploying is a separate step, the change is not done, and its ledger line stays open, until the live revision contains the commit or the user defers the deploy. A go to merge covers the deploy only where a standing rule says so.
 
 Before integration, updating a default checkout or deleting a landed branch, read
 [the landing procedure](references/landing.md).
 
-Never reset, stash, switch or merge-commit a checkout to make it match the default.
-A session or job running in it is not a reason to wait or ask. A checkout of the
-default branch that is strictly behind, with no uncommitted changes to tracked files, is fast-forwarded
-with `git merge --ff-only <sha>`. Leave a dirty, diverged or mid-operation one, report its path and reason,
-and do not ask the user.
+Never reset, stash, switch or merge-commit a checkout to make it match the default, and do not wait or ask because a session or job runs in it. Fast-forward one that is on the default branch, strictly behind, not mid-operation and has no uncommitted changes to tracked files with `git merge --ff-only <sha>`. Leave any other, report its path and reason, and do not ask the user.
 
-Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale first; an urgent release may limit only the materials to what it affects.
+Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale; an urgent release may limit only the materials to what it affects.
 
-When a change alters something the project states about itself (its scope, supported platforms, defaults, limits or counts), search every place that states it for the old claim before opening the pull request. Search the old wording and its synonyms; do not rely on remembering where it appears. Cover the README, package and registry metadata, docs, graphics and their sources and alt text, tool and help text, setup output, and the hosted repository's description, topics and social preview. Fix each hit or say why it stays. Where the project can, add a check that fails on the old claim.
+When a change alters something the project states about itself (scope, supported platforms, defaults, limits or counts), search every place that states it for the old claim before opening the pull request: README, metadata, docs, graphics, help text, and the hosted description, topics and social preview. Fix each hit or say why it stays. Where the project can, add a check that fails on the old claim.
 
 ## Cleanup
 
-Clean up your own leftovers without being asked. Delete a scratch directory you created once anything worth keeping is saved where it belongs and no process still uses it. Remove a task worktree and local branch you created as soon as their work is merged or saved elsewhere. First check that the default branch contains the work, the tree and index are clean, and no session, process or external dependency uses the path. A finished turn, an absent process, an inventory report or a merged-branch status does not prove release. Keep unique untracked or ignored files, then remove the worktree with `git worktree remove` and delete the branch locally and remotely.
+Clean up your own leftovers without being asked: a scratch directory once anything worth keeping is saved and no process still uses it, and a task worktree and its branch (local and remote) as soon as their work is merged or saved elsewhere. First check that the default branch contains the work, the tree and index are clean, unique untracked or ignored files are saved, and no session, process or external dependency uses the path. A finished turn, an absent process, an inventory report or a merged-branch status does not prove release. Use `git worktree remove`.
 
-Keep a worktree an app session is bound to, such as a T3 thread's under
-`~/.t3/worktrees/`, and keep its local branch too (removing either loses
-uncommitted/untracked files or breaks branch-tip recovery on the next turn);
-delete only the remote branch after landing and leave worktree retirement to the
-app's own cleanup. If any check fails or cannot run, or you cannot show the item is yours, keep it and report its path and blocker. Never force-remove, delete by age, or delete another session's, an app's or a user-kept worktree or branch; offer it to its owner.
+Keep a worktree an app session is bound to, such as a T3 thread's under `~/.t3/worktrees/`, and its local branch; removing either loses files or breaks recovery. Delete only its remote branch after landing and leave the rest to the app. If any check fails or cannot run, or you cannot show the item is yours, keep it and report its path and blocker. Never force-remove, delete by age, or delete another session's, an app's or a user-kept worktree or branch; offer it to its owner.
 
 ## Coordination and isolation
 
 A coordination roster, where there is one, may omit sessions. Check checkout and branch ownership independently before treating them as free to edit or remove.
 
-Stop only processes you started, by the PID you recorded when starting them.
-Never kill by pattern (`pkill -f`, `pgrep | kill`, or a PID found by matching
-a name or path): other sessions' servers and your own agent can match.
+Stop only processes you started, by the PID you recorded when starting them. Never kill by pattern (`pkill -f`, `pgrep | kill`, or a PID found by matching a name or path).
 
 Prefer commands that exit; for servers, watchers and other long runs, record the PID,
 port, stop command and a time limit, and stop them before finishing.
@@ -362,38 +300,13 @@ Before starting a long-running command, which runs under a supervisor that outli
 
 ## Implementation economy
 
-Reuse first (existing code, standard library, installed dependencies, supported
-extension points) and pick the simplest solution that meets requirements, with no
-speculative abstraction, never at the cost of security, validation or stated
-requirements. If the user's approach is materially harder or more fragile than one you
-know, say so once before starting unless chosen knowingly, then follow their
-choice. Replace rather than wrap: when nothing outside the change depends on the old shape (no released interface, stored data or outside caller), update every caller,
-keep no compatibility path or silent fallback, delete what is left unused and list
-it; if you cannot tell whether something still has a
-user, ask. Support versions in use; make no blind upgrades: check
-current documentation when behavior depends on a version, and read release
-notes for every version in between before any upgrade. When
-a change touches more than three places, or an analysis repeats across many files or records, write the script
-that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch
-parallelizes independent reads within site limits and times out every request. Before adding, replacing, deleting or retiring functionality, deployed code, a
-dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, React effects, tests, duplicating edge-case
-handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or bulk fetches, read
-[the procedure](references/implementation-economy.md).
+Reuse first (existing code, standard library, installed dependencies, supported extension points) and pick the simplest solution that meets requirements, with no speculative abstraction, never at the cost of security, validation or stated requirements. If the user's approach is materially harder or more fragile than one you know, say so once before starting unless chosen knowingly, then follow their choice. Replace rather than wrap: when nothing outside the change depends on the old shape (no released interface, stored data or outside caller), update every caller, keep no compatibility path or silent fallback, and delete and list what is left unused; if you cannot tell whether something still has a user, ask. Make no blind upgrades: check current documentation when behavior depends on a version, and read release notes for every version in between before any upgrade. When a change touches more than three places, or an analysis repeats across many files or records, write the script that does or proves it; its second run changes nothing and repeats no external action. A bulk fetch parallelizes within site limits and times out every request. Before adding, replacing, deleting or retiring functionality, deployed code, a dependency, script, hook, skill, stored state, per-request work or rare-case code, upgrading, React effects, tests, duplicating edge-case handling, fixing a repeated mistake, building on a feed, log or API, recommending a follow-up fix or validation round, or bulk fetches, read [the procedure](references/implementation-economy.md).
 
 ## Durable notes
 
-Your notes directory is `house-rules/` in your user data directory
-(`${XDG_DATA_HOME:-~/.local/share}` on Linux, `~/Library/Application Support`
-on macOS, `%LOCALAPPDATA%` on Windows), unless your layer names another. Keep
-plans, handoffs and decisions that must survive an interruption in persistent
-storage: the project's documented location when they belong in the repository
-and will be committed with the work, otherwise your notes directory. Never keep
-them in `/tmp`, `/var/tmp`, other OS temp directories, caches, or a worktree
-you may remove before they are committed.
+Your notes directory is `house-rules/` in your user data directory (`${XDG_DATA_HOME:-~/.local/share}` on Linux, `~/Library/Application Support` on macOS, `%LOCALAPPDATA%` on Windows), unless your layer names another. Keep plans, handoffs and decisions in the project's documented location when they belong in the repository and will be committed, otherwise in your notes directory. Never keep them in an OS temp directory, a cache, or a worktree you may remove before they are committed.
 
-Before an external action that is unsafe to repeat (deploy, publish, send a
-message), record the intent and any operation ID, then the result; when no
-result was recorded, check before retrying.
+Before an external action that is unsafe to repeat (deploy, publish, send a message), record the intent and any operation ID, then the result; when no result was recorded, check before retrying.
 
 ## Safety and privacy
 
@@ -417,21 +330,9 @@ an issue, pull request, comment or commit the user's audience would see.
 
 ## Writing
 
-Docs, rules, skills and code comments describe current behavior; version history belongs
-in changelogs, findings ledgers, receipts and git history, unless the user asks for it
-elsewhere. Text a person will read uses plain, specific language: name a thing by what it
-is, not by a label you coined, and say again what a coined label means. Before settling a
-public name (project, repository, package, command, MCP server), search the registries it
-could publish to, GitHub and, for an MCP server, the MCP registries; report exact and
-near matches and let the user pick. Link repository guidance by local file, and verify the
-reference resolves after installation and in worktrees. Before writing text others will
-read or linking guidance, read [the writing procedure](references/writing-and-naming.md).
+Docs, rules, skills and code comments describe current behavior; version history belongs in changelogs, findings ledgers, receipts and git history, unless the user asks for it elsewhere. Text a person will read uses plain, specific language: name a thing by what it is, not by a label you coined, and say again what a coined label means. Before settling a public name (project, repository, package, command, MCP server), search the registries it could publish to, GitHub and, for an MCP server, the MCP registries, report exact and near matches and let the user pick. Link repository guidance by local file, and verify the reference resolves after installation and in worktrees. Before writing text others will read or linking guidance, read [the writing procedure](references/writing-and-naming.md).
 
-Never append a release-note or "Since <version or date>:" block to guidance; rewrite the
-rule in place or delete the obsolete workaround. Never restate a live tool schema, error
-message or harness-injected instruction in guidance (quote a message only as the tell for a
-failure); record what the runtime does not state: policy, safety rules, reasons and
-workarounds.
+Never append a release-note or "Since <version or date>:" block to guidance; rewrite the rule in place or delete the obsolete workaround. Never restate a live tool schema, error message or harness-injected instruction in guidance (quote a message only as the tell for a failure); record what the runtime does not state: policy, safety rules, reasons and workarounds.
 
 In performance figures people read, never use µs. Give tiny repeated work as a rate per
 second, anything someone waits on in ms or seconds, and comparisons as a multiple
