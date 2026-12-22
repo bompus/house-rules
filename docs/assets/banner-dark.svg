@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="house-rules-banner-dark-title house-rules-banner-dark-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="house-rules-banner-dark-title">house-rules: Working rules and skills for AI coding agents</title>
-  <desc id="house-rules-banner-dark-desc">house-rules banner: Working rules and skills for AI coding agents — Core rules, Opt-in modifiers, Your own layer, Each repo's AGENTS.md.</desc>
+  <title id="house-rules-banner-dark-title">house-rules: One set of rules and skills for all your AI coding agents</title>
+  <desc id="house-rules-banner-dark-desc">house-rules banner: One set of rules and skills for all your AI coding agents — Shared across repositories, Pick optional rules, Add your own, Works with AGENTS.md.</desc>
   <defs>
     <linearGradient id="house-rules-banner-dark-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070b18"/>
@@ -23,31 +23,36 @@
       <stop offset="50%" stop-color="#7dd3fc"/>
       <stop offset="100%" stop-color="#a78bfa"/>
     </linearGradient>
+    <linearGradient id="house-rules-banner-dark-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="55%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
   </defs>
   <rect width="1280" height="320" fill="url(#house-rules-banner-dark-bg)"/>
   <rect width="1280" height="320" fill="url(#house-rules-banner-dark-grid)"/>
   <rect width="1280" height="320" fill="url(#house-rules-banner-dark-glow-a)"/>
   <rect width="1280" height="320" fill="url(#house-rules-banner-dark-glow-b)"/>
-  <g transform="translate(88, 68)">
-    <g aria-hidden="true" transform="translate(0, 38)">
-      <rect x="0" y="0" width="112" height="20" rx="10" fill="#f472b6" opacity="0.82"/>
-      <rect x="0" y="28" width="112" height="20" rx="10" fill="#a78bfa" opacity="0.88"/>
-      <rect x="0" y="56" width="112" height="20" rx="10" fill="#60a5fa" opacity="0.94"/>
-      <rect x="0" y="84" width="112" height="20" rx="10" fill="#5eead4" opacity="1.00"/>
+  <g transform="translate(64, 58)">
+    <g aria-hidden="true" transform="scale(1.1429)">
+      <rect y="0" width="112" height="20" rx="10" fill="#f472b6" opacity="0.82"/>
+      <rect y="28" width="112" height="20" rx="10" fill="#a78bfa" opacity="0.88"/>
+      <rect y="56" width="112" height="20" rx="10" fill="#60a5fa" opacity="0.94"/>
+      <rect y="84" width="112" height="20" rx="10" fill="#5eead4" opacity="1.00"/>
     </g>
-    <g transform="translate(158, 0)">
-      <text x="0" y="72" font-size="74" font-weight="800" letter-spacing="-2" fill="url(#house-rules-banner-dark-brand)">house-rules</text>
-      <text x="2" y="114" font-size="25" font-weight="400" fill="#cbd5e1">Working rules and skills for AI coding agents</text>
-      <g transform="translate(0, 140)">
-      <rect x="0" y="0" width="112" height="34" rx="17" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
-      <text x="56" y="22" font-size="15.5" font-weight="600" fill="#e2e8f0" text-anchor="middle">Core rules</text>
-      <rect x="124" y="0" width="162" height="34" rx="17" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
-      <text x="205" y="22" font-size="15.5" font-weight="600" fill="#e2e8f0" text-anchor="middle">Opt-in modifiers</text>
-      <rect x="298" y="0" width="148" height="34" rx="17" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
-      <text x="372" y="22" font-size="15.5" font-weight="600" fill="#e2e8f0" text-anchor="middle">Your own layer</text>
-      <rect x="458" y="0" width="214" height="34" rx="17" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
-      <text x="565" y="22" font-size="15.5" font-weight="600" fill="#e2e8f0" text-anchor="middle">Each repo's AGENTS.md</text>
-      </g>
-    </g>
+  </g>
+  <g transform="translate(228, 127)">
+      <text x="0" y="0" font-size="84" font-weight="800" letter-spacing="-2.27" fill="url(#house-rules-banner-dark-brand)">house-rules</text>
+      <text x="2" y="51" font-size="34" font-weight="400" fill="#cbd5e1">One set of rules and skills for all your AI coding agents</text>
+  </g>
+  <g transform="translate(64, 218)">
+    <rect x="0" y="0" width="322" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="161" y="29" font-size="20" font-weight="600" fill="#e2e8f0" text-anchor="middle">Shared across repositories</text>
+    <rect x="334" y="0" width="240" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="454" y="29" font-size="20" font-weight="600" fill="#e2e8f0" text-anchor="middle">Pick optional rules</text>
+    <rect x="586" y="0" width="183" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="677.5" y="29" font-size="20" font-weight="600" fill="#e2e8f0" text-anchor="middle">Add your own</text>
+    <rect x="781" y="0" width="290" height="44" rx="22" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="926" y="29" font-size="20" font-weight="600" fill="#e2e8f0" text-anchor="middle">Works with AGENTS.md</text>
   </g>
 </svg>

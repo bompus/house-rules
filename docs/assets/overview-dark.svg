@@ -28,56 +28,57 @@
     <circle cx="18" cy="14" r="4" fill="#818cf8" aria-hidden="true"/>
     <text x="31" y="19" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#e0e7ff">HOUSE-RULES</text>
     <text x="0" y="84" font-size="44" font-weight="800" letter-spacing="-1" fill="#f8fafc">Working rules for coding agents</text>
-    <text x="0" y="116" font-size="18.5" font-weight="400" fill="#cbd5e1">One rules file composed from layers · plus skills · MIT</text>
+    <text x="0" y="118" font-size="22" font-weight="400" fill="#cbd5e1">One rules file composed from layers · plus skills · MIT</text>
   </g>
-  <g transform="translate(56, 206)">
-    <text x="0" y="0" font-size="13" font-weight="700" letter-spacing="1.6" fill="#94a3b8">THE FOUR LAYERS</text>
+  <g transform="translate(56, 208)">
+    <text x="0" y="0" font-size="18" font-weight="700" letter-spacing="1" fill="#f8fafc">THE FOUR LAYERS</text>
     <g transform="translate(0, 22)">
     <g transform="translate(0, 0)">
-      <rect x="0" y="0" width="516" height="72" rx="12" fill="#0e1528" stroke="#f472b6" stroke-opacity="0.48" stroke-width="1.4"/>
-      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#f8fafc">Each repository's AGENTS.md</text>
-      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#cbd5e1">project facts and checks; adds, never replaces</text>
-      <circle cx="486" cy="36" r="7" fill="#f472b6" aria-hidden="true"/>
+      <rect x="0" y="0" width="516" height="84" rx="12" fill="#0e1528" stroke="#f472b6" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="36" font-size="23" font-weight="700" fill="#f8fafc">Each repository's AGENTS.md</text>
+      <text x="20" y="64" font-size="18.5" font-weight="400" fill="#cbd5e1">project facts and checks; adds, never replaces</text>
+      <circle cx="488" cy="28" r="8" fill="#f472b6" aria-hidden="true"/>
     </g>
-    <g transform="translate(0, 84)">
-      <rect x="0" y="0" width="516" height="72" rx="12" fill="#0e1528" stroke="#a78bfa" stroke-opacity="0.48" stroke-width="1.4"/>
-      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#f8fafc">Your layer</text>
-      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#cbd5e1">your own sections and skills</text>
-      <circle cx="486" cy="36" r="7" fill="#a78bfa" aria-hidden="true"/>
+    <g transform="translate(0, 96)">
+      <rect x="0" y="0" width="516" height="84" rx="12" fill="#0e1528" stroke="#a78bfa" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="36" font-size="23" font-weight="700" fill="#f8fafc">Your layer</text>
+      <text x="20" y="64" font-size="18.5" font-weight="400" fill="#cbd5e1">your own sections and skills</text>
+      <circle cx="488" cy="28" r="8" fill="#a78bfa" aria-hidden="true"/>
     </g>
-    <g transform="translate(0, 168)">
-      <rect x="0" y="0" width="516" height="72" rx="12" fill="#0e1528" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="1.4"/>
-      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#f8fafc">Opt-in modifiers</text>
-      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#cbd5e1">landing, plans, multi-agent, and more</text>
-      <circle cx="486" cy="36" r="7" fill="#60a5fa" aria-hidden="true"/>
+    <g transform="translate(0, 192)">
+      <rect x="0" y="0" width="516" height="84" rx="12" fill="#0e1528" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="36" font-size="23" font-weight="700" fill="#f8fafc">Opt-in modifiers</text>
+      <text x="20" y="64" font-size="18.5" font-weight="400" fill="#cbd5e1">landing, plans, multi-agent, and more</text>
+      <circle cx="488" cy="28" r="8" fill="#60a5fa" aria-hidden="true"/>
     </g>
-    <g transform="translate(0, 252)">
-      <rect x="0" y="0" width="516" height="72" rx="12" fill="#0e1528" stroke="#5eead4" stroke-opacity="0.48" stroke-width="1.4"/>
-      <text x="20" y="31" font-size="18.5" font-weight="700" fill="#f8fafc">Core</text>
-      <text x="20" y="54" font-size="14.5" font-weight="400" fill="#cbd5e1">the base every setup gets, end-of-reply check first</text>
-      <circle cx="486" cy="36" r="7" fill="#5eead4" aria-hidden="true"/>
+    <g transform="translate(0, 288)">
+      <rect x="0" y="0" width="516" height="84" rx="12" fill="#0e1528" stroke="#5eead4" stroke-opacity="0.48" stroke-width="1.4"/>
+      <text x="20" y="36" font-size="23" font-weight="700" fill="#f8fafc">Core</text>
+      <text x="20" y="64" font-size="18.5" font-weight="400" fill="#cbd5e1">the base every setup gets, end-of-reply check first</text>
+      <circle cx="488" cy="28" r="8" fill="#5eead4" aria-hidden="true"/>
     </g>
     </g>
   </g>
-  <g transform="translate(588, 206)">
-    <rect x="0" y="2" width="556" height="346" rx="14" fill="#0d1426" stroke="#334155" stroke-width="1.4"/>
-    <text x="24" y="38" font-size="20" font-weight="700" fill="#f8fafc">What a fresh install gets</text>
-      <text x="24" y="76" font-size="17" font-weight="700" fill="#f8fafc">Core rules</text>
-      <text x="532" y="76" font-size="16" font-weight="700" fill="#5eead4" text-anchor="end">on</text>
-      <text x="24" y="98" font-size="13.5" font-weight="400" fill="#94a3b8">the end-of-reply check comes first</text>
-      <line x1="24" y1="124" x2="532" y2="124" stroke="#1e293b" stroke-width="1"/>
-      <text x="24" y="150" font-size="17" font-weight="700" fill="#f8fafc">Modifiers</text>
-      <text x="532" y="150" font-size="16" font-weight="700" fill="#5eead4" text-anchor="end">off</text>
-      <text x="24" y="172" font-size="13.5" font-weight="400" fill="#94a3b8">enable only the preferences you want</text>
-      <line x1="24" y1="198" x2="532" y2="198" stroke="#1e293b" stroke-width="1"/>
-      <text x="24" y="224" font-size="17" font-weight="700" fill="#f8fafc">Skills</text>
-      <text x="532" y="224" font-size="16" font-weight="700" fill="#5eead4" text-anchor="end">8 selected</text>
-      <text x="24" y="246" font-size="13.5" font-weight="400" fill="#94a3b8">setup, review, diagnosis, explanation, planning, tests, writing, remaining work</text>
-      <line x1="24" y1="272" x2="532" y2="272" stroke="#1e293b" stroke-width="1"/>
-      <text x="24" y="298" font-size="17" font-weight="700" fill="#f8fafc">Repository</text>
-      <text x="532" y="298" font-size="16" font-weight="700" fill="#5eead4" text-anchor="end">yours</text>
-      <text x="24" y="320" font-size="13.5" font-weight="400" fill="#94a3b8">its AGENTS.md adds commands and safeguards</text>
+  <g transform="translate(588, 208)">
+    <rect x="0" y="22" width="556" height="372" rx="14" fill="#0d1426" stroke="#334155" stroke-width="1.4"/>
+    <text x="0" y="0" font-size="20" font-weight="700" fill="#f8fafc">What a fresh install gets</text>
+      <text x="24" y="60" font-size="21" font-weight="700" fill="#f8fafc">Core rules</text>
+      <text x="532" y="60" font-size="20" font-weight="700" fill="#5eead4" text-anchor="end">on</text>
+      <text x="24" y="86" font-size="18" font-weight="400" fill="#94a3b8">the end-of-reply check comes first</text>
+      <line x1="24" y1="113" x2="532" y2="113" stroke="#1e293b" stroke-width="1"/>
+      <text x="24" y="144" font-size="21" font-weight="700" fill="#f8fafc">Modifiers</text>
+      <text x="532" y="144" font-size="20" font-weight="700" fill="#5eead4" text-anchor="end">off</text>
+      <text x="24" y="170" font-size="18" font-weight="400" fill="#94a3b8">enable only the preferences you want</text>
+      <line x1="24" y1="197" x2="532" y2="197" stroke="#1e293b" stroke-width="1"/>
+      <text x="24" y="228" font-size="21" font-weight="700" fill="#f8fafc">Skills</text>
+      <text x="532" y="228" font-size="20" font-weight="700" fill="#5eead4" text-anchor="end">8 selected</text>
+      <text x="24" y="254" font-size="18" font-weight="400" fill="#94a3b8">setup, review, diagnosis, explanation, planning,</text>
+      <text x="24" y="276" font-size="18" font-weight="400" fill="#94a3b8">tests, writing, remaining work</text>
+      <line x1="24" y1="303" x2="532" y2="303" stroke="#1e293b" stroke-width="1"/>
+      <text x="24" y="334" font-size="21" font-weight="700" fill="#f8fafc">Repository</text>
+      <text x="532" y="334" font-size="20" font-weight="700" fill="#5eead4" text-anchor="end">yours</text>
+      <text x="24" y="360" font-size="18" font-weight="400" fill="#94a3b8">its AGENTS.md adds commands and safeguards</text>
   </g>
-  <text x="56" y="634" font-size="14.5" font-weight="400" fill="#94a3b8">Rules and skills for AI coding agents.</text>
-  <text x="1144" y="634" font-size="14.5" font-weight="700" fill="#e2e8f0" text-anchor="end">github.com/bompus/house-rules</text>
+  <text x="56" y="646" font-size="17" font-weight="400" fill="#94a3b8">Rules and skills for AI coding agents.</text>
+  <text x="1144" y="646" font-size="17" font-weight="700" fill="#e2e8f0" text-anchor="end">github.com/bompus/house-rules</text>
 </svg>

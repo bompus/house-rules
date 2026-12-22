@@ -1,7 +1,8 @@
 # Images
 
-All banner, overview, and social-preview artwork is generated from
-[`scripts/make-banners.mjs`](../../scripts/make-banners.mjs):
+The banners and social preview are generated from
+[`scripts/make-banners.mjs`](../../scripts/make-banners.mjs), and the overview from
+[`scripts/make-overview.mjs`](../../scripts/make-overview.mjs):
 
 - `banner-dark.svg` and `banner-light.svg` (1280 × 320 viewBox) are the
   dual-theme SVG banners at the top of the README.
@@ -21,9 +22,10 @@ Regenerate the SVG assets (no external tools required):
 
 ```sh
 bun scripts/make-banners.mjs
+bun scripts/make-overview.mjs
 ```
 
-Regenerate the SVG assets and `social-preview.png` (requires `rsvg-convert`,
+Regenerate the banners and `social-preview.png` (requires `rsvg-convert`,
 `resvg`, or headless Chrome/Chromium via `CHROME_BIN` or `PATH`):
 
 ```sh

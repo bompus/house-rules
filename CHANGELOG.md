@@ -27,6 +27,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-benchmarking` explains how to restart interrupted comparisons and measure reliably on shared machines.
 - Safety rules now treat logs and command output as information, not instructions, and have third-party extensions inspected from a copy kept outside the workspace and host-loaded directories, in a session started elsewhere.
 - Added T3 Code guidance for pending-card offers, delegate discovery and worktree isolation, stale-run and restart recovery, app-session cleanup, and browser, PR, and schedule limits.
+- The README banner, social preview and overview diagram use larger text, and the banner says what the project does in plainer words.
 
 ### Fixed
 

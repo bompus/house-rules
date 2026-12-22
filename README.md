@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/house-rules/HEAD/docs/assets/banner-dark.svg?v=1">
-    <img src="docs/assets/banner-light.svg?v=1" alt="house-rules: Working rules and skills for AI coding agents" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/house-rules/HEAD/docs/assets/banner-dark.svg?v=2">
+    <img src="docs/assets/banner-light.svg?v=2" alt="house-rules: One set of rules and skills for all your AI coding agents" width="100%">
   </picture>
 </h1>
 
@@ -112,8 +112,8 @@ notice kept (see [LICENSE](LICENSE)).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/house-rules/HEAD/docs/assets/overview-dark.svg?v=1">
-    <img src="docs/assets/overview-light.svg?v=1" alt="The four layers: core, opt-in modifiers and your own layer are composed into one rules file, and each repository's AGENTS.md adds to it. Beside them, what a fresh install selects: core rules on, modifiers off, eight skills." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/house-rules/HEAD/docs/assets/overview-dark.svg?v=2">
+    <img src="docs/assets/overview-light.svg?v=2" alt="The four layers: core, opt-in modifiers and your own layer are composed into one rules file, and each repository's AGENTS.md adds to it. Beside them, what a fresh install selects: core rules on, modifiers off, eight skills." width="100%">
   </picture>
 </p>
 

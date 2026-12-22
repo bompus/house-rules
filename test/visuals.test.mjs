@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { THEMES, generateBanners, readFreshSkillCount } from "../scripts/make-banners.mjs";
+import { THEMES as BANNER_THEMES, generateBanners } from "../scripts/make-banners.mjs";
+import { THEMES, generateOverview, readFreshSkillCount } from "../scripts/make-overview.mjs";
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const docsDir = join(rootDir, "docs");
@@ -81,9 +82,6 @@ test("dark and light visual theme text pairs meet WCAG AA contrast (>= 4.5:1)", 
   for (const [mode, t] of Object.entries(THEMES)) {
     /** @type {[string, string, string][]} */
     const pairs = [
-      ["brandStart on bgStart", t.brandStart, t.bgStart],
-      ["brandMid on bgMid", t.brandMid, t.bgMid],
-      ["brandEnd on bgEnd", t.brandEnd, t.bgEnd],
       ["heading on bgStart", t.heading, t.bgStart],
       ["heading on cardBg", t.heading, t.cardBg],
       ["subtitle on bgStart", t.subtitle, t.bgStart],
@@ -92,7 +90,6 @@ test("dark and light visual theme text pairs meet WCAG AA contrast (>= 4.5:1)", 
       ["muted on panelBg", t.muted, t.panelBg],
       ["facts on bgEnd", t.facts, t.bgEnd],
       ["factsStrong on bgEnd", t.factsStrong, t.bgEnd],
-      ["pillText on pillBg", t.pillText, t.pillBg],
       ["badgeText on badgeBg", t.badgeText, t.badgeBg],
       ["status on panelBg", t.status, t.panelBg],
     ];
@@ -106,22 +103,44 @@ test("dark and light visual theme text pairs meet WCAG AA contrast (>= 4.5:1)", 
   }
 });
 
-test("committed SVG assets match scripts/make-banners.mjs output and starter skill count", () => {
+test("banner theme text pairs meet WCAG AA contrast (>= 4.5:1)", () => {
+  for (const [mode, t] of Object.entries(BANNER_THEMES)) {
+    /** @type {[string, string, string][]} */
+    const pairs = [
+      ["brandStart on bgStart", t.brandStart, t.bgStart],
+      ["brandMid on bgMid", t.brandMid, t.bgMid],
+      ["brandEnd on bgEnd", t.brandEnd, t.bgEnd],
+      ["tagline on bgStart", t.tagline, t.bgStart],
+      ["facts on bgEnd", t.facts, t.bgEnd],
+      ["repoUrl on bgEnd", t.repoUrl, t.bgEnd],
+      ["pillText on pillBg", t.pillText, t.pillBg],
+    ];
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 4.5, `${mode} banner ${label} contrast ${ratio.toFixed(2)}:1`);
+    }
+  }
+});
+
+test("committed SVG assets match their generators' output and starter skill count", () => {
   const dir = mkdtempSync(join(process.env.HOUSE_RULES_TEST_TMP ?? tmpdir(), "house-rules-vis-"));
   try {
-    const generated = generateBanners({ outDir: dir, renderPng: false, rootDir });
+    const generated = [
+      ...generateBanners({ outDir: dir }),
+      ...generateOverview({ outDir: dir, rootDir }),
+    ];
     assert.deepEqual(generated, [
       "banner-dark.svg",
       "banner-light.svg",
+      "social-preview.svg",
       "overview-dark.svg",
       "overview-light.svg",
-      "social-preview.svg",
     ]);
     for (const file of generated) {
       assert.equal(
         readFileSync(join(assetsDir, file), "utf8"),
         readFileSync(join(dir, file), "utf8"),
-        `docs/assets/${file} differs from scripts/make-banners.mjs output`,
+        `docs/assets/${file} differs from its generator`,
       );
     }
   } finally {
