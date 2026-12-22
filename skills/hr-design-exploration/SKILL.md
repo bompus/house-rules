@@ -1,6 +1,6 @@
 ---
 name: hr-design-exploration
-description: "Explore visual design or redesign alternatives through four ranked directions, top-two feedback and refinement toward one chosen design, compare variants of one component in place, or polish one existing design in rounds that keep the best version. Use when asked to propose or compare UI design directions or component variants, or to keep improving a design's visuals over several rounds; ordinary UI fixes and implementing a chosen design do not need it."
+description: "Compare visual design directions, compare variants of one component in place, or polish one existing design in rounds that keep the best version. Use when asked to propose or compare UI design directions or component variants, or to keep improving a design's visuals over several rounds; ordinary UI fixes and implementing a chosen design do not need it."
 ---
 
 # Design exploration
