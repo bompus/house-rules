@@ -17,4 +17,4 @@ When the target repository's contribution guidelines or pull request template
 ask for agent or model disclosure, give exactly what they ask for, where they
 ask for it, and nothing beyond it. If models are asked for, name each that did
 the work; one in a higher published tier of the same provider that reviewed or
-advised goes first (Opus reviewing Sonnet: Opus, Sonnet); else in work order.
+advised goes first (higher tier, then lower); else in work order.

@@ -31,8 +31,7 @@ coined label without saying again what it means. `hr-plain-prose` has the
 full procedure.
 
 Name every model by vendor, model name and version, with its effort where it
-matters (for example "OpenAI GPT-6.1 Sol xhigh", "Google Gemini 4 Neon high",
-"Anthropic Opus 5.5 high"), on its first mention in a reply or document; a short
+matters ("<vendor> <model> <version> <effort>"), on its first mention in a reply or document; a short
 form may follow in the same text. Never use a family or variant word alone where
 it could mean more than one model.
 
