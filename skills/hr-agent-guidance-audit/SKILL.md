@@ -1,6 +1,6 @@
 ---
 name: hr-agent-guidance-audit
-description: Audit and simplify agent-facing rules, skills and linked docs within the requested repository scope. Use for guidance cleanup, skill description accuracy, token/clarity audits, contradictions and duplication across instructions, or deciding which skills, docs and scripts to retire or merge.
+description: Audit and simplify agent-facing rules, skills and linked docs within the requested repository scope. Use for guidance cleanup, skill description accuracy, token/clarity audits, contradictions and duplication across instructions, shrinking always-loaded rules or stopping their growth, or deciding which skills, docs and scripts to retire or merge.
 ---
 
 # Agent guidance audit
@@ -92,7 +92,8 @@ deciding what to retire or merge, or triaging a usage report, read
 hold and where the rest goes, read
 [the placement rules](references/rule-placement.md). To shrink always-loaded
 guidance by measurement (size it, migrate, condense, test each rule with and
-without it, recommend opt-ins), follow
+without it, recommend opt-ins, or rewrite the whole file to a target size) and
+keep it from growing back, follow
 [the pruning workflow](references/prune-workflow.md). For selected
 loading or behavior verification, locate the `hr-agent-guidance-refresh` bundle
 and read its `references/verification.md`; keep unavailable evidence unverified.

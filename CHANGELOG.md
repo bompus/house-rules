@@ -13,6 +13,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - The README is shorter, and its installation details and modifier and skill catalogs are now in `docs/install.md`, `docs/modifiers.md` and `docs/skills.md`.
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
+- `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and compare it with the current one, and explains how to stop it growing back.
 - `hr-perf-simplify` now looks for 100x or larger gains and whole subsystems to remove before incremental tuning, and tests large redesigns with small prototypes.
 - `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, batching native calls, and faster search and scoring loops.
 - Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-benchmarking` and `hr-code-review` check for them.

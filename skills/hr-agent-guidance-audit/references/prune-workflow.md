@@ -4,6 +4,12 @@ Use this when the goal is a smaller, clearer set of always-loaded guidance, not
 only a read-through. Each step produces a list you can act on; skip a step the
 request does not need.
 
+There are two routes. Steps 1 to 7 prune rule by rule. When the file has grown
+well past what its rules need, or rule-by-rule edits barely move the total, use
+[Rewrite the whole file](#rewrite-the-whole-file) for step 3. Run either one
+when the user asks, when the rules near their size limit, or when the main model
+changes; a fixed schedule spends model runs on rules that have not changed.
+
 1. **Size it.** List every file the agent loads (composed rules, skill
    descriptions, linked docs) with its byte count, largest first. The always-on
    rules and the skill catalog are the costly part; a reference loaded on demand
@@ -73,3 +79,41 @@ request does not need.
    repository's path, then adopt the new revision wherever it is pinned and
    install the result. Report the size totals from step 1, the screening table,
    and what you left alone.
+
+## Rewrite the whole file
+
+A bold target finds repeated and merged-away text that sentence edits leave in
+place, but it also drops rules without the author noticing. The review and the
+comparison below are what make it safe, so do not skip them.
+
+1. **Set the target and change nothing yet.** Aim for half the bytes. Write the
+   full draft beside the source, so the saving is measured rather than
+   estimated. Map every current section to its place in the draft, and keep the
+   headings other files point at or list each pointer that must change.
+2. **Check what moved.** For each detail the draft leaves to a reference, search
+   that reference for it. A pointer is weaker than an inline rule, because
+   agents often act before opening the file: keep anything that guards against
+   lost work, leaked secrets, wrong data writes or unapproved publishing inline.
+3. **Have another vendor's model look for losses.** Give it both files and the
+   references, and ask for every requirement, exception or trigger that is
+   missing, weakened, broadened or contradicted, with quotes. Do not pass on
+   your own list of losses. Expect real ones, including in sections you marked
+   as unchanged. Restore them in the shortest wording that keeps the rule.
+4. **Compare the current file with the corrected draft.** Run the end-of-reply
+   scenarios, plus scenarios for each guardrail the draft touches, on every
+   model that loads the file. Add a no-rules control: a guardrail scenario that
+   passes without rules says nothing about the draft. Read the failures in both
+   arms before counting them, since a grader that matches words fails correct
+   replies, and apply any grading correction to both arms.
+5. **Adopt in parts.** Land one layer at a time and repeat step 4 on the composed
+   file. Stop when a guardrail does worse.
+
+## Keep it from growing back
+
+A prune does not last without a limit. Keep a byte limit on the composed file in
+the repository that installs it, and fail that repository's check when the file
+is over it. Lower the limit after each cut. Raise it only when the user approves,
+never as part of adopting a new version, or the limit follows the growth it
+should stop. Going over then means shortening something, moving it to a
+reference or asking. Report the size and recent growth in an existing regular
+check instead of adding a new one.
