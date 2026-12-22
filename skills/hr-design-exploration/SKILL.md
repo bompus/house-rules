@@ -97,26 +97,30 @@ tradeoff needs another round instead of inventing cosmetic differences.
 
 Use this loop only when the user asks to keep improving the visuals of an
 existing design, such as a page, chart or banner, over several rounds. It
-works the same with any model or provider. It replaces the directions and
-top-two steps above: no choice is needed between rounds. When the user names no
-goal, the brief is "make the visuals look better"; ask for nothing more.
+works the same with any model or provider. It replaces the sections above: no
+choice is needed between rounds. When the user names no goal, the brief is
+"make the visuals look better"; ask for nothing more.
 
 1. Work on a separate branch. Save screenshots of the original at desktop and
    phone widths, or at the sizes the design is really shown, and use the same
-   content and sizes every round. Say what "better" means for this design; for
-   a dense tool that includes how fast it scans. Keep its content and
-   behavior unchanged.
+   content and sizes every round. If you cannot render the design and look at
+   it, stop and say so. Decide what "better" means for this design; for a
+   dense tool that includes how fast it scans. Keep its content, behavior and
+   accessibility.
 2. Run up to 10 rounds unless the user sets another limit. Each round, fix the
    single weakest thing, commit it, and compare new screenshots with the
-   current best.
+   current best. Keep every round's screenshots, outside the commits.
 3. Keep the round only if it is clearly better and nothing broke; a tie keeps
    the current best. After a rejected round, restore the best version in a new
    commit so every version stays reachable.
 4. Stop at the limit or after two rejected rounds in a row. The original can
    win.
-5. Show the original, the best and the runner-up at the same sizes, with the
-   rounds run and kept and what got worse. The user picks: you judged your own
-   rounds, so a high share kept does not show that the design improved.
+5. Show the original, the best and the runner-up at the same sizes. The
+   runner-up is the version that was best before the last kept round, or the
+   strongest rejected round when fewer than two were kept. Give the rounds run
+   and kept, and what is worse in the best than in the original. The user
+   picks: you judged your own rounds, so a high share kept does not show that
+   the design improved.
 
 Before landing the pick, test it with the longest real values and the narrowest
 supported screen, and fix what breaks. Sample content often has neither.
