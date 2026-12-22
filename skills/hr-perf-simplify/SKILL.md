@@ -29,8 +29,8 @@ Delegate specialist rules rather than restating them here, respecting each
 skill's availability, authorization and invocation policy (suggest explicit-only
 skills rather than invoking them unasked): `hr-benchmarking` for measurement
 rigor, controls, noise floors and charts; `hr-maintainability-review` for
-structure-only deep dives; `hr-dependency-audit` for package and vendored-library
-weight; `hr-test-audit` for bloated or duplicate test suites;
+structure-only deep dives; `hr-dependency-audit` for package and
+vendored-library weight; `hr-test-audit` for bloated or duplicate test suites;
 `hr-multi-model-panel` for cross-family blind spots; and stack checklists such
 as `hr-rust`, `hr-sqlite`, `hr-api-exposure-check` or `hr-better-*` when the
 codebase uses those technologies.
@@ -68,11 +68,14 @@ bottleneck. For memory, disk and transfer size, the ceiling is the minimum bytes
 themselves.
 
 The **gap** is how many times worse than the ceiling the factor is today
-(`current / ceiling` for costs, `ceiling / current` for throughput, the absolute
-excess when the ceiling is zero). Compare required work with work done today in
-rows, bytes, calls, allocations and round trips to see where the gap comes from.
-Rank factors by gap and by how much users or agents feel it, and send the audit
-to the largest first.
+(`current / ceiling` for costs, `ceiling / current` for throughput). A factor
+whose ceiling is zero, such as blocking time, has no multiple: record the
+removable amount with its unit. A gap is **wide** when it is 10x or more or,
+with a zero ceiling, when users or agents would notice the removable amount.
+Compare required work with work done today in rows, bytes, calls, allocations
+and round trips to see where the gap comes from. Rank factors by how much users
+or agents would feel the gap closing, then by its size, and send the audit to
+the top of that list first.
 
 In read-only audits, inspect existing build outputs or run non-mutating
 measurements in an isolated scratch copy so the working tree, `dist/`, caches
@@ -94,8 +97,8 @@ Give every track the same brief context: the pinned revision, scope, Section 1's
 baseline profile, byte breakdown, limiting resource and ranked gaps, the
 read-only boundary (no edits, no user offers), and one required finding shape
 (`path:line`, measured workload share or static evidence, caller/contract
-impact, and zero-tradeoff vs tradeoff classification). This keeps every track focused on
-measured hot paths and surfaces cross-track conflicts cleanly.
+impact, and zero-tradeoff vs tradeoff classification). This keeps every track
+focused on measured hot paths and surfaces cross-track conflicts cleanly.
 
 1. **Algorithmic cliffs and hardware ceilings (10x-100x+):** hunt
    order-of-magnitude bottlenecks before micro-optimizing—`O(N)` or `O(N^2)`
@@ -107,8 +110,8 @@ measured hot paths and surfaces cross-track conflicts cleanly.
    copies, boxing/GC pressure, missing zero-copy paths), whole-buffer
    materialization instead of streaming, missing early pruning or filter
    pushdown, lock or event-loop contention, fixed thread pools on tiny batches
-   and scale cliffs at production cardinality. For every factor with a gap of
-   10x or more, also propose at least one **redesign** that would close most of
+   and scale cliffs at production cardinality. For every factor with a wide
+   gap, also propose at least one **redesign** that would close most of
    it, even when it replaces the current format, algorithm, storage layout,
    process model or protocol: do the work once ahead of time, index it, update
    only what changed, skip it, move it next to the data, or answer from a far
@@ -152,7 +155,7 @@ measured hot paths and surfaces cross-track conflicts cleanly.
    delivery on non-web repos and state why.
 
 Done when every applicable track has file-and-line findings or an explicit
-clean result, every factor with a 10x or larger gap has a candidate that would
+clean result, every factor with a wide gap has a candidate that would
 close most of it or a corrected ceiling naming the constraint the estimate
 missed, and every major subsystem has a keep, shrink, merge or remove verdict
 with its reason.
@@ -233,13 +236,13 @@ Skip this section in report-only runs. When implementation is authorized:
    simplifications, algorithmic/hot-path changes and build/delivery config
    changes in separable commits (and separate PRs when landing large sweeps) so
    regressions bisect and review cleanly.
-2. **Wave 2 — Approved trade-offs and redesigns that carry them:** take the largest approved
-   candidate first and benchmark each on realistic workloads before adopting it
-   permanently. Land a redesign in steps that each pass the equivalence checks
-   (or the approved new contract where behavior changes). Delete a replaced
-   internal design in the same wave. For a stored format, protocol or deployed
-   service, keep the old path only until its data and callers have migrated, and
-   record its removal as an open step.
+2. **Wave 2 — Approved trade-offs and redesigns that carry them:** take the
+   largest approved candidate first and benchmark each on realistic workloads
+   before adopting it permanently. Land a redesign in steps that each pass the
+   equivalence checks (or the approved new contract where behavior changes).
+   Delete a replaced internal design in the same wave. For a stored format,
+   protocol or deployed service, keep the old path only until its data and
+   callers have migrated, and record its removal as an open step.
 3. **Post-wave simplification pass:** after an algorithmic or architectural
    wave lands, check whether caches, flags, adapters or tuning knobs built for
    the old bottleneck are now obsolete and delete them once verified unused.
@@ -249,14 +252,14 @@ Skip this section in report-only runs. When implementation is authorized:
    output-equivalence or golden checks and full repeated `hr-benchmarking`
    before/after measurements at each wave milestone across _all_ tracked
    factors—comparing against both the prior wave and the original pinned
-   baseline so cumulative drift stays visible.
-   Prove equivalence two ways: old build against new over thousands of generated
-   inputs, and each fast path against the full path in the same build. The second
-   finds bugs both builds share. In a search engine it showed that asking for an
-   exact count changed which results ranked first. Vary options and data shape
-   (filters, counts, paging, several segments, deletions), time every shape at two
-   data sizes, and widen the set of shapes before calling a wave clean: one
-   change held or improved all 29 timed shapes and made an untimed one 45% slower.
+   baseline so cumulative drift stays visible. Prove equivalence two ways: old
+   build against new over thousands of generated inputs, and each fast path
+   against the full path in the same build. The second finds bugs both builds
+   share. In a search engine it showed that asking for an exact count changed
+   which results ranked first. Vary options and data shape (filters, counts,
+   paging, several segments, deletions), time every shape at two data sizes, and
+   widen the set of shapes before calling a wave clean: one change held or
+   improved all 29 timed shapes and made an untimed one 45% slower.
 5. **Zero-regression rule:** if an edit improves one factor while regressing
    another (latency, memory, disk/bundle size, build time or Lighthouse),
    recover the regression or revert the edit unless the user explicitly
@@ -272,23 +275,26 @@ When the user asks to iterate toward performance ceilings, repeat
 all factors**.
 
 Small gains running out on the current design is a reason to move to a redesign,
-not to stop. Before stopping, account for every redesign candidate worth 10x or
-more and every shrink, merge or remove verdict: landed, disproved (by a
-prototype, arithmetic or live callers) or waiting on the user's approval. If a
-10x or larger gap has no candidate left, look for another or correct the
-ceiling. With that done, stop when one of these conditions holds for every
-tracked factor:
+not to stop. Before stopping, account for every redesign candidate for a wide
+gap and every shrink, merge or remove verdict: landed, disproved (by a
+prototype, arithmetic or live callers), waiting on the user's approval, or
+declined or deferred by the user. A declined or deferred candidate is settled
+for this run: keep its measured headroom and the user's reason in the report and
+do not ask again. If a wide gap never had a feasible candidate, look for another
+or correct the ceiling. With that done, stop when one of these conditions holds
+for every tracked factor:
 
 - remaining measured gains fall inside `hr-benchmarking`'s run-to-run variation
   floor or show diminishing returns relative to the stated goal;
 - the factor reaches its verified hardware or information-theoretic bound (or
   the user's stated target);
 - the next marginal gain would cost disproportionate code complexity, fragility
-  or maintenance burden (a gain of 10x or more goes to the user to decide);
+  or maintenance burden (a candidate that would close a wide gap goes to the
+  user to decide);
 - a genuine measurement, access or environment blocker prevents further
   verification (report it explicitly); or
-- further headroom requires an unapproved trade-off (disk, RAM, complexity,
-  dependency, breaking format/API change or major upgrade).
+- further headroom requires an unapproved or declined trade-off (disk, RAM,
+  complexity, dependency, breaking format/API change or major upgrade).
 
 When single-model iterations plateau on a complex or high-stakes codebase—and
 `hr-multi-model-panel` is available and authorized—propose or run one read-only
@@ -303,8 +309,8 @@ above, with remaining headroom stated explicitly.
 ## 6. Report with evidence
 
 Lead with the largest gains and removals, landed or proposed, and say plainly
-which factors remain 10x or more from their ceiling and what would close each
-gap. Include all of the following in the final report:
+which factors still have a wide gap and what would close each. Include all of
+the following in the final report:
 
 - **Before/after table and chart:** numeric baseline vs after metrics across
   all tracked factors, plus a visual chart per `hr-benchmarking` whenever at
