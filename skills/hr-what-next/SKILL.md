@@ -65,7 +65,8 @@ completed state before the completion message; a report alone does not do so.
    When the plan is over 256 KiB, each close also moves items closed more than 7 days
    ago to `plan-history-<date>.md` beside the plan. Line numbers do not change. An item
    without the script's closing stamp stays; `scripts/archive-closed-lines.mjs <plan>
-   --all-closed` moves those too (`--dry-run` shows the count first). The checker
+   --all-closed` moves those too, except ones without evidence (`--dry-run` shows
+   the count first). The checker
    warns when a ledger has more than 100 open or deferred lines or the plan
    reaches 256 KiB. When the open-line warning fires, offer a consolidation in the same
    reply, as one numbered question in the governing offer format: "consolidate
