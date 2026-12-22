@@ -78,9 +78,9 @@ Record missing counters and preserve the run plan's declared pressure criteria.
 
 For in-process operations of microseconds, when every arm can load in one process. Other
 work on the machine then slows all arms alike, so the run needs no quiet machine and no
-admission check. In one comparison of 11 libraries this replaced a method that spent 8 of
-44 minutes measuring; speed, memory and start-up then took about 10 minutes together. The
-evidence is one project on one machine.
+admission check; still reject a run that swaps or hits a memory limit. In one comparison of
+11 libraries, a method that measured for 8 of 44 minutes was replaced by one that timed every
+library in about 6. The evidence is one project on one machine.
 
 1. Check each arm's output, then warm every arm up in turn.
 2. Size each arm's block to a few milliseconds, and run one block of each arm per pass, for
@@ -98,9 +98,6 @@ Arms that hand each call to another thread (WebCrypto, a thread pool) are slowed
 the rest by a busy machine: up to 2 times in the median, against 6 to 22% for the worst one
 at the low percentile. Compare them with a quiet run before a claim rests on them. Arms
 share one heap and one compiler here, so confirm a surprising result in a process of its own.
-
-Cold starts can take turns too: one Hyperfine call with `--runs 1` and every arm's command,
-repeated, with the order rotated.
 
 ## Process attribution
 

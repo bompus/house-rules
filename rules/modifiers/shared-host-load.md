@@ -21,8 +21,8 @@ and, where `nproc` exists, never above it with `OMP_NUM_THREADS` unset (it honor
 affinity mask).
 
 A benchmark, timing run or other performance measurement keeps every rule of
-`hr-benchmarking`. That includes keeping other work from competing with the run
-and rejecting a run that competing load disturbs. It also includes any lock or
+`hr-benchmarking`. Where that skill asks for it, that includes keeping other work
+from competing with the run and rejecting a run that competing load disturbs. It also includes any lock or
 admission step the host defines for measurements. While a measurement that needs
 the machine to itself is running, work that would compete with it follows that
 measurement's isolation rules. The wait comes from the measurement, not from the

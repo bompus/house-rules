@@ -94,7 +94,7 @@ A reused service needs equivalent state across arms, not an arbitrary restart.
 
 A benchmark's length costs the host and everyone waiting. These are the places that cost most and how to
 cut them without leaving the rules that follow (three runs by default, alternation, the A/A arm, the pilot
-rule and a fresh admission check before each arm).
+rule and, where arms do not take turns in one process, a fresh admission check before each arm).
 
 - Rerun what changed. Carry a result forward only when every saved-evidence rule below holds; those
   rules, not this list, decide whether a number can stand.
@@ -194,7 +194,8 @@ observations required below.
 ## Measure without changing the experiment
 
 Keep measured files, toolchains and services unchanged, and keep other work on
-the machine from competing with the run. That competing-work rule applies only
+the machine from competing with the run. Arms that take turns in one process share whatever load there
+is, so for them other work need not stop, and the A/A arm shows whether the run was good enough. The competing-work rule applies only
 while a measurement runs; when none does, nothing in this skill delays ordinary
 work.
 
@@ -222,7 +223,8 @@ counts separately; runtime background threads are not processing workers. A
 thread count alone does not establish CPU contention; keep it diagnostic unless
 the experiment separately justifies using it to reject a run.
 
-Before collecting results, set the criteria for rejecting a run: competing
+Before collecting results, set the criteria for rejecting a run (when arms take turns in one process, only
+swapping and memory-limit or OOM events): competing
 load, swapping and memory-limit or OOM events, each with its metric and
 threshold. Check the machine against them before each arm and watch them
 throughout the measured interval. A run that fails them, or whose inputs change, is rejected even when the benchmark caused the
