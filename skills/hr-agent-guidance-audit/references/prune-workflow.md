@@ -6,7 +6,7 @@ request does not need.
 
 There are two routes. Steps 1 to 7 prune rule by rule. When the file has grown
 well past what its rules need, or rule-by-rule edits barely move the total, use
-[Rewrite the whole file](#rewrite-the-whole-file) for step 3. Run either one
+[Rewrite the whole file](#rewrite-the-whole-file) in place of steps 3 and 4. Run either one
 when the user asks, when the rules near their size limit, or when the main model
 changes; a fixed schedule spends model runs on rules that have not changed.
 
@@ -87,8 +87,8 @@ place, but it also drops rules without the author noticing. The review and the
 comparison below are what make it safe, so do not skip them.
 
 1. **Set the target and change nothing yet.** Aim for half the bytes. Write the
-   full draft beside the source, so the saving is measured rather than
-   estimated. Map every current section to its place in the draft, and keep the
+   full composed draft in your notes, leaving the sources alone, so the saving is
+   measured rather than estimated. Map every current section to its place in the draft, and keep the
    headings other files point at or list each pointer that must change.
 2. **Check what moved.** For each detail the draft leaves to a reference, search
    that reference for it. A pointer is weaker than an inline rule, because
@@ -97,16 +97,22 @@ comparison below are what make it safe, so do not skip them.
 3. **Have another vendor's model look for losses.** Give it both files and the
    references, and ask for every requirement, exception or trigger that is
    missing, weakened, broadened or contradicted, with quotes. Do not pass on
-   your own list of losses. Expect real ones, including in sections you marked
-   as unchanged. Restore them in the shortest wording that keeps the rule.
+   your own list of losses: unlike other second-model audits, this read should be
+   blind. Expect real ones, including in sections you marked
+   as unchanged. Check each claim against both files and the
+   references, then restore the confirmed ones in the shortest wording that keeps
+   the rule. With no other vendor's model available, tell the user before adopting
+   and record the gap.
 4. **Compare the current file with the corrected draft.** Run the end-of-reply
    scenarios, plus scenarios for each guardrail the draft touches, on every
-   model that loads the file. Add a no-rules control: a guardrail scenario that
+   model that loads the file. In house-rules that is
+   `evals/end-of-reply/run.mjs` with the leak check and run counts from the screening step, and
+   `--baseline` adds a no-rules control: a guardrail scenario that
    passes without rules says nothing about the draft. Read the failures in both
    arms before counting them, since a grader that matches words fails correct
    replies, and apply any grading correction to both arms.
 5. **Adopt in parts.** Land one layer at a time and repeat step 4 on the composed
-   file. Stop when a guardrail does worse.
+   file. Stop when a guardrail does worse. Then finish with steps 5 to 7.
 
 ## Keep it from growing back
 
