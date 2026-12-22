@@ -11,6 +11,14 @@ developer experience and agent experience. Keep every gain proven by
 measurements and equivalence checks; never trade away correctness, safety or
 clarity without explicit approval.
 
+**Aim for orders of magnitude.** On every tracked factor, look first for a 100x
+or larger gain and for whole subsystems, formats, services or dependencies to
+remove, then 10x, and only then incremental tuning. Work from the ceiling down:
+ask what the least possible work for this result is and which design would do
+only that, rather than how to speed up the current steps. These sizes direct the
+search and are never a result to claim: report measured gains, and when the math
+rules out 100x on a factor, show the math and pursue the largest gain it allows.
+
 Respect the user's authorization boundary and core reply rules. When asked to
 look, audit or find opportunities, keep the repository read-only and report the
 verified findings and ceiling table (ending with an offer only when core rules
@@ -49,14 +57,31 @@ harnesses and do not re-test already-settled dead ends.
 Profile where time, memory and bytes actually go (phase timings, per-file or
 per-chunk byte breakdown, CPU/allocation profile or browser trace) and identify
 the dominant limiting resource (CPU, memory bandwidth, disk IOPS/fsync, network
-RTT, lock or event-loop contention) before hypothesizing fixes. In read-only
-audits, inspect existing build outputs or run non-mutating measurements in an
-isolated scratch copy so the working tree, `dist/`, caches and lockfiles stay
-clean.
+RTT, lock or event-loop contention) before hypothesizing fixes.
+
+Then estimate each factor's **ceiling**, the best any design could reach, from
+the least work the result requires: bytes that must be read, compared, stored
+or sent, plus the syscalls, durable commits, round trips and browser layout that
+cannot be avoided. For time and throughput, apply the rate of the physical
+resource that bounds that minimum work, which may differ from today's
+bottleneck. For memory, disk and transfer size, the ceiling is the minimum bytes
+themselves.
+
+The **gap** is how many times worse than the ceiling the factor is today
+(`current / ceiling` for costs, `ceiling / current` for throughput, the absolute
+excess when the ceiling is zero). Compare required work with work done today in
+rows, bytes, calls, allocations and round trips to see where the gap comes from.
+Rank factors by gap and by how much users or agents feel it, and send the audit
+to the largest first.
+
+In read-only audits, inspect existing build outputs or run non-mutating
+measurements in an isolated scratch copy so the working tree, `dist/`, caches
+and lockfiles stay clean.
 
 Done when every applicable factor has a baseline figure (or an explicit note
-explaining why it could not be measured) and the dominant limiting resource is
-named—or marked `unknown` with the missing profile or evidence identified.
+explaining why it could not be measured) and an estimated gap, and the dominant
+limiting resource is named. Mark qualitative factors `N/A`, and mark a gap or
+resource `unknown` with the missing profile or evidence identified.
 
 ## 2. Run parallel read-only audit tracks
 
@@ -66,10 +91,10 @@ revision. Otherwise run each applicable track sequentially in read-only mode
 before editing anything.
 
 Give every track the same brief context: the pinned revision, scope, Section 1's
-baseline profile, byte breakdown and limiting resource, the read-only boundary
-(no edits, no user offers), and one required finding shape (`path:line`,
-measured workload share or static evidence, caller/contract impact, and
-zero-tradeoff vs tradeoff classification). This keeps every track focused on
+baseline profile, byte breakdown, limiting resource and ranked gaps, the
+read-only boundary (no edits, no user offers), and one required finding shape
+(`path:line`, measured workload share or static evidence, caller/contract
+impact, and zero-tradeoff vs tradeoff classification). This keeps every track focused on
 measured hot paths and surfaces cross-track conflicts cleanly.
 
 1. **Algorithmic cliffs and hardware ceilings (10x-100x+):** hunt
@@ -82,19 +107,29 @@ measured hot paths and surfaces cross-track conflicts cleanly.
    copies, boxing/GC pressure, missing zero-copy paths), whole-buffer
    materialization instead of streaming, missing early pruning or filter
    pushdown, lock or event-loop contention, fixed thread pools on tiny batches
-   and scale cliffs at production cardinality. Rank candidates by measured
+   and scale cliffs at production cardinality. For every factor with a gap of
+   10x or more, also propose at least one **redesign** that would close most of
+   it, even when it replaces the current format, algorithm, storage layout,
+   process model or protocol: do the work once ahead of time, index it, update
+   only what changed, skip it, move it next to the data, or answer from a far
+   smaller representation. Rank candidates by measured
    workload share and plausible end-to-end gain, distinguishing a 100x faster
    component from a 100x faster total workload.
 2. **Simplification and anti-overengineering:** hunt dead code, pass-through
    wrappers, competing copies of one job, speculative flags, modes or caches,
    redundant defensive checks on trusted internal data and complexity-adding
    optimizations (custom caches, pools or fast-paths) that fail to beat a
-   simpler shape. Inspect callers, public contracts and live usage before
-   proposing removal; report behavior-preserving simplification candidates (and
-   test ablation in an isolated copy only when authorized) rather than deleting
-   a feature on speed alone. Note obvious heavy or duplicate runtime
-   dependencies and suggest `hr-dependency-audit` when a deep dependency audit
-   is warranted.
+   simpler shape. Start at the largest unit: for each subsystem, service,
+   storage format, protocol, build step and major dependency, state the current
+   requirement it serves and what would break without it, then sketch the
+   smallest design that meets today's requirements and compare it with what
+   exists. Look for one mechanism that can replace several. Report removable
+   lines, files, concepts, modes and dependencies, largest first. Inspect
+   callers, public contracts and live usage before proposing removal; report
+   behavior-preserving simplification candidates (and test ablation in an
+   isolated copy only when authorized) rather than deleting a feature on speed
+   alone. Note obvious heavy or duplicate runtime dependencies and suggest
+   `hr-dependency-audit` when a deep dependency audit is warranted.
 3. **Developer experience and agent experience:** evaluate choices for users
    first, then agents, then developers. Check zero-config defaults, fast
    dev/edit-test build profiles, per-file test startup overhead, single-command
@@ -116,13 +151,18 @@ measured hot paths and surfaces cross-track conflicts cleanly.
    against official docs and release notes—never from stale memory. Skip web
    delivery on non-web repos and state why.
 
-Done when every applicable track has verified file-and-line findings or an
-explicit clean result.
+Done when every applicable track has file-and-line findings or an explicit
+clean result, every factor with a 10x or larger gap has a candidate that would
+close most of it or a corrected ceiling naming the constraint the estimate
+missed, and every major subsystem has a keep, shrink, merge or remove verdict
+with its reason.
 
 ## 3. Verify findings and build the ceiling table
 
 Check every candidate finding against the live source before planning edits;
-drop unverified or speculative claims.
+drop unverified or speculative claims. Then combine the tracks: check which
+layers each redesign would make unnecessary, and which removals would close a
+performance gap.
 
 Build one **factor-by-factor ceiling table** covering every tracked factor.
 Never call a codebase "at the ceiling" when only the current format, transport
@@ -131,18 +171,26 @@ or architecture has been micro-optimized: separate the **current design floor**
 call, a single-threaded loop, a full scan or CSR shell hydration before data
 fetch) from the **true hardware or algorithmic ceiling**.
 
-Anchor each hardware or algorithmic bound with its limiting physical or
-information-theoretic resource and a back-of-the-envelope derivation or minimal
-bare-metal/no-op floor measurement—never an ungrounded peak hardware figure
-that ignores mandatory syscalls, durability fsyncs, network RTT or browser
-layout. Mark qualitative factors `N/A` and unmeasured bounds `unknown` (with
-why) rather than inventing a floor, and keep real remaining headroom visible.
+Refine Section 1's estimates into the table. Anchor each bound with its limiting
+physical or information-theoretic resource and a back-of-the-envelope derivation
+or minimal bare-metal/no-op floor measurement, never an ungrounded peak hardware
+figure. Mark unmeasured bounds `unknown` (with why) rather than inventing a
+floor, and keep real remaining headroom visible.
 
-| Factor | Current | Current design floor (constraint) | True hardware / algorithmic ceiling (basis & math) | Remaining headroom and concrete mechanism | Trade-off |
-| ------ | ------- | --------------------------------- | -------------------------------------------------- | ----------------------------------------- | --------- |
+In the headroom column, name the largest candidate for that factor, its expected
+multiple and the arithmetic behind it. Bound every end-to-end claim by the share
+of the total the change touches: removing 90% of the time gives at most 10x, so
+a 100x total needs a design that removes at least 99%, often by several changes
+together.
+
+| Factor | Current | Current design floor (constraint) | True hardware / algorithmic ceiling (basis & math) | Remaining headroom (largest candidate, expected multiple & share math) | Trade-off |
+| ------ | ------- | --------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- | --------- |
 
 Sort candidate work into two explicit groups, noting relative complexity and
-reversibility so small safe wins stay distinct from large rewrites:
+reversibility so small safe wins stay distinct from large rewrites. Order each
+group by expected gain or code removed, and never drop or bury a large candidate
+because it is a rewrite: present it with its cost, its risk and the cheapest
+experiment that would prove or kill it.
 
 - **Zero-tradeoff wins:** pure waste or cliff removal, behavior-preserving
   simplifications with verified caller compatibility, better parallelism or
@@ -154,12 +202,19 @@ reversibility so small safe wins stay distinct from large rewrites:
 
 When an optimization hypothesis has an uncertain payoff or trade-off (such as
 compression levels, dictionary sizing, chunking thresholds or compiler flags),
-run a small isolated scratch A/B test under `hr-benchmarking` (when authorized
-to run benchmarks) and keep only measured winners.
+test it with a small isolated scratch A/B run under `hr-benchmarking`. Test a
+redesign with a throwaway prototype of the hot path before planning its rollout:
+use realistic data, produce the same output as the current code, and keep the
+validation, authorization, locking and durability work the real path must do.
+Compare it with the same portion of the current path, never with the full
+workload. Run either only when authorized to run experiments, in a scratch copy;
+otherwise describe the experiment in the report. Carry only measured winners
+into Section 4.
 
-Done when every tracked factor appears in the ceiling table and every proposed
-change is classified as zero-tradeoff or tradeoff-bearing with concrete
-evidence.
+Done when every tracked factor appears in the ceiling table with every column
+filled, every proposed change is classified as zero-tradeoff or
+tradeoff-bearing with concrete evidence, and every redesign states its cost,
+risk and cheapest deciding experiment.
 
 ## 4. Execute in waves with zero-regression checks
 
@@ -172,12 +227,19 @@ Skip this section in report-only runs. When implementation is authorized:
    hardening under core rules. Execute in order so you never optimize code you
    are about to remove: (a) delete dead/redundant work and apply verified
    behavior-preserving simplifications, (b) remove zero-tradeoff algorithmic
-   and I/O cliffs, then (c) apply delivery and toolchain config wins. Keep
+   and I/O cliffs, including by zero-tradeoff redesign, then (c) apply delivery
+   and toolchain config wins. When a Wave 2 redesign would replace some code,
+   get the user's decision on it before tuning that code. Keep
    simplifications, algorithmic/hot-path changes and build/delivery config
    changes in separable commits (and separate PRs when landing large sweeps) so
    regressions bisect and review cleanly.
-2. **Wave 2 — Approved trade-off experiments:** benchmark each approved
-   trade-off candidate on realistic workloads before adopting it permanently.
+2. **Wave 2 — Approved trade-offs and redesigns that carry them:** take the largest approved
+   candidate first and benchmark each on realistic workloads before adopting it
+   permanently. Land a redesign in steps that each pass the equivalence checks
+   (or the approved new contract where behavior changes). Delete a replaced
+   internal design in the same wave. For a stored format, protocol or deployed
+   service, keep the old path only until its data and callers have migrated, and
+   record its removal as an open step.
 3. **Post-wave simplification pass:** after an algorithmic or architectural
    wave lands, check whether caches, flags, adapters or tuning knobs built for
    the old bottleneck are now obsolete and delete them once verified unused.
@@ -206,15 +268,23 @@ milestone verification with no unapproved regression.
 ## 5. Iterate, escalate and stop cleanly
 
 When the user asks to iterate toward performance ceilings, repeat
-**profile -> change -> simplify obsolete scaffolding -> verify all factors**
-until one of these stopping conditions holds for every tracked factor:
+**profile -> re-rank gaps -> change -> simplify obsolete scaffolding -> verify
+all factors**.
+
+Small gains running out on the current design is a reason to move to a redesign,
+not to stop. Before stopping, account for every redesign candidate worth 10x or
+more and every shrink, merge or remove verdict: landed, disproved (by a
+prototype, arithmetic or live callers) or waiting on the user's approval. If a
+10x or larger gap has no candidate left, look for another or correct the
+ceiling. With that done, stop when one of these conditions holds for every
+tracked factor:
 
 - remaining measured gains fall inside `hr-benchmarking`'s run-to-run variation
   floor or show diminishing returns relative to the stated goal;
 - the factor reaches its verified hardware or information-theoretic bound (or
   the user's stated target);
 - the next marginal gain would cost disproportionate code complexity, fragility
-  or maintenance burden;
+  or maintenance burden (a gain of 10x or more goes to the user to decide);
 - a genuine measurement, access or environment blocker prevents further
   verification (report it explicitly); or
 - further headroom requires an unapproved trade-off (disk, RAM, complexity,
@@ -227,12 +297,14 @@ ceiling table and already-tried/rejected experiments (with why they failed) to
 surface missed cliffs, simplifications and hidden regressions without repeating
 dead ends.
 
-Done when every remaining gap is accounted for by one of the stopping
-conditions above, with remaining headroom stated explicitly.
+Done when every remaining gap and simplification verdict is accounted for as
+above, with remaining headroom stated explicitly.
 
 ## 6. Report with evidence
 
-Include all of the following in the final report:
+Lead with the largest gains and removals, landed or proposed, and say plainly
+which factors remain 10x or more from their ceiling and what would close each
+gap. Include all of the following in the final report:
 
 - **Before/after table and chart:** numeric baseline vs after metrics across
   all tracked factors, plus a visual chart per `hr-benchmarking` whenever at
