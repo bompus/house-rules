@@ -1,6 +1,6 @@
 ---
 name: hr-design-exploration
-description: "Explore visual design or redesign alternatives through four ranked directions, top-two feedback and refinement toward one chosen design, or compare variants of one component in place. Use when asked to propose or compare UI design directions or component variants; ordinary UI fixes and implementing a chosen design do not need it."
+description: "Explore visual design or redesign alternatives through four ranked directions, top-two feedback and refinement toward one chosen design, compare variants of one component in place, or polish one existing design in rounds that keep the best version. Use when asked to propose or compare UI design directions or component variants, or to keep improving a design's visuals over several rounds; ordinary UI fixes and implementing a chosen design do not need it."
 ---
 
 # Design exploration
@@ -92,6 +92,34 @@ Repeat this round only after a new selection. Do not add new unrelated
 concepts unless the user asks to reopen exploration. If feedback leaves no
 meaningful variation to test, offer final selection or ask which unresolved
 tradeoff needs another round instead of inventing cosmetic differences.
+
+## Polish one design in rounds
+
+Use this loop only when the user asks to keep improving the visuals of an
+existing design, such as a page, chart or banner, over several rounds. It
+works the same with any model or provider. It replaces the directions and
+top-two steps above: no choice is needed between rounds. When the user names no
+goal, the brief is "make the visuals look better"; ask for nothing more.
+
+1. Work on a separate branch. Save screenshots of the original at desktop and
+   phone widths, or at the sizes the design is really shown, and use the same
+   content and sizes every round. Say what "better" means for this design; for
+   a dense tool that includes how fast it scans. Keep its content and
+   behavior unchanged.
+2. Run up to 10 rounds unless the user sets another limit. Each round, fix the
+   single weakest thing, commit it, and compare new screenshots with the
+   current best.
+3. Keep the round only if it is clearly better and nothing broke; a tie keeps
+   the current best. After a rejected round, restore the best version in a new
+   commit so every version stays reachable.
+4. Stop at the limit or after two rejected rounds in a row. The original can
+   win.
+5. Show the original, the best and the runner-up at the same sizes, with the
+   rounds run and kept and what got worse. The user picks: you judged your own
+   rounds, so a high share kept does not show that the design improved.
+
+Before landing the pick, test it with the longest real values and the narrowest
+supported screen, and fix what breaks. Sample content often has neither.
 
 ## Final selection
 
