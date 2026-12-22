@@ -45,7 +45,8 @@ conversation; count that as a limit of the test set, not of the wording.
 
 A trigger eval shows that the skill fires; an output case shows that it does
 its job. Give each case a prompt that carries the whole input (a diff, a
-scenario), so a run needs no repository.
+scenario), so a run needs no repository; a skill that edits files or runs
+commands gets a small fixture workspace instead.
 
 - The runner sees only the prompt, in a fresh session. A separate judge grades
   the reply against a bar: the outcome a good reply reaches and the smells that
@@ -57,11 +58,14 @@ scenario), so a run needs no repository.
   bar to what the skill promises beyond a plain answer. Three runs catch
   only a stark failure. A pass count separates the arms at 4 of 4 against 0 of 4;
   for a smaller gap, run at least nine times per arm before acting on it.
-- Grade what the agent did (files changed, commands run), not its choice from a
-  menu that names the wanted behavior: the menu gives the answer away. Give it the
-  whole task, not a finished artifact that already avoids the mistake.
-- Before running both arms, pilot each case without the rule or skill, and drop or
-  harden the ones the model already passes.
+- Grade what the agent produced (files changed, commands run, the text it wrote),
+  not its choice from a menu that names the wanted behavior: the menu gives the
+  answer away. Give it the whole task, not a finished artifact that already
+  avoids the mistake.
+- While drafting cases, pilot each one without the skill, and drop or harden
+  invented ones the model already passes. Leave real and held-out cases as they
+  are and report the ones it already passes: they may show the skill is not
+  needed. Pilot runs do not count in the result.
 - Check invented cases against one real case from a past session, when there is
   one, before trusting them. Invented cases tend to be easy ones, so a perfect
   score is a reason to look for harder cases.
