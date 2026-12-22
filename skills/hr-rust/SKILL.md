@@ -1,6 +1,6 @@
 ---
 name: hr-rust
-description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, and zero-dep JS/TS FFI bindings. Use when configuring Cargo profiles or lints, porting code to Rust, optimizing latency/RAM/size, or binding a cdylib.
+description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and the Rust codecs, allocator, parsers and lint tool that Bun built. Use when configuring Cargo profiles or lints, porting code to Rust, optimizing latency/RAM/size, choosing a codec, parser or allocator, or binding a cdylib.
 ---
 
 # Rust builds and performance
@@ -9,8 +9,11 @@ Each item carries an evidence tier:
 
 - **M**: measured on a real workload (a 200k-doc Rust full-text search engine and HTTP daemon on `rustc 1.100.1` / LLVM `23.1.5`, x86_64 Linux).
 - **D**: documented toolchain or allocator behavior, not separately re-measured here.
+- **B**: measured by the Bun project on its own code, not re-measured here.
 
 Before changing a profile or data structure for speed, measure your own workload with `hr-benchmarking`.
+
+Before writing or choosing a codec, parser, allocator or lint tool, read [what the Bun project built instead of using a library](references/bun-components.md).
 
 ## Release profiles and portability
 
@@ -27,6 +30,11 @@ Before changing a profile or data structure for speed, measure your own workload
 8. **Suppress justified exceptions with `#[expect(lint, reason = "...")]`, not `#[allow]`.** `#[expect]` fails the gate once the suppression stops firing. For crates that need a justified `unsafe` block, set `unsafe_code = "deny"` under `[lints.rust]` and annotate only that block with `#[expect(unsafe_code, reason = "...")]` (`forbid` cannot be overridden) (D).
 9. **Compile every Rust code example written into docs or skills** (via doctests or a quick `rustc` check) so stale syntax or APIs do not ship unverified (D).
 
+- **Name the performance lints you want.** `redundant_clone`, `unnecessary_to_owned`, `needless_collect`, `or_fun_call`, `assigning_clones`, `iter_overeager_cloned`, `large_enum_variant` and `large_types_passed_by_value` are not all in Clippy's default set. Count the findings before landing, as in item 7 (B: part of Bun's workspace lints).
+- **Check that every crate of a workspace has `[lints] workspace = true`.** Cargo does not warn when one lacks it, and that crate then has no shared lints (B).
+- **After `try_reserve`, look for hidden growth.** A later `push`, `extend` or helper can still allocate, and aborts where the code promised an error (B).
+- **Do not read memory that was never written, not even to test it for zero.** It is undefined in Rust even when the machine returns zeros. Miri finds it only in code that Miri runs, so look at what `cfg(miri)` leaves out (D).
+
 ## Profile-Guided Optimization (PGO)
 
 10. **Skip PGO by default on compact LTO=`fat` + SIMD binaries.** When hot loops already fit in L1i cache, use explicit runtime-dispatched SIMD or C libraries (`zstd`), and have predictable branches, PGO adds minor or noise-level gains while doubling CI build time and breaking simple cross-compilation.
@@ -38,6 +46,10 @@ Before changing a profile or data structure for speed, measure your own workload
 
 11. **Inspect `/proc/<pid>/smaps_rollup` (`Anonymous` vs `Rss`) before chasing RSS growth.** File-backed `mmap` pages faulted during queries count toward `VmRSS` even when heap usage is flat (M). Separate anonymous heap from mmap page cache before optimizing.
 12. **Purge allocator arenas after bursty parallel builds or compactions, accounting for live worker threads.** With `mimalloc`, `mi_collect(true)` on the coordinating thread reclaims the caller's heap plus _abandoned_ heaps—so it works cleanly after an ephemeral `rayon::ThreadPool` is dropped, whereas a persistent pool keeps its worker threads (and their thread-local heaps) alive (D). On a persistent pool, run `pool.broadcast(|_| mi_collect(true))` on each worker (or use glibc `malloc_trim(0)` when on glibc) and verify retained anonymous RSS in `smaps_rollup` before vs after (M: ephemeral Rayon pools + `mi_collect(true)` held steady daemon RSS at ~39 MB after 200k-doc builds).
+
+- **For a server with many threads, try an allocator that gives memory back by itself.** mimalloc keeps freed memory on each thread, and threads that sleep never return it. Large pages make each leftover 2 MiB. Bun's allocator returns it from a thread of its own (M: search server on 10M docs, 180 MiB instead of 345 after searches, 295 instead of 843 MiB five seconds after a bulk load; bulk writes 13% to 20% slower; no collect calls needed).
+- **Give back oversized buffers on every way out of a request.** A buffer that a worker reuses keeps the size of its largest request. Trim it after success, error, close and panic alike, and measure memory once the process is idle (B: 228 KB returned per connection after a 250 KB read, [#50009](https://github.com/oven-sh/bun/pull/50009)).
+
 13. **Stream-decompress read-only tables instead of `decode_all` into a temporary buffer.** Decoding a compressed dictionary or index table directly through `zstd::stream::read::Decoder` avoids a large transient allocation that fragments or inflates anonymous RSS (M: switching from `zstd::decode_all` to streaming decode cut daemon anonymous RSS by ~17 MB).
 14. **Cap Zstd compressor window/hash/chain tables for small blocks.** Default Zstd `CCtx` parameters allocate multi-megabyte tables per worker thread; capping `WindowLog`/`HashLog`/`ChainLog` to match small block sizes (e.g. `14` for 4–8 KiB blocks) slashes per-thread arena RAM with no compression loss (M).
 15. **Advise `Advice::Random` on random-access `mmap` files.** Default OS readahead pulls neighboring pages into RSS on point lookups (postings, positions, docstore blocks) (M).

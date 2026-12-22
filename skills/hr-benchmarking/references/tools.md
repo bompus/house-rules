@@ -67,6 +67,13 @@ Use [cgroup swap and zswap accounting](https://www.kernel.org/doc/html/latest/ad
 from other jobs. These occupancy values do not measure activity by themselves.
 Record missing counters and preserve the run plan's declared pressure criteria.
 
+### Traps in small timings
+
+- **Give a decoder or parser many different inputs.** Repeating a few teaches the processor their branches and makes the candidate look faster. The Bun project times its decoders on frames that all differ for this reason ([#49205](https://github.com/oven-sh/bun/pull/49205)).
+- **Suspect code placement when a gain is a few percent.** Any change moves the code after it. Bun saw about 3% from where the linker put a function ([#49118](https://github.com/oven-sh/bun/pull/49118)) and compared 12 link orders for one claim ([#50760](https://github.com/oven-sh/bun/pull/50760)).
+- **Time the smallest inputs after adding a check, an index or a lookup table.** What saves time on large inputs often costs time on small ones. Keep the simple path below the size where they meet.
+- **Read memory again once the process is idle,** after a success, an error, a close and a cancel. A buffer that is kept on one of them does not show while work goes on.
+
 ## Process attribution
 
 Prefer `pidstat -u -r -d -p ALL 1 20` for the standard Linux process view.

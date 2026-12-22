@@ -17,6 +17,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
 - `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and compare it with the current one, and explains how to stop it growing back.
 - `hr-perf-simplify` now looks for 100x or larger gains and whole subsystems to remove before incremental tuning, and tests large redesigns with small prototypes.
+- `hr-rust` lists the codecs, allocator, parsers and lint tool that Bun wrote in Rust, what Bun measured and whether each works outside Bun, and adds rules on allocators, buffers and performance lints.
+- `hr-benchmarking` names four traps in small timings: repeated inputs, code placement, small inputs and memory that stays after the work.
 - `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, batching native calls, and faster search and scoring loops.
 - Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-benchmarking` and `hr-code-review` check for them.
 - Tightened trigger descriptions for `hr-agent-guidance-refresh`, `hr-plain-prose`, and `hr-usage-report`, and generalized the resume guidance check in `hr-handoff`.
