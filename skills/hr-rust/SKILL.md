@@ -56,7 +56,7 @@ Before changing a profile or data structure for speed, measure your own workload
 24. **Give early termination a crossover.** Skipping blocks by their maximum score pays for few terms, but its bookkeeping grows with each one. Measure the term count where reading everything wins (M: more than 5 words, at 200k and 3M docs), and stop outright once no remaining record can enter the results (M: field-weighted search 80 times as fast).
 25. **When a bonus is added after candidates are chosen, bound the bonus.** Taking the top N by partial score and re-ranking them drops records that the bonus would lift. Keep every record whose partial score plus its largest possible bonus can still win (M: 13% of two-word searches with an exact count missed a better result).
 26. **Fix the order of float sums that decide ranking, and prune slightly below the cutoff.** The same scores added in another order differ in the last bits, so parallel segments can drop or reorder equal results between runs (M: 213 of 78,208 repeated searches changed, then none of 101,504).
-27. **Try structure-of-arrays, inline small lists and hash-table removal one at a time, and keep only what measures faster.** Splitting `(id, frequency)` pairs into two arrays made short-list scoring about 6% slower, because each step reads both (M).
+27. **Try structure-of-arrays, inline small lists and hash-table removal one at a time, and keep only what measures faster.** Splitting `(id, frequency)` pairs into two arrays made short-list scoring no faster (M: 2% slower, where two copies of one build differed by 1%), as each step reads both.
 
 ## Native JS/TS bindings and porting
 
