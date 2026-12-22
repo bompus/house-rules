@@ -57,6 +57,11 @@ scenario), so a run needs no repository.
   bar to what the skill promises beyond a plain answer. Three runs catch
   only a stark failure. A pass count separates the arms at 4 of 4 against 0 of 4;
   for a smaller gap, run at least nine times per arm before acting on it.
+- Grade what the agent did (files changed, commands run), not its choice from a
+  menu that names the wanted behavior: the menu gives the answer away. Give it the
+  whole task, not a finished artifact that already avoids the mistake.
+- Before running both arms, pilot each case without the rule or skill, and drop or
+  harden the ones the model already passes.
 - Check invented cases against one real case from a past session, when there is
   one, before trusting them. Invented cases tend to be easy ones, so a perfect
   score is a reason to look for harder cases.

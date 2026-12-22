@@ -12,7 +12,7 @@ Read the whole diff and the code around each hunk. Write one or two sentences
 on what the change does, including behavior a reader of the diff could miss:
 a new default, a reordered side effect, a changed error type, a value that is
 now computed lazily or cached. If you cannot explain the change yet, read the
-code first (see `hr-explain-code`) before judging its impact.
+code first, then judge its impact.
 
 When the reason for old behavior affects the risk, inspect relevant history.
 Use a scoped `git log -p` or `git log -S<symbol>` where it can answer that

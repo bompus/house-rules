@@ -62,9 +62,12 @@ Look for a framing that deletes work before ordering it:
   their existing owning layer. A new layer needs a reason the current one
   cannot meet the goal.
 
-Leave out steps added only in case something goes wrong. A fallback, retry,
-backup path or extra check belongs in the plan when a named risk, constraint or
-must-not-regress item calls for it; name which one.
+Leave out a fallback, retry, backup path or extra check that no named risk,
+constraint or must-not-regress item calls for. Before cutting one, ask who would
+find out when the thing it guards fails, and when. Keep it, and name that reason,
+when nobody would notice in time (an unattended job, a repeated payment), or when
+adding it later means changing stored data, a public interface or security. A
+safeguard never narrows what was asked for.
 
 Count the moving parts the plan adds: new files, modules, services,
 dependencies, config keys, flags, migrations, background jobs and parallel

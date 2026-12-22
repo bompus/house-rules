@@ -30,6 +30,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-test-audit` asks for a failing test for each essential part of a fix, and for generated inputs on parsers and encode/decode pairs.
 - GitHub Actions guidance covers workflows that outsiders' pull requests, issues or comments can start.
 - `hr-benchmarking` and `hr-writing-for-agents` ask for transcript proof that a skill was opened, enough runs for small differences, and a real case beside invented ones.
+- `tool-batching` reads each guidance file in its own call and re-reads any part a host cut from the output.
+- `hr-lean-plan` asks who would notice a failure before cutting a safeguard, and `hr-writing-for-agents` grades actions instead of menu choices.
 - Bun guidance explains why `spawnSync` can wait for a background child.
 - Added T3 Code guidance for pending-card offers, delegate discovery and worktree isolation, stale-run and restart recovery, app-session cleanup, and browser, PR, and schedule limits.
 - The README banner, social preview and overview diagram use larger text, and the banner says what the project does in plainer words.
