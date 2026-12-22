@@ -85,7 +85,7 @@ test("only the closing stamp dates an item, and it must be more than 7 days old"
   ];
   expect(split(kept).count).toBe(0);
   expect(split(kept).undated).toBe(4);
-  expect(split(kept, true).count).toBe(5);
+  expect(split([...kept, "- [ ] open"], true).count).toBe(5);
 });
 
 test("a closed item stays while open work depends on it", () => {
@@ -106,6 +106,55 @@ test("a closed item stays while open work depends on it", () => {
         allClosed,
       ).count,
     ).toBe(0);
+  }
+});
+
+test("a bare and a qualified pull request number are taken as the same one", () => {
+  for (const [open, closed] of [
+    ["PR #9 review", "acme/tool#9"],
+    ["acme/tool#9 review", "PR #9"],
+  ]) {
+    expect(split([`- [ ] ${open}`, `- [x] ${closed} … evidence: ok ${old}`]).count).toBe(0);
+  }
+  expect(split(["- [ ] acme/tool#9", `- [x] acme/other#9 … evidence: ok ${old}`]).count).toBe(1);
+});
+
+test("the open-work check says the same about a plan after its closed lines moved", () => {
+  /** @param {string} plan */
+  const check = (plan) => {
+    const run = spawnSync(
+      process.execPath,
+      [join(scripts, "check-open-work.mjs"), plan, "--offline", "--json", "--today", "2026-12-22"],
+      { encoding: "utf8" },
+    );
+    const { errors, findings, warnings, closeOutDue } = JSON.parse(run.stdout);
+    return { status: run.status, errors, findings, warnings, closeOutDue };
+  };
+  const moves = `- [x] a … evidence: ok ${old}`;
+  for (const [status, ledger, moved] of /** @type {[string, string[], number][]} */ ([
+    ["completed", [moves, moves, moves], 2],
+    ["completed", [moves], 0],
+    [
+      "paused",
+      ["- [~] b trigger: 2027 release", moves, `- [x] user chose Pause … evidence: reply ${old}`],
+      1,
+    ],
+    [
+      "active",
+      [
+        "- [ ] c",
+        moves,
+        `- [x] ABC-12: 1b not selected … evidence: reply ${old}`,
+        "- [x] offer ABC-12 answered 1a … evidence: reply (closed 2026-12-21 09:00)",
+      ],
+      1,
+    ],
+  ])) {
+    const { plan } = planFile(planText(ledger).replace("active", status));
+    const before = check(plan);
+    archivePlan(plan, { now, minBytes: 0 });
+    expect(readFileSync(plan, "utf8").match(/^- \[/gm)).toHaveLength(ledger.length - moved);
+    expect(check(plan)).toEqual(before);
   }
 });
 
@@ -151,6 +200,13 @@ test("closing a line archives a plan over the limit, and --no-archive does not",
   expect(run.stdout).toMatch(
     /^L6 marked done\n1 closed item\(s\) moved to plan-history-\d{8}\.md /,
   );
+  // Running it again changes nothing, though an old closed item could move.
+  const again = readFileSync(plan, "utf8").replace("- [ ] three", `- [ ] three\n${ledger[2]}`);
+  writeFileSync(plan, again);
+  const files = readdirSync(root);
+  expect(close(plan, "--line", "6").stdout).toBe("L6 is already done: nothing changed\n");
+  expect(readFileSync(plan, "utf8")).toBe(again);
+  expect(readdirSync(root)).toEqual(files);
   // The number read before the archive still names the same item.
   expect(close(plan, "--line", "8", "--expect", "three").status).toBe(0);
 

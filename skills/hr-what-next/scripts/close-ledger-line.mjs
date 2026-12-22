@@ -165,7 +165,7 @@ function close(options) {
     }
   }
   if (closedHere(item)) {
-    return `L${item.line} is already done: nothing changed`;
+    return { changed: false, message: `L${item.line} is already done: nothing changed` };
   }
   if (item.mark !== " " && item.mark !== "~") {
     throw new Error(
@@ -195,19 +195,22 @@ function close(options) {
   const temporary = join(dirname(plan), `.${basename(plan)}.${process.pid}.tmp`);
   writeFileSync(temporary, lines.join(eol));
   renameSync(temporary, plan);
-  return `L${item.line} marked ${options.drop ? "dropped" : "done"}`;
+  return { changed: true, message: `L${item.line} marked ${options.drop ? "dropped" : "done"}` };
 }
 
 /** @type {Options} */
 let options;
+let changed = false;
 try {
   options = parseArguments(process.argv.slice(2));
-  console.log(close(options));
+  const result = close(options);
+  changed = result.changed;
+  console.log(result.message);
 } catch (error) {
   console.error(/** @type {Error} */ (error).message);
   process.exit(1);
 }
-if (options.archive) {
+if (changed && options.archive) {
   try {
     const { archivePlan } = await import("./archive-closed-lines.mjs");
     const archived = archivePlan(/** @type {string} */ (options.plan));

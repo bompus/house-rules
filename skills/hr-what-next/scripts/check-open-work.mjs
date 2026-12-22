@@ -96,7 +96,7 @@ const usage =
 const UNBUILT_STAGE = /^approved,? not built\b/i;
 const TERMINAL_STATUS = /^(completed?|done|archived)\b/i;
 const COMPLETED_STATUS = /^completed\b/i;
-const PAUSED_STATUS = /^paused\b/i;
+export const PAUSED_STATUS = /^paused\b/i;
 // The verb may take a short object of up to four plain words ("user asks for a release"), none of them a
 // condition or time word, so "user selects after the release ships" and "user approves the release on
 // Friday" stay ordinary deferred items.
@@ -104,18 +104,18 @@ const USER_ONLY_TRIGGER =
   /^(?:when |once |until )?(?:the )?user(?:'s)?\s+(?:select\w*|pick\w*|choos\w*|decid\w*|decision|choice|answer\w*|direction|approv\w*|ask\w*|say\w*|request\w*)(?:\s+(?!(?:after|when|once|if|until|unless|before|and|or|on|at|by|in|next|this|every|each|today|tomorrow|tonight|later|during|while|since|from)\b)[a-z'-]+){0,4}$/i;
 // A done line that records the user choosing Pause ("user chose Pause in offer X"), not any line that
 // mentions the word ("add pause/resume controls").
-const PAUSE_CHOICE =
+export const PAUSE_CHOICE =
   /\buser\b[^.;]{0,40}\b(?:chose|chosen|selected|picked|asked for|requested)\s+(?:the\s+|a\s+)?`?pause\b(?![/-]\w)|\bpause\b`?\s+(?:was\s+)?(?:chosen|selected|picked)\s+by\s+(?:the\s+)?user/i;
 // An offer line that records an answer, and words that say what happened to the other options.
 // "user reply" and "user go" are not answer words: "awaiting user reply" and "user reply pending" say the offer is
 // still open, so only a line that says it was selected, chosen, picked or answered counts as an answer.
-const ANSWERED_OFFER =
+export const ANSWERED_OFFER =
   /\boffer\b.*\b(?:selected|chose|chosen|picked|answered)\b|\b(?:selected|chose|chosen|picked|answered)\b.*\boffer\b/i;
 // "deferred" and "dropped" count only next to an option code ("1b deferred"), since a line can defer
 // something else ("rollout deferred until the release").
-const DISPOSITION =
+export const DISPOSITION =
   /not selected|unselected|unpicked|declined|superseded|passed over|only option|all selected|no other options?|\b\d+[a-z]\b[^.;]{0,30}\b(?:deferred|dropped)\b|\b(?:deferred|dropped)\b[^.;]{0,15}\b\d+[a-z]\b/i;
-const OFFER_ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
+export const OFFER_ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
 // An ID right after the word "offer": the offer the line is about. The ID is checked against OFFER_ID's
 // shape afterwards because the word "offer" is matched in any case.
 const OFFER_SUBJECT = /\boffer\b[^\w]{0,3}([\w-]+)/gi;

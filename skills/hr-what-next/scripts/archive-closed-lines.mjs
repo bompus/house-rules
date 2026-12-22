@@ -4,9 +4,9 @@
 // close-ledger-line.mjs runs this after each close. It does nothing while the plan is --min-bytes (256 KiB) or smaller.
 // A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
 // without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
-// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, and a closed
-// item naming a pull request, issue, commit, thread, offer or work ID that an open or deferred item also names,
-// because check-open-work.mjs compares the two.
+// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, a closed item
+// check-open-work.mjs still reads (closedItemsRead), such as one naming the same pull request as an open item, and
+// the last closed item when no other item would be left, because a ledger without items is invalid.
 // An empty line stands where each moved line was, so no line number changes for a caller that read the plan earlier.
 // Each moved line ends with `<!-- L<n> -->`, its number in the plan.
 // Nothing is written unless putting the moved lines back gives the old plan byte for byte. The old plan is kept as
@@ -30,9 +30,18 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { namedThings, offersNamed } from "./check-open-work.mjs";
+import {
+  ANSWERED_OFFER,
+  DISPOSITION,
+  namedThings,
+  OFFER_ID,
+  offersNamed,
+  PAUSE_CHOICE,
+  PAUSED_STATUS,
+} from "./check-open-work.mjs";
 import { calendarDate, LEDGER_KIB, parsePlan, planSnapshot } from "./plan-ledger.mjs";
 
+/** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /** @typedef {{ line: number, text: string }} Moved */
 
 const KEEP_DAYS = 7;
@@ -58,6 +67,48 @@ function blockEnd(lines, at) {
 }
 
 /**
+ * Says which closed items check-open-work.mjs still reads, so they stay in the plan: one naming what an open or deferred
+ * item names, the choice that keeps a paused plan paused, and one recording what happened to the other options of an
+ * answered offer.
+ * @param {ReturnType<typeof parsePlan>} plan
+ * @returns {(item: LedgerItem) => boolean}
+ */
+function closedItemsRead({ items, status }) {
+  /** @param {string} text */
+  const names = (text) => [
+    ...namedThings(text, null),
+    ...offersNamed(text).map((id) => `offer:${id}`),
+  ];
+  // Without --repo, "#9" may be any repository's, so it matches every qualified "owner/repo#9" and the reverse.
+  /** @param {string} name */
+  const number = (name) => /^[^:]+(#\d+)$/.exec(name)?.[1];
+  /** @type {Set<string>} */
+  const live = new Set();
+  /** @type {Set<string>} */
+  const answered = new Set();
+  for (const item of items) {
+    if (item.mark === " " || item.mark === "~") {
+      for (const name of names(item.text)) {
+        live.add(name);
+        live.add(`any${number(name) ?? name}`);
+      }
+    }
+    if (ANSWERED_OFFER.test(item.text) && !DISPOSITION.test(item.text)) {
+      for (const id of item.text.match(OFFER_ID) ?? []) {
+        answered.add(id);
+      }
+    }
+  }
+  const paused = PAUSED_STATUS.test(status ?? "");
+  return ({ mark, text }) =>
+    (paused && mark === "x" && PAUSE_CHOICE.test(text)) ||
+    (DISPOSITION.test(text) && (text.match(OFFER_ID) ?? []).some((id) => answered.has(id))) ||
+    names(text).some(
+      (name) => live.has(name) || live.has(name[0] === "#" ? `any${name}` : (number(name) ?? name)),
+    );
+}
+
+/**
  * The plan without its old closed items, and the lines that left it.
  * @param {string} text
  * @param {{ today: string, allClosed: boolean, historyFile: string }} options
@@ -70,15 +121,9 @@ export function archiveText(text, { today, allClosed, historyFile }) {
   cutoff.setUTCDate(cutoff.getUTCDate() - KEEP_DAYS);
   const before = cutoff.toISOString().slice(0, 10);
   const lines = text.split("\n");
-  const { items } = parsePlan(text);
-  /** @param {string} itemText */
-  const names = (itemText) => [
-    ...namedThings(itemText, null),
-    ...offersNamed(itemText).map((id) => `offer:${id}`),
-  ];
-  const live = new Set(
-    items.filter((item) => item.mark === " " || item.mark === "~").flatMap((i) => names(i.text)),
-  );
+  const parsed = parsePlan(text);
+  const { items } = parsed;
+  const stillRead = closedItemsRead(parsed);
   /** @type {Moved[]} */
   const moved = [];
   let count = 0;
@@ -113,7 +158,8 @@ export function archiveText(text, { today, allClosed, historyFile }) {
       holdsOpen ||
       whole !== item.text ||
       (dated && !allClosed && closed >= before) ||
-      names(item.text).some((name) => live.has(name))
+      stillRead(item) ||
+      count === items.length - 1
     ) {
       return;
     }
@@ -164,6 +210,9 @@ export function archiveText(text, { today, allClosed, historyFile }) {
     );
   if (open(result) !== open(text)) {
     throw new Error("moving the closed lines would change an open or deferred item");
+  }
+  if (planSnapshot(result).errors.some((error) => !parsed.errors.includes(error))) {
+    throw new Error("moving the closed lines would make the plan invalid");
   }
   return { text: result, history, count, undated };
 }
@@ -232,10 +281,10 @@ export function archivePlan(given, options = {}) {
   if (!first.count || dryRun) {
     return first.count ? `dry run: ${summary(first)}` : "";
   }
-  const release = takeLock(join(folder, "plan.lock"));
   const history = join(folder, historyFile);
   const temporary = join(folder, `.${basename(plan)}.${process.pid}.archive`);
   const mode = statSync(plan).mode & 0o777;
+  const release = takeLock(join(folder, "plan.lock"));
   /** @param {string} path @param {string} content */
   const create = (path, content) => {
     writeFileSync(path, content, { flag: "wx", mode });
@@ -248,13 +297,14 @@ export function archivePlan(given, options = {}) {
     if (!result.count) {
       return "";
     }
-    create(temporary, result.old);
-    renameSync(temporary, `${plan}.before-archive`);
+    // First, because it fails when another run took this name, and the last copy of the plan then stays.
     create(
       history,
       `# Closed items moved from ${basename(plan)} on ${today}\n\nEach line ends with its line number in the plan.\n\n${result.history}`,
     );
     created = true;
+    create(temporary, result.old);
+    renameSync(temporary, `${plan}.before-archive`);
     create(temporary, result.text);
     if (readFileSync(plan, "utf8") !== result.old) {
       throw new Error("the plan changed while it was being archived");
