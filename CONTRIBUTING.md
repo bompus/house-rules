@@ -40,8 +40,8 @@ is one way to show it.
 
 ```bash
 node --test test/*.test.mjs   # composer and eval grader
-bun test test/                # the same under Bun
-bun test skills/              # skill scripts
+bun test --parallel=4 ./test/     # the same under Bun; without ./ Bun also runs skills/*/test/
+bun test --parallel=4 ./skills/   # skill scripts
 npm run check:package -- --bun   # npm tarball: packs, installs, runs the CLI
 bun install && bun run check     # format, lint and type check
 ```
