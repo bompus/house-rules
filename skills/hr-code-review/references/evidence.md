@@ -30,6 +30,12 @@ When a diff adds or changes database queries, schema or indexes, loops over grow
 - **Index fit and write cost:** check that new `WHERE` and `ORDER BY` clauses have a suitable query plan (an existing single-column or primary-key index, a composite index placing equality predicates before range or `ORDER BY` columns, a partial index for constant filters, or a justified scan on small tables), backed by real-engine `EXPLAIN` when the table is large or growing, and weigh each added index against its write overhead.
 - **Worst-case scaling:** check the largest account, payload, or deep-pagination page (such as high-`OFFSET` scans versus keyset pagination) rather than only small fixtures.
 
+When a change claims a performance gain or changes a hot path, look for before
+and after figures per kind of input, any case that got slower, and a comparison
+of each fast path's results with the general path's. A fast path that ranks,
+counts or filters differently is a defect however fast it is. Report missing
+evidence as a verification limit.
+
 Use an existing review packet when supplied; do not require a particular
 artifact path or release workflow. Read applicable repository guidance not
 already in context. Report missing scope or required evidence. Apply the

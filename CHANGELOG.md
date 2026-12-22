@@ -13,7 +13,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - The README is shorter, and its installation details and modifier and skill catalogs are now in `docs/install.md`, `docs/modifiers.md` and `docs/skills.md`.
 - `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
-- `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, and batching native calls.
+- `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, batching native calls, and faster search and scoring loops.
+- Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-benchmarking` and `hr-code-review` check for them.
 - Tightened trigger descriptions for `hr-agent-guidance-refresh`, `hr-plain-prose`, and `hr-usage-report`, and generalized the resume guidance check in `hr-handoff`.
 - Release batching now requires checking dependencies and running package-manager vulnerability audits before every version bump, and re-running benchmarks when updates can affect published metrics.
 - Added MCP tool-design guidance, foreign lockfile pre-push guards, GitHub Actions tag-rerun and npm OIDC notes, Codex tool mapping, and read-only helper output guidance.
@@ -25,6 +26,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Fixed
 
+- `hr-rust` warns that Bun can move small typed arrays that native code still points at, which returns wrong results.
 - `compose.mjs` skips `__pycache__` directories when copying skills into `--skills-out`.
 
 ## 0.32.0 - 2026-12-21

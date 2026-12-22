@@ -188,6 +188,13 @@ Skip this section in report-only runs. When implementation is authorized:
    before/after measurements at each wave milestone across _all_ tracked
    factors—comparing against both the prior wave and the original pinned
    baseline so cumulative drift stays visible.
+   Prove equivalence two ways: old build against new over thousands of generated
+   inputs, and each fast path against the full path in the same build. The second
+   finds bugs both builds share. In a search engine it showed that asking for an
+   exact count changed which results ranked first. Vary options and data shape
+   (filters, counts, paging, several segments, deletions), time every shape at two
+   data sizes, and widen the set of shapes before calling a wave clean: one
+   change held or improved all 29 timed shapes and made an untimed one 45% slower.
 5. **Zero-regression rule:** if an edit improves one factor while regressing
    another (latency, memory, disk/bundle size, build time or Lighthouse),
    recover the regression or revert the edit unless the user explicitly

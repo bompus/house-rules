@@ -118,6 +118,19 @@
   simple form (returning an inner promise directly, or direct array and property
   access on trusted manifests or tables) unless a concrete, proven defect or
   untrusted-input boundary requires the guard.
+- A pull request that affects performance (one that claims a speed, memory or
+  size gain, or changes a hot path) shows in its description:
+  - before and after figures for each kind of input the change touches,
+    including the inputs its fast path does not cover. An average hides the case
+    that got slower;
+  - every measured case that got worse, with the reason it is worth it. Without
+    one, recover the loss or drop the change;
+  - proof that results did not change: old and new outputs compared over many
+    inputs, and each fast path compared with the general path on the same
+    input, including filters, exact counts, paging and ties. When a comparison
+    turns up a bug, add a test that fails without the fix;
+  - for a claim about scaling, figures from at least two input sizes;
+  - the experiments that did not pay off, so nobody repeats them.
 - For authenticated web or AJAX write endpoints behind a shared dispatcher,
   prefer one central CSRF gate—requiring an allowed state-changing method such
   as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,

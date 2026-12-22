@@ -66,6 +66,15 @@ incomplete and treat any replacement candidate as a separately declared
 comparison. Never use a stronger fallback to establish a weaker model's
 sufficiency.
 
+Confirm which binary or library each arm loaded, by its open files, build ID or
+hash, rather than by the path you meant. A loader that falls back to an installed
+copy times the old build under the new build's name.
+
+When a rival wins or loses a row, read what its query returns. One database's
+substring search looked fastest because it returned any 20 matches, while the
+other engine ranked and counted all 488; doing the same work it took 58 times as
+long. Report equal work, or say in the row's text how the work differs.
+
 Compare runtime knobs within the same build. Use equivalent outputs, release
 settings and comparable tuning. An untuned arm compares configurations rather
 than implementations.
