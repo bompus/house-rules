@@ -31,7 +31,7 @@ Before writing or choosing a codec, parser, allocator or lint tool, read [what t
 9. **Compile every Rust code example written into docs or skills** (via doctests or a quick `rustc` check) so stale syntax or APIs do not ship unverified (D).
 
 - **Name the performance lints you want.** `redundant_clone`, `unnecessary_to_owned`, `needless_collect`, `or_fun_call`, `assigning_clones`, `iter_overeager_cloned`, `large_enum_variant` and `large_types_passed_by_value` are not all in Clippy's default set. Count the findings before landing, as in item 7 (B: part of Bun's workspace lints).
-- **Check that every crate of a workspace has `[lints] workspace = true`.** Cargo does not warn when one lacks it, and that crate then has no shared lints (B).
+- **In a workspace, put the lints in the root** as `[workspace.lints.rust]` and `[workspace.lints.clippy]`, and give every member only `[lints] workspace = true`. Cargo refuses a member that has both that line and lint tables of its own, and does not warn about a member that has neither, which then has no shared lints. Check that every member has the line (D).
 - **After `try_reserve`, look for hidden growth.** A later `push`, `extend` or helper can still allocate, and aborts where the code promised an error (B).
 - **Do not read memory that was never written, not even to test it for zero.** It is undefined in Rust even when the machine returns zeros. Miri finds it only in code that Miri runs, so look at what `cfg(miri)` leaves out (D).
 
