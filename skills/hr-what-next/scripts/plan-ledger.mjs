@@ -18,6 +18,8 @@ import { createHash } from "node:crypto";
  * @property {NarrativeLine[]} narrative
  */
 
+/** The plan size, in KiB, past which old closed items leave it. */
+export const LEDGER_KIB = 256;
 /** @type {Record<Mark, string>} */
 export const MARKS = { " ": "open", "~": "deferred", x: "done", "-": "dropped" };
 /** @type {Partial<Record<Mark, [field: string, meaning: string]>>} */

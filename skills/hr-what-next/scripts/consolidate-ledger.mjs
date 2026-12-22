@@ -557,6 +557,8 @@ function apply(outdir, planPath, { dryRun, time }) {
       [
         closeScript,
         planPath,
+        // A later candidate's evidence may rest on an old closed line.
+        "--no-archive",
         "--line",
         String(candidate.line),
         ...closeArguments,

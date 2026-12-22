@@ -10,6 +10,8 @@
 // `--expect-exact <text>` refuses unless the line still reads exactly that, whitespace included; `--expect <text>` does
 // the same with whitespace collapsed. Both are for a caller that
 // chose the line from an earlier reading.
+// After a close, archive-closed-lines.mjs moves items closed more than 7 days ago out of a plan over 256 KiB. Line
+// numbers do not change, and a failure there is reported without failing the close. `--no-archive` skips it.
 // Running the same command again changes nothing: a line already closed with that evidence, or dropped by
 // that person, is reported as already done. Exit 0: closed or already done; 1: invalid input or refused.
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -20,7 +22,7 @@ import { parsePlan } from "./plan-ledger.mjs";
 /** @typedef {ReturnType<typeof parseArguments>} Options */
 
 const usage =
-  "usage: close-ledger-line.mjs <plan.md> (--line <n> | --match <text>) (--evidence <text> | --drop --by <who> [--asked <offer ID or message>]) [--time <text>] [--expect <text>] [--expect-exact <text>]";
+  "usage: close-ledger-line.mjs <plan.md> (--line <n> | --match <text>) (--evidence <text> | --drop --by <who> [--asked <offer ID or message>]) [--time <text>] [--expect <text>] [--expect-exact <text>] [--no-archive]";
 
 /** @param {string[]} argv */
 function parseArguments(argv) {
@@ -30,6 +32,7 @@ function parseArguments(argv) {
     match: /** @type {string | null} */ (null),
     evidence: /** @type {string | null} */ (null),
     drop: false,
+    archive: true,
     by: /** @type {string | null} */ (null),
     asked: /** @type {string | null} */ (null),
     time: /** @type {string | null} */ (null),
@@ -40,6 +43,8 @@ function parseArguments(argv) {
     const argument = argv[index] ?? "";
     if (argument === "--drop") {
       options.drop = true;
+    } else if (argument === "--no-archive") {
+      options.archive = false;
     } else if (
       [
         "--line",
@@ -193,9 +198,23 @@ function close(options) {
   return `L${item.line} marked ${options.drop ? "dropped" : "done"}`;
 }
 
+/** @type {Options} */
+let options;
 try {
-  console.log(close(parseArguments(process.argv.slice(2))));
+  options = parseArguments(process.argv.slice(2));
+  console.log(close(options));
 } catch (error) {
   console.error(/** @type {Error} */ (error).message);
   process.exit(1);
+}
+if (options.archive) {
+  try {
+    const { archivePlan } = await import("./archive-closed-lines.mjs");
+    const archived = archivePlan(/** @type {string} */ (options.plan));
+    if (archived) {
+      console.log(archived);
+    }
+  } catch (error) {
+    console.error(`the line is closed, but not archived: ${/** @type {Error} */ (error).message}`);
+  }
 }

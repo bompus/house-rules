@@ -61,7 +61,11 @@ completed state before the completion message; a report alone does not do so.
    --line <n> --evidence "<what shows it is done>"`, or drop it with
    `--drop --by "<who>"`; a drop by the user also needs `--asked "<offer ID or
    message>"`, and the checker warns about one without it. `--match <text>` picks
-   the line by its text. It refuses without evidence and changes nothing when run again. The checker
+   the line by its text. It refuses without evidence and changes nothing when run again.
+   When the plan is over 256 KiB, each close also moves items closed more than 7 days
+   ago to `plan-history-<date>.md` beside the plan. Line numbers do not change. An item
+   without the script's closing stamp stays; `scripts/archive-closed-lines.mjs <plan>
+   --all-closed` moves those too (`--dry-run` shows the count first). The checker
    warns when a ledger has more than 100 open or deferred lines or the plan
    reaches 256 KiB. When the open-line warning fires, offer a consolidation in the same
    reply, as one numbered question in the governing offer format: "consolidate
@@ -86,7 +90,7 @@ completed state before the completion message; a report alone does not do so.
    or more eligible offers from this conversation are open and unanswered, do not
    re-present them one by one: start a walk-through over them. When asked
    for all current and past items, review the available session transcript,
-   relevant plans, task lists, handoffs and linked follow-ups. Name source
+   relevant plans and their `plan-history-*.md` files, task lists, handoffs and linked follow-ups. Name source
    ranges and missing, inaccessible or truncated records. Sweep other
    sessions' records only within the requested project and scope.
 2. Trace requests, unanswered questions, commitments, offered alternatives

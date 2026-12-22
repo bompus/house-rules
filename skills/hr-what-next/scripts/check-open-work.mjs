@@ -46,6 +46,7 @@ import {
   MARKS,
   calendarDate,
   droppedByUserUnasked,
+  LEDGER_KIB,
   parsePlan,
   planSnapshot,
   recheckField,
@@ -147,7 +148,7 @@ const SHARED_TOKEN_LINES = 8;
 // through it. 100 open lines is about what one backlog review can still show one row each; 256 KiB is where
 // common agent file readers stop returning a whole file in one read. The archived ledger this budget was set
 // from had 579 open or deferred lines in 1.3 MB, and 448 of them were already finished.
-const LEDGER_BUDGET = { open: 100, kib: 256 };
+const LEDGER_BUDGET = { open: 100, kib: LEDGER_KIB };
 // Monthly: items in a full audit were lost within two to four weeks of being promised.
 const AUDIT_DAYS = 30;
 const PROJECT_NAME = /^\w[\w.-]*$/;
@@ -543,7 +544,7 @@ function rechecks(open, today, warnings) {
 // What a line names that a later line can answer: pull requests, issues, threads, offers and commits,
 // compared by equality. A bare pull request number is `repo`'s when one is given.
 /** @param {string} text @param {string | null} repo */
-function namedThings(text, repo) {
+export function namedThings(text, repo) {
   /** @type {Set<string>} */
   const found = new Set();
   /** @param {string} _ @param {string} owner @param {string} name @param {string} number */
@@ -656,7 +657,7 @@ function offerWarnings(items, warnings) {
 
 // The offer IDs a line is about, leaving out one it only names as a replacement ("superseded by offer X").
 /** @param {string} text */
-function offersNamed(text) {
+export function offersNamed(text) {
   /** @type {string[]} */
   const ids = [];
   for (const match of text.matchAll(OFFER_SUBJECT)) {
@@ -862,7 +863,7 @@ async function run(options) {
   const kib = Math.floor(Buffer.byteLength(planText) / 1024);
   if (kib >= LEDGER_BUDGET.kib) {
     report.warnings.push(
-      `the plan is ${kib} KiB, at or over the budget of ${LEDGER_BUDGET.kib} KiB: archive closed history (the plan's own completed sections and done lines) before it grows further`,
+      `the plan is ${kib} KiB, at or over the budget of ${LEDGER_BUDGET.kib} KiB: run archive-closed-lines.mjs (--all-closed includes done lines without a closing stamp) and move the plan's own completed sections out`,
     );
   }
   if (!invalid) {

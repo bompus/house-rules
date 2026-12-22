@@ -1,0 +1,311 @@
+#!/usr/bin/env bun
+// Moves old closed ledger lines of a session plan, word for word, to `plan-history-<YYYYMMDD>.md` beside it.
+//   bun archive-closed-lines.mjs <plan.md> [--all-closed] [--min-bytes <n>] [--dry-run]
+// close-ledger-line.mjs runs this after each close. It does nothing while the plan is --min-bytes (256 KiB) or smaller.
+// A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
+// without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
+// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, and a closed
+// item naming a pull request, issue, commit, thread, offer or work ID that an open or deferred item also names,
+// because check-open-work.mjs compares the two.
+// An empty line stands where each moved line was, so no line number changes for a caller that read the plan earlier.
+// Each moved line ends with `<!-- L<n> -->`, its number in the plan.
+// Nothing is written unless putting the moved lines back gives the old plan byte for byte. The old plan is kept as
+// `plan.md.before-archive`, replaced on each run. Writers that lock `<plan directory>/plan.lock` with `flock` are waited
+// for; a caller that already holds that lock may run this inside it.
+// Exit 0: archived or nothing to move; 1: invalid input or refused, with the plan unchanged.
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { namedThings, offersNamed } from "./check-open-work.mjs";
+import { calendarDate, LEDGER_KIB, parsePlan, planSnapshot } from "./plan-ledger.mjs";
+
+/** @typedef {{ line: number, text: string }} Moved */
+
+const KEEP_DAYS = 7;
+const usage =
+  "usage: archive-closed-lines.mjs <plan.md> [--all-closed] [--min-bytes <n>] [--dry-run]";
+const BOX = /^(\s*)[-*]\s+\[([ x~-])\]\s/i;
+const POINTER = /^- (?:\[~\] )?LEDGER-HISTORY-ARCHIVED:/;
+// Only the stamp close-ledger-line.mjs writes, at the very end of the item. A date anywhere else may belong to
+// something the item mentions, such as a pull request.
+const STAMP = /\((?:closed|dropped) (\d{4}-\d{2}-\d{2}) \d{2}:\d{2}(?: [+-]\d{2}:\d{2})?\)$/;
+
+/** @param {Date} date */
+const localDay = (date) => date.toLocaleDateString("sv");
+
+/** The indexes of the lines that belong to the item at `at`: up to the next item, heading or unindented text.
+ * @param {string[]} lines @param {number} at */
+function blockEnd(lines, at) {
+  let end = at + 1;
+  while (end < lines.length && !BOX.test(lines[end] ?? "") && /^(?:\s|$)/.test(lines[end] ?? "")) {
+    end++;
+  }
+  return end;
+}
+
+/**
+ * The plan without its old closed items, and the lines that left it.
+ * @param {string} text
+ * @param {{ today: string, allClosed: boolean, historyFile: string }} options
+ */
+export function archiveText(text, { today, allClosed, historyFile }) {
+  if (text.includes("\r")) {
+    throw new Error("the plan has CRLF line endings");
+  }
+  const cutoff = new Date(`${today}T00:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - KEEP_DAYS);
+  const before = cutoff.toISOString().slice(0, 10);
+  const lines = text.split("\n");
+  const { items } = parsePlan(text);
+  /** @param {string} itemText */
+  const names = (itemText) => [
+    ...namedThings(itemText, null),
+    ...offersNamed(itemText).map((id) => `offer:${id}`),
+  ];
+  const live = new Set(
+    items.filter((item) => item.mark === " " || item.mark === "~").flatMap((i) => names(i.text)),
+  );
+  /** @type {Moved[]} */
+  const moved = [];
+  let count = 0;
+  let undated = 0;
+  items.forEach((item, index) => {
+    if (item.mark !== "x" && item.mark !== "-") {
+      return;
+    }
+    const closed = STAMP.exec(item.text)?.[1];
+    const dated = calendarDate(closed);
+    if (!dated && !allClosed) {
+      undated++;
+      return;
+    }
+    const start = item.line - 1;
+    const end = blockEnd(lines, start);
+    // parsePlan joins an indented line below a heading or note to the item above it; such an item stays whole.
+    const joined = lines
+      .slice(start + 1, end)
+      .filter((line) => /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line))
+      .map((line) => ` ${line.trim()}`);
+    const whole = (lines[start] ?? "").replace(BOX, "").trimStart() + joined.join("");
+    const indent = BOX.exec(lines[start] ?? "")?.[1]?.length ?? 0;
+    let holdsOpen = false;
+    for (const child of items.slice(index + 1)) {
+      if ((BOX.exec(lines[child.line - 1] ?? "")?.[1]?.length ?? 0) <= indent) {
+        break;
+      }
+      holdsOpen ||= child.mark === " " || child.mark === "~";
+    }
+    if (
+      holdsOpen ||
+      whole !== item.text ||
+      (dated && !allClosed && closed >= before) ||
+      names(item.text).some((name) => live.has(name))
+    ) {
+      return;
+    }
+    count++;
+    for (let at = start; at < end; at++) {
+      if (lines[at]) {
+        moved.push({ line: at + 1, text: lines[at] ?? "" });
+      }
+    }
+  });
+  if (!moved.length) {
+    return { text, history: "", count, undated };
+  }
+  const kept = [...lines];
+  for (const { line } of moved) {
+    kept[line - 1] = "";
+  }
+  const note = `${today}: ${count} closed item(s) to ${historyFile}`;
+  let pointer = kept.findIndex((line) => POINTER.test(line));
+  const created = pointer < 0;
+  if (created) {
+    // The pointer takes a moved line's place, so it shifts nothing. It is no checkbox item: it is not work.
+    pointer = (moved[0]?.line ?? 1) - 1;
+    kept[pointer] =
+      `- LEDGER-HISTORY-ARCHIVED: closed items move word for word to the files named here | ${note}`;
+  } else {
+    kept[pointer] += ` | ${note}`;
+  }
+  const history = moved.map((one) => `${one.text} <!-- L${one.line} -->\n`).join("");
+  const result = kept.join("\n");
+
+  // Put the lines back from the history text and compare with the old plan.
+  const again = result.split("\n");
+  if (!created) {
+    again[pointer] = (again[pointer] ?? "").slice(0, -` | ${note}`.length);
+  }
+  for (const row of history.split("\n").slice(0, -1)) {
+    const match = /^(.*) <!-- L(\d+) -->$/.exec(row);
+    again[Number(match?.[2]) - 1] = match?.[1] ?? "";
+  }
+  if (again.join("\n") !== text) {
+    throw new Error("putting the moved lines back does not give the old plan");
+  }
+  /** @param {string} plan */
+  const open = (plan) =>
+    JSON.stringify(
+      planSnapshot(plan).openItems.filter(({ line }) => created || line !== pointer + 1),
+    );
+  if (open(result) !== open(text)) {
+    throw new Error("moving the closed lines would change an open or deferred item");
+  }
+  return { text: result, history, count, undated };
+}
+
+/**
+ * Takes the plan lock and returns its release. A caller running inside `flock plan.lock ...` passes its descriptor on,
+ * and locking that same descriptor again succeeds at once. Without a `flock` command there is no lock to respect.
+ * @param {string} lock
+ */
+function takeLock(lock) {
+  let inherited = -1;
+  if (existsSync(lock) && existsSync("/proc/self/fd")) {
+    const real = realpathSync(lock);
+    for (const fd of readdirSync("/proc/self/fd")) {
+      try {
+        if (Number(fd) > 2 && readlinkSync(`/proc/self/fd/${fd}`) === real) {
+          inherited = Number(fd);
+        }
+      } catch {
+        // The descriptor that listed the folder is already closed.
+      }
+    }
+  }
+  const fd = inherited < 0 ? openSync(lock, "a") : inherited;
+  const release = () => {
+    if (inherited < 0) {
+      closeSync(fd);
+    }
+  };
+  const run = spawnSync("flock", ["-w", "10", "3"], { stdio: ["ignore", "ignore", "ignore", fd] });
+  const missing = run.error !== undefined && "code" in run.error && run.error.code === "ENOENT";
+  if (run.status !== 0 && !missing) {
+    release();
+    throw new Error(`${lock} is held by another writer`);
+  }
+  return release;
+}
+
+/**
+ * Archives the plan file and returns one line saying what moved, or "" when nothing did.
+ * @param {string} given
+ * @param {{ allClosed?: boolean, minBytes?: number, dryRun?: boolean, now?: Date }} [options]
+ */
+export function archivePlan(given, options = {}) {
+  const { allClosed = false, minBytes = LEDGER_KIB * 1024, dryRun = false } = options;
+  const today = localDay(options.now ?? new Date());
+  const plan = realpathSync(given);
+  const folder = dirname(plan);
+  const stem = `plan-history-${today.replaceAll("-", "")}`;
+  const historyFile = ["", ..."bcdefghijklmnopqrstuvwxyz".split("")]
+    .map((suffix) => `${stem}${suffix}.md`)
+    .find((name) => !existsSync(join(folder, name)));
+  if (!historyFile) {
+    throw new Error(`no free name for ${stem}.md`);
+  }
+  const read = () => {
+    const text = readFileSync(plan, "utf8");
+    return Buffer.byteLength(text) > minBytes
+      ? { old: text, ...archiveText(text, { today, allClosed, historyFile }) }
+      : { old: text, text, history: "", count: 0, undated: 0 };
+  };
+  const first = read();
+  /** @param {ReturnType<typeof read>} result */
+  const summary = ({ old, text, count, undated }) =>
+    `${count} closed item(s) moved to ${historyFile} (plan ${Buffer.byteLength(old)} to ${Buffer.byteLength(text)} bytes; ${undated} without a closing stamp stay)`;
+  if (!first.count || dryRun) {
+    return first.count ? `dry run: ${summary(first)}` : "";
+  }
+  const release = takeLock(join(folder, "plan.lock"));
+  const history = join(folder, historyFile);
+  const temporary = join(folder, `.${basename(plan)}.${process.pid}.archive`);
+  const mode = statSync(plan).mode & 0o777;
+  /** @param {string} path @param {string} content */
+  const create = (path, content) => {
+    writeFileSync(path, content, { flag: "wx", mode });
+    chmodSync(path, mode);
+  };
+  let created = false;
+  try {
+    // Another writer may have changed the plan before the lock was free.
+    const result = read();
+    if (!result.count) {
+      return "";
+    }
+    create(temporary, result.old);
+    renameSync(temporary, `${plan}.before-archive`);
+    create(
+      history,
+      `# Closed items moved from ${basename(plan)} on ${today}\n\nEach line ends with its line number in the plan.\n\n${result.history}`,
+    );
+    created = true;
+    create(temporary, result.text);
+    if (readFileSync(plan, "utf8") !== result.old) {
+      throw new Error("the plan changed while it was being archived");
+    }
+    renameSync(temporary, plan);
+    created = false;
+    return summary(result);
+  } finally {
+    if (created) {
+      rmSync(history, { force: true });
+    }
+    rmSync(temporary, { force: true });
+    release();
+  }
+}
+
+/** @param {string[]} argv */
+function main(argv) {
+  let plan = "";
+  let allClosed = false;
+  let dryRun = false;
+  let minBytes = LEDGER_KIB * 1024;
+  for (let index = 0; index < argv.length; index++) {
+    const argument = argv[index] ?? "";
+    if (argument === "--all-closed") {
+      allClosed = true;
+    } else if (argument === "--dry-run") {
+      dryRun = true;
+    } else if (argument === "--min-bytes" && /^\d+$/.test(argv[index + 1] ?? "")) {
+      minBytes = Number(argv[++index]);
+    } else if (argument.startsWith("--") || plan) {
+      throw new Error(usage);
+    } else {
+      plan = argument;
+    }
+  }
+  if (!plan) {
+    throw new Error(usage);
+  }
+  console.log(archivePlan(plan, { allClosed, minBytes, dryRun }) || "nothing to archive");
+}
+
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.error(`not archived: ${/** @type {Error} */ (error).message}`);
+    process.exit(1);
+  }
+}

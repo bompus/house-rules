@@ -26,7 +26,7 @@ Fill these before starting, and put them at the top of the report:
   other character.
 - **Window**: from the last audit's date (or the project's first session)
   to today.
-- **Records**: the live plan and handoff folders, archived plans, the
+- **Records**: the live plan and handoff folders, `plan-history-*.md` files beside plans, archived plans, the
   repositories' history and changelogs, and their open and recently closed
   pull requests and issues, including ones on upstream projects.
 - **Transcripts**: the host's transcript search, meaning a tool that

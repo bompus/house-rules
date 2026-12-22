@@ -743,6 +743,7 @@ test("shared utility entry points and ordinary test children keep the selected r
   const utilities = [
     "scripts/stop-claim-check.mjs",
     "scripts/stop-ready-work-check.mjs",
+    "skills/hr-what-next/scripts/archive-closed-lines.mjs",
     "skills/hr-what-next/scripts/check-open-work.mjs",
     "skills/hr-what-next/scripts/close-ledger-line.mjs",
     "skills/hr-what-next/scripts/consolidate-ledger.mjs",

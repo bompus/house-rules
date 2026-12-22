@@ -40,7 +40,10 @@ does not judge the outcome.
   findings with a one-line reason (`user-flagged`, `deferred-by`,
   `blocked-by`, `low priority`), and closed items with their outcome (landed
   commit, won't do and why, moved elsewhere) and start and end times. Note the
-  start time when you pick an item up.
+  start time when you pick an item up. Past 256 KiB, closing an item with
+  `close-ledger-line.mjs` moves items closed more than 7 days ago, word for word,
+  to `plan-history-<date>.md` beside the plan. Read those files too when you look
+  for a past decision.
 - When repeated attempts leave an item unresolved without new evidence, record
   whether it is blocked, deferred or using an approach that is not working. For
   an approach that is not working, change method within the authorized scope,
