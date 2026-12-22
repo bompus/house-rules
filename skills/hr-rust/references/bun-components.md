@@ -2,7 +2,7 @@
 
 Bun has replaced most of its C and C++ libraries with its own Rust. Read this before writing or choosing a codec, parser, allocator or lint tool, and when a JavaScript project could simply use what its Bun version already contains.
 
-Every figure is Bun's own, from the linked pull request, on Bun's workloads. Measure yours with `hr-benchmarking` before relying on one. Complete up to commit `eb769f9e` of Bun's `main`; the last section has its date.
+Every figure is Bun's own, from the linked pull request, on Bun's workloads. Measure yours with `hr-benchmarking` before relying on one. Complete up to commit `eb769f9e` of Bun's `main` (2026-12-22).
 
 ## Using them outside Bun
 
@@ -42,9 +42,15 @@ Every figure is Bun's own, from the linked pull request, on Bun's workloads. Mea
 
 ## Checking for newer ones
 
+Go through every commit since the recorded one. A search by title or date misses some, and once the recorded commit moves, nobody looks at them again.
+
 ```bash
-gh pr list -R oven-sh/bun --state merged --limit 60 --json number,title,mergedAt \
-  --search "replace in:title merged:>2026-12-22" --jq '.[] | "\(.number) \(.mergedAt[0:10]) \(.title)"'
+git clone --bare --filter=blob:none --single-branch https://github.com/oven-sh/bun bun.git
+cd bun.git
+old=eb769f9e
+new=$(git rev-parse HEAD)
+git diff --name-status --no-renames --diff-filter=AD "$old" "$new" -- 'src/**Cargo.toml' 'tools/**Cargo.toml' 'scripts/build/deps/*'
+git log --format='%h %cs %s' "$old..$new" -- src tools scripts test/internal/source-lints
 ```
 
-Repeat with `faster`, `malloc`, `simd` and `"in Rust"`. The date is that of the last commit checked. Update the table, the commit and the date in the same change.
+The first list has the crates and C or C++ libraries that came or went. Read the second in full, with no limit: two weeks can be over 300 commits. A title ends with its pull request's number, which has the measurements. Then update the tables, and replace the commit above and at the top of this page with `$new`.
