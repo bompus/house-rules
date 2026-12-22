@@ -97,6 +97,8 @@ the comparison are what make it safe, so do not skip them.
   that reference for it. A pointer is weaker than an inline rule, because agents
   often act before opening the file: keep anything that guards against lost work,
   leaked secrets, wrong data writes or unapproved publishing inline.
+  Where some hosts load only part of the file, compare what each one loads before
+  and after: a sentence that repeats elsewhere may be the only copy a host sees.
 - **Have another vendor's model look for losses.** Give it both files and the
   references, and ask for every requirement, exception or trigger that is
   missing, weakened, broadened or contradicted, with quotes. Do not pass on your
