@@ -36,7 +36,7 @@ import {
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { githubStates } from "./github-state.mjs";
-import { parsePlan } from "./plan-ledger.mjs";
+import { LEDGER_LINE, parsePlan } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /**
@@ -197,8 +197,6 @@ function readExclusions(path) {
 }
 
 const PULL_OR_ISSUE = /([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)/g;
-// Not the fragment of a link into a file (`...#L7`) or a path (`src/L7`).
-const LEDGER_LINE = /(?<![\w#/.-])L(\d{1,6})\b/g;
 
 // `tool#2` names a pull request or issue but not whose, so it cannot be checked.
 const BARE_REFERENCE = /(?<![\w./#-])[\w.-]+#\d+\b/g;

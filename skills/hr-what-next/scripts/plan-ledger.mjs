@@ -20,6 +20,8 @@ import { createHash } from "node:crypto";
 
 /** The plan size, in KiB, past which old closed items leave it. */
 export const LEDGER_KIB = 256;
+// A ledger line another line names, such as "L7". Not the fragment of a link into a file (`...#L7`) or a path (`src/L7`).
+export const LEDGER_LINE = /(?<![\w#/.-])L(\d{1,6})\b/g;
 /** @type {Record<Mark, string>} */
 export const MARKS = { " ": "open", "~": "deferred", x: "done", "-": "dropped" };
 /** @type {Partial<Record<Mark, [field: string, meaning: string]>>} */

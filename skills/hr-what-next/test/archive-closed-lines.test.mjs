@@ -93,7 +93,7 @@ test("a closed item stays while open work depends on it", () => {
     expect(
       split(
         [
-          "- [ ] waits for acme/tool#5",
+          "- [ ] waits for acme/tool#5, then complete L14 and L15",
           `- [x] acme/tool#5 … evidence: merged ${old}`,
           "- [ ] offer ABC-12: which one?",
           `- [x] offer ABC-12 answered 1a … evidence: ok ${old}`,
@@ -102,6 +102,8 @@ test("a closed item stays while open work depends on it", () => {
           `- [x] text below a heading … evidence: ok ${old}`,
           "### Part two",
           "  joined to the item above",
+          `- [-] half given up … by: Bob ${old.replace("closed", "dropped")}`,
+          `- [x] other half … evidence: ok ${old}`,
         ],
         allClosed,
       ).count,
@@ -134,6 +136,8 @@ test("the open-work check says the same about a plan after its closed lines move
   for (const [status, ledger, moved] of /** @type {[string, string[], number][]} */ ([
     ["completed", [moves, moves, moves], 2],
     ["completed", [moves], 0],
+    // Moving the line without evidence would hide the error that keeps this plan from being archived.
+    ["completed", ["- [x] no proof (closed 2026-12-01 09:00)", moves, moves], 2],
     [
       "paused",
       ["- [~] b trigger: 2027 release", moves, `- [x] user chose Pause … evidence: reply ${old}`],
@@ -152,7 +156,7 @@ test("the open-work check says the same about a plan after its closed lines move
   ])) {
     const { plan } = planFile(planText(ledger).replace("active", status));
     const before = check(plan);
-    archivePlan(plan, { now, minBytes: 0 });
+    archivePlan(plan, { now, minBytes: 0, allClosed: status === "completed" });
     expect(readFileSync(plan, "utf8").match(/^- \[/gm)).toHaveLength(ledger.length - moved);
     expect(check(plan)).toEqual(before);
   }

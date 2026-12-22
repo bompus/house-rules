@@ -5,8 +5,9 @@
 // A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
 // without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
 // These always stay: open and deferred items, a closed item with an open or deferred item nested under it, a closed item
-// check-open-work.mjs still reads (closedItemsRead), such as one naming the same pull request as an open item, and
-// the last closed item when no other item would be left, because a ledger without items is invalid.
+// check-open-work.mjs or consolidate-ledger.mjs still reads (closedItemsRead), such as one naming the same pull request
+// as an open item, a closed item without its `evidence:` or `by:`, because the plan then has an error to fix, and the
+// last closed item when no other item would be left, because a ledger without items is invalid.
 // An empty line stands where each moved line was, so no line number changes for a caller that read the plan earlier.
 // Each moved line ends with `<!-- L<n> -->`, its number in the plan.
 // Nothing is written unless putting the moved lines back gives the old plan byte for byte. The old plan is kept as
@@ -39,7 +40,7 @@ import {
   PAUSE_CHOICE,
   PAUSED_STATUS,
 } from "./check-open-work.mjs";
-import { calendarDate, LEDGER_KIB, parsePlan, planSnapshot } from "./plan-ledger.mjs";
+import { calendarDate, LEDGER_KIB, LEDGER_LINE, parsePlan, planSnapshot } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /** @typedef {{ line: number, text: string }} Moved */
@@ -67,9 +68,9 @@ function blockEnd(lines, at) {
 }
 
 /**
- * Says which closed items check-open-work.mjs still reads, so they stay in the plan: one naming what an open or deferred
- * item names, the choice that keeps a paused plan paused, and one recording what happened to the other options of an
- * answered offer.
+ * Says which closed items check-open-work.mjs and consolidate-ledger.mjs still read, so they stay in the plan: one naming
+ * what an open or deferred item names, one such an item names by line ("L7"), the choice that keeps a paused plan paused,
+ * and one recording what happened to the other options of an answered offer.
  * @param {ReturnType<typeof parsePlan>} plan
  * @returns {(item: LedgerItem) => boolean}
  */
@@ -84,10 +85,15 @@ function closedItemsRead({ items, status }) {
   const number = (name) => /^[^:]+(#\d+)$/.exec(name)?.[1];
   /** @type {Set<string>} */
   const live = new Set();
+  /** @type {Set<number>} */
+  const liveLines = new Set();
   /** @type {Set<string>} */
   const answered = new Set();
   for (const item of items) {
     if (item.mark === " " || item.mark === "~") {
+      for (const match of item.text.matchAll(LEDGER_LINE)) {
+        liveLines.add(Number(match[1]));
+      }
       for (const name of names(item.text)) {
         live.add(name);
         live.add(`any${number(name) ?? name}`);
@@ -100,7 +106,8 @@ function closedItemsRead({ items, status }) {
     }
   }
   const paused = PAUSED_STATUS.test(status ?? "");
-  return ({ mark, text }) =>
+  return ({ line, mark, text }) =>
+    liveLines.has(line) ||
     (paused && mark === "x" && PAUSE_CHOICE.test(text)) ||
     (DISPOSITION.test(text) && (text.match(OFFER_ID) ?? []).some((id) => answered.has(id))) ||
     names(text).some(
@@ -159,6 +166,7 @@ export function archiveText(text, { today, allClosed, historyFile }) {
       whole !== item.text ||
       (dated && !allClosed && closed >= before) ||
       stillRead(item) ||
+      parsed.errors.some((error) => error.startsWith(`L${item.line}:`)) ||
       count === items.length - 1
     ) {
       return;
@@ -211,8 +219,8 @@ export function archiveText(text, { today, allClosed, historyFile }) {
   if (open(result) !== open(text)) {
     throw new Error("moving the closed lines would change an open or deferred item");
   }
-  if (planSnapshot(result).errors.some((error) => !parsed.errors.includes(error))) {
-    throw new Error("moving the closed lines would make the plan invalid");
+  if (planSnapshot(result).errors.join("\n") !== parsed.errors.join("\n")) {
+    throw new Error("moving the closed lines would change the plan's errors");
   }
   return { text: result, history, count, undated };
 }
