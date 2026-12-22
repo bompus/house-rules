@@ -16,6 +16,26 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+/**
+ * Windows keeps a folder busy for a moment after a child that used it exits, longer when tests run in parallel.
+ * @param {string} dir
+ */
+function removeDir(dir) {
+  for (let tries = 0; ; tries++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      const code = /** @type {NodeJS.ErrnoException} */ (error).code ?? "";
+      if (tries === 50 || !["EBUSY", "EPERM", "ENOTEMPTY"].includes(code)) {
+        throw error;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
 const client = fileURLToPath(new URL("../scripts/acp-panel-client.mjs", import.meta.url));
 const fake = `
 import readline from 'node:readline';
@@ -244,7 +264,7 @@ function run(
         : null,
     };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
     rmSync(shims, { recursive: true, force: true });
     if (logDir !== dir) {
       rmSync(logDir, { recursive: true, force: true });
@@ -513,7 +533,7 @@ test("a git failure that is not 'not a git repository' is a failure to check, no
     assert.equal(r.code, 1);
     assert.match(r.error, /FATAL: git status failed at launch/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 test("a GIT_DIR that cannot be opened is a failure to check, not a non-checkout", () => {
@@ -611,7 +631,7 @@ test("a copy of the client and the file beside it runs without its source checko
     assert.equal(r.code, 0);
     assert.match(r.text, /VERDICT:/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -817,7 +837,7 @@ test("--seat-agent is required and must name a known agent", () => {
       assert.match(r.stderr, /usage:|not one of/);
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 test(
@@ -1008,7 +1028,7 @@ test("a malformed launch option is refused, not read as another option's value",
     assert.equal(empty.status, 2, empty.stderr);
     assert.match(empty.stderr, /--server-exe needs/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 /** @param {string} body */
