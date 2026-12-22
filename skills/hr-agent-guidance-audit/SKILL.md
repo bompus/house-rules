@@ -1,6 +1,6 @@
 ---
 name: hr-agent-guidance-audit
-description: Audit and simplify agent-facing rules, skills and linked docs within the requested repository scope. Use for guidance cleanup, skill description accuracy, token/clarity audits, contradictions and duplication across instructions, shrinking always-loaded rules or stopping their growth, or deciding which skills, docs and scripts to retire or merge.
+description: Audit and simplify agent-facing rules, skills and linked docs. Use for guidance cleanup, skill description accuracy, contradictions or duplication across instructions, shrinking always-loaded rules or stopping their growth, or deciding which skills, docs and scripts to retire or merge.
 ---
 
 # Agent guidance audit
