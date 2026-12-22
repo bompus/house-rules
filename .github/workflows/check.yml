@@ -37,13 +37,13 @@ jobs:
         run: node --test test/*.test.mjs
       - name: Composer and eval grader under Bun
         run: |
-          bun test test/
+          bun test --parallel=4 --timeout 60000 ./test/
           bun compose.mjs --config examples/person/house-rules.json \
             --out "$RUNNER_TEMP/rules.md" --skills-out "$RUNNER_TEMP/composed-skills"
       - name: npm tarball
         run: npm run check:package -- --bun
       - name: Skill scripts
-        run: bun test skills/
+        run: bun test --parallel=4 --timeout 60000 ./skills/
 
   windows:
     runs-on: windows-latest
@@ -61,10 +61,10 @@ jobs:
       - name: Composer, eval runner and grader, and install.ps1
         run: node --test test/*.test.mjs
       - name: The same under Bun
-        run: bun test test/
+        run: bun test --parallel=4 --timeout 60000 ./test/
       - name: npm tarball
         run: npm run check:package -- --bun
       - name: Skill scripts
-        run: bun test skills/
+        run: bun test --parallel=4 --timeout 60000 ./skills/
       - name: Skill scripts that use node:test, under Node
         run: node --test skills/hr-code-review/test/acp-client.test.mjs
