@@ -45,12 +45,10 @@ Every figure is Bun's own, from the linked pull request, on Bun's workloads. Mea
 Go through every commit since the recorded one. A search by title or date misses some, and once the recorded commit moves, nobody looks at them again.
 
 ```bash
-git clone --bare --filter=blob:none --single-branch https://github.com/oven-sh/bun bun.git
-cd bun.git
-old=eb769f9e
-new=$(git rev-parse HEAD)
-git diff --name-status --no-renames --diff-filter=AD "$old" "$new" -- 'src/**Cargo.toml' 'tools/**Cargo.toml' 'scripts/build/deps/*'
-git log --format='%h %cs %s' "$old..$new" -- src tools scripts test/internal/source-lints
+cd "$(mktemp -d)" && git clone --bare --filter=blob:none --single-branch https://github.com/oven-sh/bun new.git && cd new.git &&
+  old=eb769f9e new=$(git rev-parse HEAD) &&
+  git diff --name-status --no-renames --diff-filter=AD "$old" "$new" -- 'src/**Cargo.toml' 'tools/**Cargo.toml' 'scripts/build/deps/*' &&
+  git log --format='%h %cs %s' "$old..$new" -- src tools scripts test/internal/source-lints
 ```
 
-The first list has the crates and C or C++ libraries that came or went. Read the second in full, with no limit: two weeks can be over 300 commits. A title ends with its pull request's number, which has the measurements. Then update the tables, and replace the commit above and at the top of this page with `$new`.
+A new clone each time keeps an old one from hiding the latest commits. The first list has the crates and C or C++ libraries that came or went. Read the second in full, with no limit: two weeks can be over 300 commits. A title ends with its pull request's number, which has the measurements. Then update the tables, and replace the commit above and at the top of this page with `$new`.
