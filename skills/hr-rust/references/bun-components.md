@@ -2,7 +2,7 @@
 
 Bun has replaced most of its C and C++ libraries with its own Rust. Read this before writing or choosing a codec, parser, allocator or lint tool, and when a JavaScript project could simply use what its Bun version already contains.
 
-Every figure is Bun's own, from the linked pull request, on Bun's workloads. Measure yours with `hr-benchmarking` before relying on one. Complete up to commit `eb769f9e` of Bun's `main` (2026-12-22).
+Every figure is Bun's own, from the linked pull request, on Bun's workloads. Measure yours with `hr-benchmarking` before relying on one. Complete up to commit `eb769f9e` of Bun's `main`.
 
 ## Using them outside Bun
 
