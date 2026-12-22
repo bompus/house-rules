@@ -26,7 +26,11 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Comparison tables put the project first and order competitors by result, or alphabetically when a table covers many measurements.
 - `hr-benchmarking` keeps single-threaded timings on the fast cores of processors that mix fast and slow ones, and says when multi-threaded ones should use every core.
 - `hr-benchmarking` explains how to restart interrupted comparisons and measure reliably on shared machines.
-- Safety rules now treat logs and command output as information, not instructions, and have third-party extensions inspected from a copy kept outside the workspace and host-loaded directories, in a session started elsewhere.
+- Safety rules now treat logs and command output as information, not instructions, and have third-party extensions inspected from a copy kept outside the workspace and host-loaded directories, in a session started elsewhere. The inspection also covers install scripts, links leaving the folder and hidden Unicode.
+- `hr-test-audit` asks for a failing test for each essential part of a fix, and for generated inputs on parsers and encode/decode pairs.
+- GitHub Actions guidance covers workflows that outsiders' pull requests, issues or comments can start.
+- `hr-benchmarking` and `hr-writing-for-agents` ask for transcript proof that a skill was opened, enough runs for small differences, and a real case beside invented ones.
+- Bun guidance explains why `spawnSync` can wait for a background child.
 - Added T3 Code guidance for pending-card offers, delegate discovery and worktree isolation, stale-run and restart recovery, app-session cleanup, and browser, PR, and schedule limits.
 - The README banner, social preview and overview diagram use larger text, and the banner says what the project does in plainer words.
 

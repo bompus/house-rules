@@ -150,11 +150,11 @@ Pick with these in mind; none of them is free.
     to a thread with a pending question where the host allows it; the
     `cross-session-relay` rule says so.
   - Text written before a card may not display on some hosts
-    ([issue 28775](https://github.com/pingdotgg/t3code/issues/28775)), so each card
+    ([issue 28775](https://github.com/pingdotgg/t3code/issues/28775), closed as a duplicate), so each card
     stands alone: its question names any material kept in the text offer, which stays
     complete beside it, and each option says what it decides.
   - Some hosts expose no card tool to some providers
-    ([issue 22736](https://github.com/pingdotgg/t3code/issues/22736)), and a card can be
+    ([issue 22736](https://github.com/pingdotgg/t3code/issues/22736), closed as not planned), and a card can be
     dismissed or skipped.
 - **Model default.** Behavior varies by host and model: some ask with cards, some in
   text, and the same session can change between them.

@@ -114,6 +114,29 @@ configuration permits only staged publishes until enabled—and complete the
 first publish within two days before a newly created configuration expires
 (otherwise delete and recreate it).
 
+### Outsiders' code and text
+
+Before adding or changing a workflow that an outsider's pull request, issue or
+comment can start, check four paths:
+
+- **Code run with privileges.** `pull_request_target`, `workflow_run` and
+  `issue_comment` run with the base repository's token and secrets. A job on one of
+  them does not run anything from the pull request's checkout (build, test, lint,
+  install or local action), nor an artifact the triggering run uploaded.
+- **Text run as code.** A title, body, branch name or comment in `${{ }}` inside
+  `run:`, or inside `script:` of `actions/github-script`, becomes code. Pass it
+  through `env:` and quote the variable, or read `process.env` in the script.
+- **Agent instructions.** An agent in a privileged job does not load `AGENTS.md`,
+  `CLAUDE.md`, skills or hooks from the pull request's checkout.
+- **Third-party actions.** In a job with secrets or a write token, pin each one to a
+  full commit SHA.
+
+Report a problem only with the whole path from outsider to effect. A plain
+`pull_request` run from a fork has a read-only token and no secrets, unless a
+private repository's Actions settings send them, and numbers, SHAs and repository
+names in `${{ }}` are not free text. A self-hosted runner is
+the exception: any outsider code that runs on it is a risk, whatever the token.
+
 ### Forks and notifications
 
 Establish whether a fork is maintained independently or only hosts contributions

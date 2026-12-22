@@ -54,7 +54,12 @@ scenario), so a run needs no repository.
 - Run each case with and without the skill, at least three times per arm, and
   read the delta, not the with-skill score. When the no-skill arm passes too,
   the case cannot measure the skill: read both arms' replies, then raise the
-  bar to what the skill promises beyond a plain answer.
+  bar to what the skill promises beyond a plain answer. Three runs catch
+  only a stark failure. A pass count separates the arms at 4 of 4 against 0 of 4;
+  for a smaller gap, run at least nine times per arm before acting on it.
+- Check invented cases against one real case from a past session, when there is
+  one, before trusting them. Invented cases tend to be easy ones, so a perfect
+  score is a reason to look for harder cases.
 - Before editing the skill over a miss, decide whether the skill failed or the
   bar asked for something the skill should not do. Fix the bar in the second
   case.

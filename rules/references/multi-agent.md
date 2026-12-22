@@ -368,7 +368,8 @@ behavior.
 - Measured once: `run.completed` reached the log exactly 8 h 00 min after `turn-ended` (06:45:28.009Z,
   14:45:27.591Z) with nothing from the adapter in between; the full result had been streamed before
   `turn-ended`. Whether the Cursor agent keeps working after `turn-ended` is otherwise unverified.
-  The fix for the hang is the open pingdotgg/t3code#27185 (issue #28444); #17565 was closed as upstream.
+  The issue, pingdotgg/t3code#28444, was closed after Cursor SDK updates that might fix it, and the proposed
+  fix pingdotgg/t3code#27185 was closed unmerged. Whether the hang still happens is not verified.
 
 Do not start another independent review round by sending a message to `childThreadId`; start a
 new `delegate_task` with the full brief. A follow-up that needs the same child's conversation is

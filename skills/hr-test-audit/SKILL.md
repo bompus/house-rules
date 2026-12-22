@@ -35,7 +35,9 @@ to restate the code.
 
 A bug regression test must fail on the pre-fix code for the intended reason,
 then pass after the fix. One that never demonstrably failed proves the mock, not
-the fix. One regression at the owning boundary covers the bug; don't replay it
+the fix. When the fix has several essential parts, such as two conditions, remove each
+part alone and confirm a test fails: reverting the whole fix can pass this check with one
+part untested. One regression at the owning boundary covers the bug; don't replay it
 at every layer it crosses. For a sequence `hr-ordering-tests` found, that
 regression is the named test beside its enumeration.
 
@@ -84,6 +86,12 @@ smallest table where each pair appears at least once (Microsoft PICT generates
 one). Most interaction bugs need only two settings to line up. Add an explicit
 case for each combination of three or more settings already known to interact,
 such as one behind a past bug or a documented constraint.
+
+For an encode and decode pair, a parser, a normalizer, or a fast path beside a
+reference path, test generated inputs as well as examples: decoding returns the
+original, normalizing twice changes nothing, both paths agree. Seed the generator
+and print the seed and input on failure. A property that repeats the code's own
+logic, or a filter that rejects nearly every input, proves nothing.
 
 Then check the test against the junk patterns below. Tautological unit tests
 always fail the gate; any other match fails unless the retention bar names the

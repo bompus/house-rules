@@ -642,8 +642,9 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // ceiling needs a reason stated in the change that raises it. v0.10.0 was 18 KB, v0.11.0 26 KB.
 // Raised from 34,800 to 35,200 for app-session local-branch retention in § Cleanup and
 // outside-folder/site-path reporting links in § Reporting, then to 35,400 for the units of
-// performance figures in § Writing.
-const FRESH_INSTALL_CEILING_BYTES = 35_400;
+// performance figures in § Writing, then to 35,500 for what a reader of a third-party extension
+// does not see by itself in § Safety and privacy.
+const FRESH_INSTALL_CEILING_BYTES = 35_500;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);

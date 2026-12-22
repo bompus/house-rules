@@ -463,7 +463,10 @@ from held-out cases and report runs per case. Check each case for a ceiling: a
 case every arm already passes cannot show a pass-rate improvement. Report it
 apart from the cases that could, and report any metric the case does not
 saturate (time, cost, graded quality) on its own. Include a one-line instruction
-control when claiming an improvement from a rule or skill. Keep helper,
+control when claiming an improvement from a rule or skill. For a skill
+or a file read on demand, confirm from each run's transcript, not from the agent's own report, that the treated arm opened the file
+under test and the control never saw it. A skill nobody opened is a delivery failure,
+not an ineffective skill; report results over all assigned runs first. Keep helper,
 setup and retry costs visible. Before collecting results, define a per-case
 contribution threshold. If a case exceeds it, report results both with and
 without that case.

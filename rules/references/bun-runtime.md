@@ -24,6 +24,11 @@ Check `bun <command> --help` on the installed Bun, and its version, before relyi
 command or flag. `bun fmt` and `bun check` run a `fmt` or `check` script from `package.json` when there is one;
 pass `--no-script` to run Bun's own tool.
 
+`spawnSync` returns when every process holding its stdout or stderr pipe has
+exited, not when the command has. A background child (`server &`) that inherits
+either pipe blocks the call until it ends, so redirect both
+(`>/dev/null 2>&1`) or stop the child.
+
 A contributor or CI job lacking Bun is not a reason to choose another runtime.
 Name Bun as a prerequisite in the repository's contributing guide and install it
 in CI with a pinned `oven-sh/setup-bun` step. When running Bun inside a checkout
