@@ -1,7 +1,7 @@
 ---
 max_turns: 4
 allowed_tools: [Skill]
-tags: [trigger, plain-prose]
+tags: [negative-trigger, plain-prose]
 ---
 
 Draft my reply to Dana on Slack. She asked whether the migration is safe to run
