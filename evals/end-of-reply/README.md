@@ -102,7 +102,7 @@ node evals/end-of-reply/run.mjs --rules <composed.md> --cmd evals/end-of-reply/m
 
 | Wrapper           | Agent        | Default model (`EOR_MODEL`)              | Isolation from your own rules                                                                  |
 | ----------------- | ------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `claude.sh`       | Claude Code  | `claude-opus-5-5`                        | no tools, settings sources, MCP servers, skills or memory; its own environment variables unset |
+| `claude.sh`       | Claude Code  | `claude-opus-5-6`                        | no tools, settings sources, MCP servers, skills or memory; its own environment variables unset |
 | `codex.sh`        | Codex        | `gpt-6.1-sol`                            | private `CODEX_HOME` holding only a symlink to your login (`EOR_CODEX_AUTH`); `--ignore-rules` |
 | `devin.sh`        | Devin        | `swe-2-high`                             | generated config that disables reading other tools' config; `EOR_DEVIN_ORG_ID` if you need it  |
 | `opencode.sh`     | OpenCode     | `opencode-go/muse-spark-1.3-contributor` | private `XDG_CONFIG_HOME`; its login in the data directory still applies                       |
