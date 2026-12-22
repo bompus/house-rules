@@ -631,27 +631,28 @@ function resolvedLater(items, repo) {
 
 // An answered offer must say what happened to the options the user did not pick, on its own line or on
 // another ledger line that names the same offer ID.
-/** @param {LedgerItem[]} items @param {string[]} warnings */
-function offerWarnings(items, warnings) {
-  /** @type {string[]} */
-  const missing = [];
-  for (const item of items) {
+/** @param {LedgerItem[]} items */
+export function offersWithoutOutcome(items) {
+  return items.filter((item) => {
     if (!ANSWERED_OFFER.test(item.text) || DISPOSITION.test(item.text)) {
-      continue;
+      return false;
     }
     const ids = new Set(item.text.match(OFFER_ID) ?? []);
-    const recorded = items.some(
+    return !items.some(
       (other) =>
         other !== item &&
         DISPOSITION.test(other.text) &&
         (other.text.match(OFFER_ID) ?? []).some((id) => ids.has(id)),
     );
-    if (!recorded) {
-      missing.push(
-        `L${item.line} answered offer without the other options' outcome (not selected, deferred): ${clip(item.text, 60)}`,
-      );
-    }
-  }
+  });
+}
+
+/** @param {LedgerItem[]} items @param {string[]} warnings */
+function offerWarnings(items, warnings) {
+  const missing = offersWithoutOutcome(items).map(
+    (item) =>
+      `L${item.line} answered offer without the other options' outcome (not selected, deferred): ${clip(item.text, 60)}`,
+  );
   capped(warnings, missing, "answered offer(s) without the other options' outcome");
 }
 

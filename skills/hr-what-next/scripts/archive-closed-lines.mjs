@@ -37,10 +37,18 @@ import {
   namedThings,
   OFFER_ID,
   offersNamed,
+  offersWithoutOutcome,
   PAUSE_CHOICE,
   PAUSED_STATUS,
 } from "./check-open-work.mjs";
-import { calendarDate, LEDGER_KIB, LEDGER_LINE, parsePlan, planSnapshot } from "./plan-ledger.mjs";
+import {
+  calendarDate,
+  droppedByUserUnasked,
+  LEDGER_KIB,
+  LEDGER_LINE,
+  parsePlan,
+  planSnapshot,
+} from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /** @typedef {{ line: number, text: string }} Moved */
@@ -70,7 +78,7 @@ function blockEnd(lines, at) {
 /**
  * Says which closed items check-open-work.mjs and consolidate-ledger.mjs still read, so they stay in the plan: one naming
  * what an open or deferred item names, one such an item names by line ("L7"), the choice that keeps a paused plan paused,
- * and one recording what happened to the other options of an answered offer.
+ * one recording what happened to the other options of an answered offer, and one the check warns about.
  * @param {ReturnType<typeof parsePlan>} plan
  * @returns {(item: LedgerItem) => boolean}
  */
@@ -106,8 +114,12 @@ function closedItemsRead({ items, status }) {
     }
   }
   const paused = PAUSED_STATUS.test(status ?? "");
+  const warned = new Set(
+    [...offersWithoutOutcome(items), ...droppedByUserUnasked(items)].map(({ line }) => line),
+  );
   return ({ line, mark, text }) =>
     liveLines.has(line) ||
+    warned.has(line) ||
     (paused && mark === "x" && PAUSE_CHOICE.test(text)) ||
     (DISPOSITION.test(text) && (text.match(OFFER_ID) ?? []).some((id) => answered.has(id))) ||
     names(text).some(

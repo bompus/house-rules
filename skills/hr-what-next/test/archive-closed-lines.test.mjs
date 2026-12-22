@@ -153,6 +153,16 @@ test("the open-work check says the same about a plan after its closed lines move
       ],
       1,
     ],
+    [
+      "active",
+      [
+        "- [ ] c",
+        moves,
+        `- [x] offer DEPLOY-1 answered 1a … evidence: reply ${old}`,
+        "- [-] tidy … by: user (dropped 2026-12-01 10:00)",
+      ],
+      1,
+    ],
   ])) {
     const { plan } = planFile(planText(ledger).replace("active", status));
     const before = check(plan);
