@@ -180,13 +180,13 @@ establish isolation. Check support for the actual kernel, controller and I/O
 path. Record effective values and unavailable controls for every arm; requesting
 a setting does not prove it took effect.
 
-| Control                                                                          | Effect and limit                                                                                                                                                                    |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Nice level](https://man7.org/linux/man-pages/man2/nice.2.html)                  | Lower numeric values raise fair CPU scheduling priority. Permissions and autogroup policy affect the result. This does not reserve a core.                                          |
-| CPU affinity (`taskset`)                                                         | Restricts available CPUs and can affect worker counts and parallelism. It does not reserve exclusive cores. Use it for a declared CPU configuration, not automatic noise reduction. |
-| [CPU and I/O cgroup weights](https://docs.kernel.org/admin-guide/cgroup-v2.html) | Adjust relative shares among active sibling groups. Parent limits and controller/device support still apply; a higher weight is not a capacity guarantee.                           |
-| [Process I/O priority](https://man7.org/linux/man-pages/man2/ioprio_set.2.html)  | Depends on the supporting I/O scheduler and path. Process-specific priority does not cover asynchronous writes.                                                                     |
-| [Memory protection](https://docs.kernel.org/admin-guide/cgroup-v2.html)          | `memory.low` and `memory.min` protect against reclaim, not memory-bandwidth competition. Excessive hard protection can cause OOM. Memory caps remain limits, not reservations.      |
+| Control                                                                          | Effect and limit                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Nice level](https://man7.org/linux/man-pages/man2/nice.2.html)                  | Lower numeric values raise fair CPU scheduling priority. Permissions and autogroup policy affect the result. This does not reserve a core.                                                                                                     |
+| CPU affinity (`taskset`)                                                         | Restricts available CPUs and can affect worker counts and parallelism. It does not reserve exclusive cores. Use it for a declared CPU configuration or [cores of different speeds](#cores-of-different-speeds), not automatic noise reduction. |
+| [CPU and I/O cgroup weights](https://docs.kernel.org/admin-guide/cgroup-v2.html) | Adjust relative shares among active sibling groups. Parent limits and controller/device support still apply; a higher weight is not a capacity guarantee.                                                                                      |
+| [Process I/O priority](https://man7.org/linux/man-pages/man2/ioprio_set.2.html)  | Depends on the supporting I/O scheduler and path. Process-specific priority does not cover asynchronous writes.                                                                                                                                |
+| [Memory protection](https://docs.kernel.org/admin-guide/cgroup-v2.html)          | `memory.low` and `memory.min` protect against reclaim, not memory-bandwidth competition. Excessive hard protection can cause OOM. Memory caps remain limits, not reservations.                                                                 |
 
 In a virtual machine, guest affinity does not reserve host cores; host
 activity, shared cache, memory bandwidth and power limits still apply.
@@ -201,6 +201,41 @@ Avoid realtime [CPU](https://man7.org/linux/man-pages/man7/sched.7.html) or
 [I/O](https://man7.org/linux/man-pages/man1/ionice.1.html) classes for generic
 benchmark noise reduction; they can starve dependencies or monitoring.
 Preserve the host's scheduling policy unless it authorizes a different regime.
+
+### Cores of different speeds
+
+Some processors mix fast and slow cores, so a single-threaded benchmark can show
+two speeds for one build. On one such processor (5.4 and 4.7 GHz cores), the same
+search took 1.3 times as long on a slow core. 24 pinned runs and 12 unpinned
+ones split exactly by core type, and 11 of the 12 unpinned runs landed on slow
+cores.
+
+1. Find the fast cores. On Linux with an Intel hybrid processor,
+   `/sys/devices/cpu_core/cpus` lists them and `/sys/devices/cpu_atom/cpus` the
+   slow ones. Elsewhere on Linux, treat distinct groups in
+   `/sys/devices/system/cpu/cpu*/cpu_capacity` or `cpufreq/cpuinfo_max_freq`
+   beside it as clues, and verify the core types before pinning: cores of one
+   type can differ slightly. When all cores are alike, change nothing.
+2. Allow the timed process every fast core, not one, so its helper threads
+   such as a garbage collector do not compete with it:
+   `taskset -c "$(cat /sys/devices/cpu_core/cpus)" <command>`. In a process that
+   first does multi-threaded work, run `taskset -cp <cores> <tid>` on the thread
+   that does the timed work, before timing. Threads and processes that it starts
+   later inherit its cores. Existing threads keep theirs.
+3. Give a server under test and its client the same treatment in every arm.
+4. Record the cores and the reason. When a result may run on slow cores in use,
+   measure those as a second, separate arm; never mix the two in one median.
+5. For multi-threaded work, keep every core when the figure says how fast the
+   work runs on that machine. Slow cores add real capacity: on the processor
+   above, an index build took 186 ms with 24 threads on all cores and 293 ms with
+   8 threads on the 8 fast ones. To resolve a difference of a few percent, use
+   one thread per fast physical core. Across 20 builds per configuration, the
+   interquartile range was 1.6% of the median with 8 threads on the fast cores,
+   1.5% with 12 on all cores and 5.0% with 24 on all cores. Use the same cores
+   and thread count in every arm, and state both.
+6. Where affinity is unavailable (macOS), keep the declared run limit. Separate
+   results by core type only when you can verify where they ran; otherwise report
+   the limitation.
 
 ### Fenced-core arm
 

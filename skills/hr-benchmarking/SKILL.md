@@ -193,7 +193,15 @@ Use normal scheduling and all available CPUs for ordinary measurements. Omit
 automatic `nice` and `taskset` wrappers; verify inherited priority and affinity
 rather than assuming their omission resets either. Use restricted affinity or
 changed priority only for representative deployment settings, an explicit resource
-agreement or a stated sensitivity question. Record the reason and effective values.
+agreement, a stated sensitivity question or the next paragraph. Record the reason
+and effective values.
+
+On a processor with fast and slow cores, keep single-threaded timed work on the
+fast ones, in every arm. Otherwise the scheduler picks a speed for each run, and
+the same build can show two. For multi-threaded work, such as an index build, use
+all cores; to resolve a difference of a few percent, use one thread per fast
+physical core. Set the affinity before each timed phase. See
+[cores of different speeds](references/tools.md#cores-of-different-speeds).
 Preserve frozen protocols and report constrained results within their tested scope.
 Read [scheduling controls](references/tools.md#scheduling-controls) before
 choosing them.
