@@ -74,6 +74,34 @@ Record missing counters and preserve the run plan's declared pressure criteria.
 - **Time the smallest inputs after adding a check, an index or a lookup table.** What saves time on large inputs often costs time on small ones. Keep the simple path below the size where they meet.
 - **Read memory again once the process is idle,** after a success, an error, a close and a cancel. A buffer that is kept on one of them does not show while work goes on.
 
+### Arms taking turns in one process
+
+For in-process operations of microseconds, when every arm can load in one process. Other
+work on the machine then slows all arms alike, so the run needs no quiet machine and no
+admission check. In one comparison of 11 libraries this replaced a method that spent 8 of
+44 minutes measuring; speed, memory and start-up then took about 10 minutes together. The
+evidence is one project on one machine.
+
+1. Check each arm's output, then warm every arm up in turn.
+2. Size each arm's block to a few milliseconds, and run one block of each arm per pass, for
+   at least 60 passes. Rotate and reverse the order between passes. Include an A/A arm.
+3. Have the runner time every block. With Tinybench, give each arm its own `Bench` with
+   `time: 0`, `iterations: 1`, `warmup: false`, and call `reset()` before each `run()`: a
+   finished task does not run again without it and returns its old figure. State `async` in
+   the task options, or Tinybench calls the function once more to find out. Stop with an
+   error when a block takes no time, and compare one arm with an outside clock first.
+4. Take the same low percentile of the blocks for every arm, such as the fastest tenth by
+   nearest rank, because other work only adds time. Report the median beside it.
+5. Repeat in fresh processes spread over the run, and judge gaps by the A/A arm's spread.
+
+Arms that hand each call to another thread (WebCrypto, a thread pool) are slowed more than
+the rest by a busy machine: up to 2 times in the median, against 6 to 22% for the worst one
+at the low percentile. Compare them with a quiet run before a claim rests on them. Arms
+share one heap and one compiler here, so confirm a surprising result in a process of its own.
+
+Cold starts can take turns too: one Hyperfine call with `--runs 1` and every arm's command,
+repeated, with the order rotated.
+
 ## Process attribution
 
 Prefer `pidstat -u -r -d -p ALL 1 20` for the standard Linux process view.

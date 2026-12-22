@@ -75,6 +75,13 @@ substring search looked fastest because it returned any 20 matches, while the
 other engine ranked and counted all 488; doing the same work it took 58 times as
 long. Report equal work, or say in the row's text how the work differs.
 
+Read what the harness itself does inside each arm's timed region: parsing a date,
+hashing a body, building a client, converting a result. Move out whatever a real
+caller of that arm does not do per call. Then time each rival once called directly; a
+large gap to its harness figure is harness work. Correct outputs do not show this. One
+harness made a rival look about 40% slower than it was; every output matched,
+and a published 3.1 times lead was really 2.3.
+
 Compare runtime knobs within the same build. Use equivalent outputs, release
 settings and comparable tuning. An untuned arm compares configurations rather
 than implementations.
@@ -107,6 +114,10 @@ rule and a fresh admission check before each arm).
   resource between attempts can look again after a few seconds, keeping every refusal, up to a declared
   attempt cap and the stop below; a fixed wait of a minute or more after each refusal can be most of a
   run's elapsed time on a busy host.
+- Let small operations take turns. When every arm is an in-process operation of microseconds, run the arms
+  in turn in one process, in short blocks a runner times, instead of one arm per unit behind a quiet
+  machine: [arms taking turns](references/tools.md#arms-taking-turns-in-one-process). Commands, servers,
+  databases and memory-heavy work keep one arm per unit and the admission checks.
 - Declare the expected duration and a wall-clock stop. When the first phase's measured rate puts the plan
   past the stop, tell the user and get their choice between a smaller plan and more time; do not drop a
   decision-critical comparison to fit.
