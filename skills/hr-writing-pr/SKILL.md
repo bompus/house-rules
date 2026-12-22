@@ -72,7 +72,7 @@ For a change too large to read in the diff's file order, give a reading order. U
 
 In a stack, open with the parent ("Stacked on #123.") and describe only this layer, measured from its parent; that layer is its final combined change. When the body attributes behavior to another layer or describes a dependency on it, name that layer by number ("added in #123", "wired into the UI in #125"). Do not describe or judge its code.
 
-Describe the final combined change. Leave out intermediate attempts, commit reshuffling, conversational history, and file inventories already visible in the diff. Write for the reviewer in plain language: no unexplained jargon, and no narrative about how the change was produced. Review panels, models consulted, harnesses, and agent process never appear in titles, bodies, or PR comments, except for a disclosure the repository's contribution guidelines or PR template ask for, which is given as asked and no further; that detail otherwise lives in plan files and session records. For routine clarifications, update the title and body. Material scope changes follow the replacement rule above.
+Describe the final combined change. Leave out intermediate attempts, commit reshuffling, conversational history, and file inventories already visible in the diff; a performance change still lists the experiments that did not pay off, because their results are findings. Write for the reviewer in plain language: no unexplained jargon, and no narrative about how the change was produced. Review panels, models consulted, harnesses, and agent process never appear in titles, bodies, or PR comments, except for a disclosure the repository's contribution guidelines or PR template ask for, which is given as asked and no further; that detail otherwise lives in plan files and session records. For routine clarifications, update the title and body. Material scope changes follow the replacement rule above.
 
 ## Evidence that earns its space
 
@@ -82,7 +82,10 @@ Use a small code example when it makes behavior concrete. For visual changes, us
 "Report and decide" guidance for benefit columns, variability and claim limits.
 When that skill is unavailable, identify the baseline and candidate, workload,
 repetitions and variability, and show before/after metrics with percent or times
-benefit. Keep material limitations beside the results.
+benefit. Keep material limitations beside the results. A pull request that
+affects performance also shows what the implementation-economy rules list:
+figures per kind of input, each case that got slower and why, proof that results
+did not change, two input sizes for a scaling claim, and failed experiments.
 
 For reproduction examples, apply the direct-command and material-condition
 guidance in the installed `hr-diagnosing-bugs` skill's `references/reporting.md`.

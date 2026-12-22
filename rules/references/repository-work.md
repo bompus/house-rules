@@ -93,7 +93,7 @@ Before the first check in a fresh worktree or clone, install the locked dependen
 
 Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to reduce and verify the reproduction.
 For fixes intended for pull requests, try the simplest adequate change first;
-keep the diff focused, and write the pull request from the final diff with concrete behavior and the proof you ran. Do not run a formatter where the repository configures none, because it reflows every file and buries the change; match the surrounding style by hand.
+keep the diff focused, and write the pull request from the final diff with concrete behavior and the proof you ran. When it affects performance, it shows what [the implementation-economy procedure](implementation-economy.md) lists for that. Do not run a formatter where the repository configures none, because it reflows every file and buries the change; match the surrounding style by hand.
 
 Fetch before updating a branch; prefer rebasing owned unpublished commits and merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
 

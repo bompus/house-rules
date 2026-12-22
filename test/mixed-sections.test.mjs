@@ -236,6 +236,7 @@ const MOVED = {
     "Once an automated reviewer reaches its round limit",
     "For example, land a requested UI",
     "When the requested work itself includes external-API",
+    "When it affects performance, it shows",
   ],
   "Coordination and isolation": [
     "Before stopping a port owner found with",
