@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Moves old closed ledger lines of a session plan, word for word, to `plan-history-<YYYYMMDD>.md` beside it.
-//   bun archive-closed-lines.mjs <plan.md> [--all-closed] [--min-bytes <n>] [--dry-run]
+//   bun archive-closed-lines.mjs <plan.md> [--all-closed] [--include-checked] [--min-bytes <n>] [--dry-run]
 // close-ledger-line.mjs runs this after each close. It does nothing while the plan is --min-bytes (256 KiB) or smaller.
 // A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
 // without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
@@ -8,6 +8,8 @@
 // check-open-work.mjs or consolidate-ledger.mjs still reads (closedItemsRead), such as one naming the same pull request
 // as an open item, a closed item without its `evidence:` or `by:`, because the plan then has an error to fix, and the
 // last closed item when no other item would be left, because a ledger without items is invalid.
+// --include-checked moves the items those checks read and the ones without evidence too. The checks then no longer see
+// them, so use it only when getting the plan under a size limit matters more than their warnings about closed items.
 // An empty line stands where each moved line was, so no line number changes for a caller that read the plan earlier.
 // Each moved line ends with `<!-- L<n> -->`, its number in the plan.
 // Nothing is written unless putting the moved lines back gives the old plan byte for byte. The old plan is kept as
@@ -55,7 +57,7 @@ import {
 
 const KEEP_DAYS = 7;
 const usage =
-  "usage: archive-closed-lines.mjs <plan.md> [--all-closed] [--min-bytes <n>] [--dry-run]";
+  "usage: archive-closed-lines.mjs <plan.md> [--all-closed] [--include-checked] [--min-bytes <n>] [--dry-run]";
 const BOX = /^(\s*)[-*]\s+\[([ x~-])\]\s/i;
 const POINTER = /^- (?:\[~\] )?LEDGER-HISTORY-ARCHIVED:/;
 // Only the stamp close-ledger-line.mjs writes, at the very end of the item. A date anywhere else may belong to
@@ -130,9 +132,9 @@ function closedItemsRead({ items, status }) {
 /**
  * The plan without its old closed items, and the lines that left it.
  * @param {string} text
- * @param {{ today: string, allClosed: boolean, historyFile: string }} options
+ * @param {{ today: string, allClosed: boolean, includeChecked?: boolean, historyFile: string }} options
  */
-export function archiveText(text, { today, allClosed, historyFile }) {
+export function archiveText(text, { today, allClosed, includeChecked = false, historyFile }) {
   if (text.includes("\r")) {
     throw new Error("the plan has CRLF line endings");
   }
@@ -177,8 +179,8 @@ export function archiveText(text, { today, allClosed, historyFile }) {
       holdsOpen ||
       whole !== item.text ||
       (dated && !allClosed && closed >= before) ||
-      stillRead(item) ||
-      parsed.errors.some((error) => error.startsWith(`L${item.line}:`)) ||
+      (!includeChecked &&
+        (stillRead(item) || parsed.errors.some((error) => error.startsWith(`L${item.line}:`)))) ||
       count === items.length - 1
     ) {
       return;
@@ -231,7 +233,9 @@ export function archiveText(text, { today, allClosed, historyFile }) {
   if (open(result) !== open(text)) {
     throw new Error("moving the closed lines would change an open or deferred item");
   }
-  if (planSnapshot(result).errors.join("\n") !== parsed.errors.join("\n")) {
+  const gone = new Set(includeChecked ? moved.map(({ line }) => `L${line}`) : []);
+  const expected = parsed.errors.filter((error) => !gone.has(error.split(":")[0] ?? ""));
+  if (planSnapshot(result).errors.join("\n") !== expected.join("\n")) {
     throw new Error("moving the closed lines would change the plan's errors");
   }
   return { text: result, history, count, undated };
@@ -274,10 +278,15 @@ function takeLock(lock) {
 /**
  * Archives the plan file and returns one line saying what moved, or "" when nothing did.
  * @param {string} given
- * @param {{ allClosed?: boolean, minBytes?: number, dryRun?: boolean, now?: Date }} [options]
+ * @param {{ allClosed?: boolean, includeChecked?: boolean, minBytes?: number, dryRun?: boolean, now?: Date }} [options]
  */
 export function archivePlan(given, options = {}) {
-  const { allClosed = false, minBytes = LEDGER_KIB * 1024, dryRun = false } = options;
+  const {
+    allClosed = false,
+    includeChecked,
+    minBytes = LEDGER_KIB * 1024,
+    dryRun = false,
+  } = options;
   const today = localDay(options.now ?? new Date());
   const plan = realpathSync(given);
   const folder = dirname(plan);
@@ -291,7 +300,7 @@ export function archivePlan(given, options = {}) {
   const read = () => {
     const text = readFileSync(plan, "utf8");
     return Buffer.byteLength(text) > minBytes
-      ? { old: text, ...archiveText(text, { today, allClosed, historyFile }) }
+      ? { old: text, ...archiveText(text, { today, allClosed, includeChecked, historyFile }) }
       : { old: text, text, history: "", count: 0, undated: 0 };
   };
   const first = read();
@@ -345,12 +354,15 @@ export function archivePlan(given, options = {}) {
 function main(argv) {
   let plan = "";
   let allClosed = false;
+  let includeChecked = false;
   let dryRun = false;
   let minBytes = LEDGER_KIB * 1024;
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index] ?? "";
     if (argument === "--all-closed") {
       allClosed = true;
+    } else if (argument === "--include-checked") {
+      includeChecked = true;
     } else if (argument === "--dry-run") {
       dryRun = true;
     } else if (argument === "--min-bytes" && /^\d+$/.test(argv[index + 1] ?? "")) {
@@ -364,7 +376,9 @@ function main(argv) {
   if (!plan) {
     throw new Error(usage);
   }
-  console.log(archivePlan(plan, { allClosed, minBytes, dryRun }) || "nothing to archive");
+  console.log(
+    archivePlan(plan, { allClosed, includeChecked, minBytes, dryRun }) || "nothing to archive",
+  );
 }
 
 if (

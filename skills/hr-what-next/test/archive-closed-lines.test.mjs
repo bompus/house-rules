@@ -172,6 +172,43 @@ test("the open-work check says the same about a plan after its closed lines move
   }
 });
 
+test("--include-checked moves what the checks read, but no open item, its parent or the last item", () => {
+  const read = [
+    "- [x] no proof",
+    "- [x] acme/tool#5 merged … evidence: ok",
+    "- [-] tidy … by: user",
+  ];
+  const parent = ["- [x] parent … evidence: ok", "  - [ ] child"];
+  const text = planText(["- [ ] waits for acme/tool#5 and L7", ...read, ...parent]);
+  const { root, plan } = planFile(text);
+  /** @param {string[]} args */
+  const archive = (...args) =>
+    spawnSync(
+      process.execPath,
+      [
+        join(scripts, "archive-closed-lines.mjs"),
+        plan,
+        "--min-bytes",
+        "0",
+        "--all-closed",
+        ...args,
+      ],
+      { encoding: "utf8" },
+    );
+  expect(archive().stdout).toBe("nothing to archive\n");
+  expect(archive("--include-checked").stdout).toStartWith("3 closed item(s) moved");
+  const history = readdirSync(root).find((name) => name.startsWith("plan-history-")) ?? "";
+  expect(readFileSync(join(root, history), "utf8")).toEndWith(
+    read.map((line, index) => `${line} <!-- L${index + 6} -->\n`).join(""),
+  );
+  expect(readFileSync(plan, "utf8").match(/^ *- \[.*/gm)).toEqual([
+    "- [ ] waits for acme/tool#5 and L7",
+    ...parent,
+  ]);
+  const options = { today: "2026-12-22", allClosed: true, includeChecked: true, historyFile: "h" };
+  expect(archiveText(planText(read), options).count).toBe(2);
+});
+
 test("a plan with a deferred pointer line gets the note there", () => {
   const { text } = split([
     "- [~] LEDGER-HISTORY-ARCHIVED: see the history files trigger: none",
