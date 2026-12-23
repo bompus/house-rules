@@ -469,6 +469,18 @@ test("a line closed earlier in the same run still counts as the evidence for a l
   expect(lines(plan)[7]).toContain("- [-] c");
 });
 
+test("a time with a line break is refused and changes nothing", () => {
+  const { plan, outdir } = smallConsolidation(
+    ["- [x] a evidence: shipped", "- [ ] b"],
+    ["L7\tDONE\tshipped on L6\t"],
+  );
+  expect(consolidate(process.env, "verify", outdir, "--offline").status).toBe(0);
+  const before = readFileSync(plan, "utf8");
+  const run = consolidate(process.env, "apply", outdir, plan, "--time", "now\n- [ ] forged");
+  expect(run.status).toBe(1);
+  expect(readFileSync(plan, "utf8")).toBe(before);
+});
+
 test("a line an earlier apply closed still counts, until someone edits it", () => {
   const stamp = "2026-10-26 (evening)";
   for (const edited of [false, true]) {

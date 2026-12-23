@@ -156,6 +156,12 @@ function closedWith(item, mark, note) {
  * @param {Closure} options
  */
 export function closeLine(text, options) {
+  // A line break would end the ledger item early and leave the rest of the note outside it.
+  if (
+    [options.evidence, options.by, options.asked, options.time].some((v) => /[\r\n]/.test(v ?? ""))
+  ) {
+    throw new Error("refused: a note and its time must each be one line; nothing changed");
+  }
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
   const { items } = parsePlan(text);
