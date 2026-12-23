@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { anchors, brokenAnchors } from "../scripts/check-anchors.ts";
 
 test("anchors follow GitHub's rules for punctuation, repeats, links, code and explicit ids", () => {
@@ -42,4 +45,39 @@ test("a link to a missing heading is reported; code, scripts, web links and miss
     "a/one.md links to ../two.md#gone, which two.md has no heading for",
     "a/one.md links to #70%, which a/one.md has no heading for",
   ]);
+});
+
+test("a repeated heading takes the next free number, as on GitHub", () => {
+  expect([...anchors("## Foo\n## Foo 1\n## Foo")]).toEqual(["foo", "foo-1", "foo-2"]);
+  expect([...anchors("## Foo\n## Foo\n## Foo 1")]).toEqual(["foo", "foo-1", "foo-1-1"]);
+});
+
+test("a link that leaves the checkout is never read", () => {
+  const read: string[] = [];
+  const text = "[x](../../outside.md#nope)";
+  const broken = brokenAnchors(["docs/a.md"], (file) => {
+    read.push(file);
+    return file === "docs/a.md" ? text : null;
+  });
+  expect(broken).toEqual([]);
+  expect(read).toEqual(["docs/a.md"]);
+});
+
+test("a new file counts before it is added to git, and an ignored one does not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "anchors-"));
+  try {
+    Bun.spawnSync(["git", "init", "-q"], { cwd: dir });
+    writeFileSync(join(dir, ".gitignore"), "ignored.md\n");
+    for (const name of ["new.md", "ignored.md"]) {
+      writeFileSync(join(dir, name), "[x](#gone)\n");
+    }
+    const script = join(import.meta.dir, "..", "scripts", "check-anchors.ts");
+    const run = Bun.spawnSync([process.execPath, script, "--root", dir]);
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr.toString().trim().split("\n")).toEqual([
+      "new.md links to #gone, which new.md has no heading for",
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

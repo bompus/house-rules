@@ -115,8 +115,8 @@ settles it or the resolution would loosen a prohibition or safety rule.
 
 ## Verify and report
 
-Check links (after a deletion, over the whole repository: `bun
-<skill-directory>/scripts/check-anchors.ts --root <checkout>` lists links to a heading
+Check links (after a deletion, over the whole repository: `bun --config=/dev/null
+--no-env-file <skill-directory>/scripts/check-anchors.ts --root <checkout>` lists links to a heading
 that does not exist; a link to a bold paragraph is not a heading anchor), invocation
 metadata and affected installer behavior. Run required
 checks and verify installed bytes where installing the files is in scope; do

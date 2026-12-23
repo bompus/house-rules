@@ -2,9 +2,10 @@
 // Fails when a relative Markdown link names a heading its target file does not have, so renaming a heading cannot
 // leave links that open the top of the page. Read-only.
 //
-//   bun check-anchors.ts [--root <checkout>] [--skip <path prefix>]...
+//   bun --config=/dev/null --no-env-file check-anchors.ts [--root <checkout>] [--skip <path prefix>]...
 //
-// Reads the tracked Markdown of the checkout (default: the current folder) except test fixtures, rendered with Bun's
+// The two Bun flags keep a `bunfig.toml` or `.env` in the audited folder from loading; on Windows start it from a
+// folder that has neither. Reads the Markdown of the checkout that git does not ignore (default: the current folder) except test fixtures, rendered with Bun's
 // parser, so it needs Bun. `--skip` leaves out a folder, such as dated records. Headings
 // become anchors as GitHub makes them (Bun's own heading ids differ): lower case, punctuation dropped, spaces to
 // hyphens, repeats numbered; `<a id="…">` and `name="…"` count too.
@@ -22,6 +23,7 @@ const plain = (html: string): string =>
 export function anchors(text: string): Set<string> {
   const html = Bun.markdown.html(text);
   const seen = new Map<string, number>();
+  const taken = new Set<string>();
   const found = new Set<string>();
   for (const [, id] of html.matchAll(/<a\s[^>]*(?:id|name)="([^"]+)"/g)) {
     found.add(plain(id!));
@@ -32,9 +34,15 @@ export function anchors(text: string): Set<string> {
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, "")
       .replaceAll(" ", "-");
-    const count = seen.get(slug) ?? 0;
+    // GitHub numbers a repeat until the anchor is free, so "Foo", "Foo 1", "Foo" end in foo-2.
+    let count = seen.get(slug) ?? 0;
+    let anchor = count === 0 ? slug : `${slug}-${count}`;
+    while (taken.has(anchor)) {
+      anchor = `${slug}-${++count}`;
+    }
     seen.set(slug, count + 1);
-    found.add(count === 0 ? slug : `${slug}-${count}`);
+    taken.add(anchor);
+    found.add(anchor);
   }
   return found;
 }
@@ -66,7 +74,9 @@ export function brokenAnchors(files: string[], read: (file: string) => string | 
   return files.flatMap((file) =>
     anchorLinks(read(file) ?? "").flatMap(({ path, anchor }) => {
       const target = path === "" ? file : normalize(join(dirname(file), path));
-      const offered = target.endsWith(".md") ? of(target) : null;
+      // A file outside the checkout is not this check's to read.
+      const inside = target !== ".." && !/^\.\.[\\/]/.test(target);
+      const offered = inside && target.endsWith(".md") ? of(target) : null;
       return offered === null || offered.has(anchor)
         ? []
         : [`${file} links to ${path}#${anchor}, which ${target} has no heading for`];
@@ -82,7 +92,10 @@ if (import.meta.main) {
     },
   });
   const root = resolve(values.root);
-  const listed = Bun.spawnSync(["git", "ls-files", "-z", "--", "*.md"], { cwd: root });
+  const listed = Bun.spawnSync(
+    ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
+    { cwd: root },
+  );
   if (listed.exitCode !== 0) {
     throw new Error(listed.stderr.toString());
   }
