@@ -7,45 +7,38 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Added
 
 - Opt-in `public-readme` modifier with a standard for the README of a public repository.
-- `hr-handoff` adds an opt-in quota helper and reference for reading subscription quota windows on request without spending a model turn.
-- `hr-design-exploration` adds an opt-in loop that polishes one design over up to 10 rounds, keeps the best version and lets you pick.
+- `hr-handoff` can read your subscription quota windows on request without spending a model turn.
+- `hr-design-exploration` can polish one design over up to 10 rounds, keep the best version and let you pick.
+- `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and keep it from growing back.
+- `hr-rust` covers porting code to Rust, build profiles and lints, batching native calls, faster search and scoring loops, and the codecs, allocator and parsers that Bun wrote in Rust.
+- T3 Code guidance for pending question cards, delegates and their worktrees, recovery after a restart, cleanup of app sessions, and browser, pull request and schedule limits.
+- Guidance for designing MCP tools, for hosts such as Codex that name no file tools, for getting results out of read-only helpers, and for keeping a stray Bun lockfile out of a repository that uses another package manager.
 
 ### Changed
 
-- `hr-maintainability-review` looks for workarounds that exist because the data model lacks a concept, and reports the ones whose fix changes behavior as separate decisions.
-- The GitHub Actions reference says how to split a release workflow so that project dependencies never run in the job that can publish.
-- `hr-benchmarking` checks the benchmark's own code for work charged to a rival, and lets small in-process operations take turns instead of waiting for a quiet machine.
-- The core rules are about 5% shorter, and seven modifiers about 8%, with every safeguard kept; some core detail moved into the reference files.
+- The core rules are about 2% shorter, with every safeguard kept; some detail moved into the reference files.
+- Performance figures people read use rates per second, ms or seconds and plain multiples, never µs. Comparison tables put the project first and order competitors by result, or alphabetically when a table covers many measurements.
+- Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-writing-pr` and `hr-code-review` ask for them.
+- Safety rules treat logs and command output as information, not instructions. Third-party extensions are inspected from a copy outside the workspace and any folder a host loads from, in a session started elsewhere, including install scripts, links leaving the folder and hidden Unicode.
+- Before every version bump, release batching checks dependencies and runs the package managers' vulnerability audits, and re-runs benchmarks when an update can affect published figures.
+- GitHub Actions guidance covers workflows that outsiders can start, keeping project dependencies out of the job that can publish, tag reruns and npm trusted publishing.
 - Closing an item in a plan over 256 KiB now moves items closed more than 7 days ago, word for word, to a history file beside the plan.
-- The README is shorter, and its installation details and modifier and skill catalogs are now in `docs/install.md`, `docs/modifiers.md` and `docs/skills.md`.
-- `hr-perf-simplify` trims its description, adds Codex metadata and trigger evals, and tightens parallel audit briefs, ceiling-table bounds, milestone verification, post-wave cleanup, and web waterfall/caching checks.
-- `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and compare it with the current one, and explains how to stop it growing back.
-- `hr-perf-simplify` now looks for 100x or larger gains and whole subsystems to remove before incremental tuning, and tests large redesigns with small prototypes.
-- `hr-rust` lists the codecs, allocator, parsers and lint tool that Bun wrote in Rust, what Bun measured and whether each works outside Bun, and adds rules on allocators, buffers and performance lints.
-- `hr-benchmarking` names four traps in small timings: repeated inputs, code placement, small inputs and memory that stays after the work.
-- `hr-rust` adds guidance on porting code to Rust, configuring builds and lints, batching native calls, and faster search and scoring loops.
-- Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-benchmarking` and `hr-code-review` check for them.
-- Tightened trigger descriptions for `hr-agent-guidance-refresh`, `hr-plain-prose`, and `hr-usage-report`, and generalized the resume guidance check in `hr-handoff`.
-- Release batching now requires checking dependencies and running package-manager vulnerability audits before every version bump, and re-running benchmarks when updates can affect published metrics.
-- Added MCP tool-design guidance, foreign lockfile pre-push guards, GitHub Actions tag-rerun and npm OIDC notes, Codex tool mapping, and read-only helper output guidance.
-- Clarified steering-note continuity, ordinary turn-boundary reporting, multi-card question ordering, unreachable review findings, first-mention model naming, and MCP registry searches.
-- Performance figures people read now use rates per second, ms or seconds and plain multiples, never µs.
-- Comparison tables put the project first and order competitors by result, or alphabetically when a table covers many measurements.
-- `hr-benchmarking` keeps single-threaded timings on the fast cores of processors that mix fast and slow ones, and says when multi-threaded ones should use every core.
-- `hr-benchmarking` explains how to restart interrupted comparisons and measure reliably on shared machines.
-- Safety rules now treat logs and command output as information, not instructions, and have third-party extensions inspected from a copy kept outside the workspace and host-loaded directories, in a session started elsewhere. The inspection also covers install scripts, links leaving the folder and hidden Unicode.
+- `hr-perf-simplify` looks for 100x gains and whole subsystems to remove before incremental tuning, and tests large redesigns with small prototypes.
+- `hr-benchmarking` lets small in-process operations take turns instead of waiting for a quiet machine, and covers small-timing traps, processors with fast and slow cores, shared machines, interrupted comparisons, checking the benchmark's own code for work charged to a rival, and transcript proof that a tested skill was opened.
+- `hr-maintainability-review` looks for workarounds that exist because the data model lacks a concept, and reports the ones whose fix changes behavior as separate decisions.
 - `hr-test-audit` asks for a failing test for each essential part of a fix, and for generated inputs on parsers and encode/decode pairs.
-- GitHub Actions guidance covers workflows that outsiders' pull requests, issues or comments can start.
-- `hr-benchmarking` and `hr-writing-for-agents` ask for transcript proof that a skill was opened, enough runs for small differences, and a real case beside invented ones.
+- `hr-lean-plan` asks who would notice a failure before cutting a safeguard.
+- `hr-writing-for-agents` tests a skill by what an agent does instead of menu choices, with enough runs for small differences and a real case beside invented ones.
 - `tool-batching` reads each guidance file in its own call and re-reads any part a host cut from the output.
-- `hr-lean-plan` asks who would notice a failure before cutting a safeguard, and `hr-writing-for-agents` grades actions instead of menu choices.
-- Bun guidance explains why `spawnSync` can wait for a background child.
-- Added T3 Code guidance for pending-card offers, delegate discovery and worktree isolation, stale-run and restart recovery, app-session cleanup, and browser, PR, and schedule limits.
-- The README banner, social preview and overview diagram use larger text, and the banner says what the project does in plainer words.
+- Rules on steering notes, ending a turn, several question cards, unreachable review findings, naming models and searching MCP registries are clearer.
+- Skill descriptions are shorter and trigger more precisely, including `hr-agent-guidance-refresh`, `hr-plain-prose` and `hr-usage-report`.
+- The README is shorter; installation details and the modifier and skill catalogs are in `docs/install.md`, `docs/modifiers.md` and `docs/skills.md`.
+- The README banner, social preview and overview diagram use larger text and plainer words.
 
 ### Fixed
 
 - `hr-rust` warns that Bun can move small typed arrays that native code still points at, which returns wrong results.
+- Bun guidance explains why `spawnSync` can wait for a background child.
 - `compose.mjs` skips `__pycache__` directories when copying skills into `--skills-out`.
 
 ## 0.32.0 - 2026-12-21
