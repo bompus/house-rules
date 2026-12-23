@@ -8,6 +8,13 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   and supported extension points over forks or rewrites. Before adding a
   script, timer, service, hook or skill, search the repository and what is
   already installed for one doing that job; extend or install that one instead.
+- Extend an existing file in the same domain before creating one. Add a file only
+  for an isolated domain, a dependency boundary the parent must not import, or to
+  split a file that has outgrown its readers; test files follow the project's layout.
+- Before committing, test each one-caller wrapper, helper, adapter or registry you
+  added and suspect is speculative: delete or inline it and rerun the check that proves the change.
+  Keep it only when the check breaks, a stated requirement is lost, or the code gets
+  harder to follow or loses a boundary it needs.
 - Pick the simplest solution that meets the requirements, with no speculative
   abstraction, never at the cost of security, validation or stated
   requirements. When proposing extra defensive machinery, describe the concrete

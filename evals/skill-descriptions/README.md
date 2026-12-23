@@ -11,7 +11,6 @@ selections. Check positive recall and near-miss selection separately; preserve
 explicit-only policies.
 
 These cases cover template-styling cleanup versus general design review,
-performance measurements or saved evidence versus diagnosis, model research,
-selection-quality tests and host availability, and explicit Ponytail or YAGNI
-requests versus ordinary bug fixes, features and renames. Catalog selection replies are
+and performance measurements or saved evidence versus diagnosis, model research,
+selection-quality tests and host availability. Catalog selection replies are
 a proxy; native skill-call traces and action behavior need their own checks.

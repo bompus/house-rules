@@ -397,7 +397,6 @@ test("the example person layer composes with its skills", (t) => {
     "hr-explain-interface",
     "hr-grilling",
     "hr-manual-qa",
-    "hr-ponytail",
     "hr-ponytail-review",
     "hr-writing-for-agents",
     "hr-writing-pr",

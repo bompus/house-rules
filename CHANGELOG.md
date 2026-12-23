@@ -31,6 +31,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-usage-report` reads each Claude transcript once for turns per task, not up to three times. Both of its scripts skip a transcript deleted while they read, and stop with an error on one they may not read.
 - `hr-what-next` applies a ledger consolidation in one write, so a run that stops early leaves the plan unchanged. Its summary no longer has a `failed` count.
 
+### Removed
+
+- **Action needed if you list it:** `hr-ponytail` is gone; the core "reuse first, simplest solution" rule already covers it. Remove it from `skills.include` or composing stops with an unknown skill error. Its two extra checks, extending an existing file first and deleting a one-caller layer to see if it is needed, are in the implementation economy reference. `hr-ponytail-review` stays, and the original skill is at `DietrichGebert/ponytail`.
+
 ## 0.33.0 - 2026-12-23
 
 ### Added
