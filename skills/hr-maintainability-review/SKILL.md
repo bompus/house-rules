@@ -56,6 +56,17 @@ not reviewed. Report gaps rather than claiming a complete audit from a sample.
   one requirement the design did not account for; when you can name that
   requirement and the change that makes them unnecessary, report the one
   change rather than each case.
+- **Workarounds for a missing concept.** Fallback constants that stand in for
+  "unknown", sentinel values, one fact kept in several places with code that
+  picks between them, identity guessed by matching names or positions, and
+  repair code between two representations. Name the concept the data model
+  lacks, confirm and list the sites it explains, and propose the smallest model
+  change that removes them. Leave out code forced by an external system
+  or untrusted input, and code that only reads an old stored format the change
+  would not migrate. Look for a comment, document or test that shows the design
+  is deliberate. When the change would alter behavior or stored data, report it
+  under
+  [Model problems that change behavior](#model-problems-that-change-behavior).
 - **Pieces that change together without showing it.** Copies of a value that
   must be edited in step, a module that reads a global or file another module
   sets, an undocumented call order callers must follow. Ask what a typical
@@ -247,6 +258,18 @@ For conflicting outcomes, report the input and results here, separately from
 behavior-preserving refactors. Explain who relies on each path, what keeping
 both costs and what changing either would break or shift to users. Flag
 unknowns and leave any behavior change for a separate decision.
+
+### Model problems that change behavior
+
+A missing concept often produces wrong results, so its fix cannot preserve
+behavior. Report such a problem here, apart from the behavior-preserving
+findings and the verdict, at most five and the most harmful first. For each,
+give the missing concept, its sites, the harm, the smallest model change, what
+that change does to visible behavior and stored data, and the strongest reason
+not to make it. The harm is an input or state that gives a wrong result, traced
+through the code and marked as run or not run, or commits that repeatedly fixed
+the same confusion. Leave out a problem with neither. Each is a separate
+decision for the user.
 
 ## Tone
 

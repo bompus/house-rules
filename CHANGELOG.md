@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- `hr-maintainability-review` looks for workarounds that exist because the data model lacks a concept, and reports the ones whose fix changes behavior as separate decisions.
 - The GitHub Actions reference says how to split a release workflow so that project dependencies never run in the job that can publish.
 - `hr-benchmarking` checks the benchmark's own code for work charged to a rival, and lets small in-process operations take turns instead of waiting for a quiet machine.
 - The core rules are about 5% shorter, and seven modifiers about 8%, with every safeguard kept; some core detail moved into the reference files.
