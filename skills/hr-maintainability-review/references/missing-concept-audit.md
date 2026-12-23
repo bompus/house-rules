@@ -44,9 +44,11 @@ each with the reason.
 - Use one read-only agent per repository when the user's request allows
   delegation; very small repositories can share one. Otherwise audit them one
   after another. Give every agent the brief below.
-- Treat each report as claims. Open the cited lines yourself, run the smallest
-  reproduction that needs no live system, and do the likelihood check with data
-  the agent could not read.
+- Treat each report as claims. Open the cited lines yourself, and do the
+  likelihood check with data the agent could not read.
+- Running a reproduction executes the repository's code. Do it only in a
+  disposable copy, on made-up input, with no credentials, private data or network
+  within its reach. Without such a place, keep the trace and mark it as not run.
 - Give the user one combined list, the most harmful first across all repositories:
   problems worth fixing (they occur, or an ordinary action causes them), optional
   ones (real but rare, with a small fix), what you could not settle, and the
