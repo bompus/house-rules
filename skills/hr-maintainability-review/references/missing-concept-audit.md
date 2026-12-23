@@ -15,7 +15,8 @@ steps below to that part and the code it depends on.
 2. Look through every area of the production code in scope. Use tests, fixtures and
    history as evidence; skip generated and vendored code.
 3. Group the workaround sites by the one concept that explains them. Shortlist a
-   group with three or more sites, or one site with a wrong result you can trace.
+   group with three or more sites, one site with a wrong result you can trace, or
+   commits that repeatedly fixed the same confusion.
 4. Open every site you list, and try to refute each group from comments,
    documents, commits and tests. Drop a group whose fix would cost more than the
    workarounds.
@@ -34,10 +35,12 @@ each with the reason.
 
 ## Several repositories
 
-- Settle the list first: leave out forks, archived repositories, reproductions
-  and anything the user excluded, and say what you left out.
-- Audit each repository at the current tip of its default branch, in a checkout
-  that nobody is editing.
+- Settle the list first. Include every repository the user named and leave out
+  what they excluded. Where they left the choice open, leave out forks, archived
+  repositories and reproductions. Say what you left out.
+- Settle the revision and scope of each repository: the branch, diff or subsystem
+  the user asked for, otherwise the current tip of the default branch and all
+  production code. Use a checkout that nobody is editing.
 - Use one read-only agent per repository when the user's request allows
   delegation; very small repositories can share one. Otherwise audit them one
   after another. Give every agent the brief below.
@@ -59,7 +62,9 @@ each with the reason.
 Read-only audit. Do the work yourself: start no other agents, use no network,
 change no files, and do not ask questions. Your report is your reply.
 
-Checkout: <path>, at <revision>. Do not edit, build or run anything there;
+Checkout: <path>, at <revision>.
+Scope: <all production code, one subsystem, or the diff from <base>>.
+Leave out: <excluded areas, or nothing>. Do not edit, build or run anything there;
 read-only Git commands are fine.
 
 Read first: <path to this skill's SKILL.md>. Apply only the check "Workarounds
