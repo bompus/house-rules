@@ -246,13 +246,13 @@ posixOnly(
     ).toBe(0);
     const dry = consolidate(process.env, "apply", outdir, plan, "--dry-run");
     expect(dry.status).toBe(0);
-    expect(dry.stdout).toContain("would close 4, already closed 0, skipped 0, failed 0");
+    expect(dry.stdout).toContain("would close 4, already closed 0, skipped 0");
     expect(readFileSync(plan, "utf8")).toBe(before);
     expect(existsSync(join(outdir, "plan.before-closures.md"))).toBe(false);
 
     const run = consolidate(process.env, "apply", outdir, plan, "--time", time);
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain("closed 4, already closed 0, skipped 0, failed 0");
+    expect(run.stdout).toContain("closed 4, already closed 0, skipped 0");
     expect(readFileSync(join(outdir, "plan.before-closures.md"), "utf8")).toBe(before);
     const after = lines(plan);
     expect(after[5]).toBe(
@@ -275,7 +275,7 @@ posixOnly(
     ).not.toBe(1);
 
     const again = consolidate(process.env, "apply", outdir, plan, "--time", time);
-    expect(again.stdout).toContain("closed 0, already closed 4, skipped 0, failed 0");
+    expect(again.stdout).toContain("closed 0, already closed 4, skipped 0");
     expect(lines(plan)).toEqual(after);
   },
 );
@@ -464,9 +464,30 @@ test("a line closed earlier in the same run still counts as the evidence for a l
   );
   expect(consolidate(process.env, "verify", outdir, "--offline").status).toBe(0);
   const run = consolidate(process.env, "apply", outdir, plan, "--time", time);
-  expect(run.stdout).toContain("closed 2, already closed 0, skipped 0, failed 0");
+  expect(run.stdout).toContain("closed 2, already closed 0, skipped 0");
   expect(lines(plan)[6]).toContain("- [x] b");
   expect(lines(plan)[7]).toContain("- [-] c");
+});
+
+test("a line an earlier apply closed still counts, until someone edits it", () => {
+  const stamp = "2026-10-26 (evening)";
+  for (const edited of [false, true]) {
+    const { plan, outdir } = smallConsolidation(
+      ["- [x] a evidence: shipped", "- [ ] b", "- [ ] c"],
+      ["L7\tDONE\tshipped on L6\t", "L8\tSUPERSEDED\tcarried by L7\t"],
+    );
+    expect(consolidate(process.env, "verify", outdir, "--offline").status).toBe(0);
+    writeFileSync(plan, readFileSync(plan, "utf8").replace("- [ ] c", "- [ ] c edited"));
+    const first = consolidate(process.env, "apply", outdir, plan, "--time", stamp);
+    expect(first.stdout).toContain("closed 1, already closed 0, skipped 1");
+    let text = readFileSync(plan, "utf8").replace("- [ ] c edited", "- [ ] c");
+    text = edited ? text.replace("- [x] b", "- [x] b and more") : text;
+    writeFileSync(plan, text);
+    const second = consolidate(process.env, "apply", outdir, plan, "--time", stamp);
+    expect(second.stdout).toContain(
+      edited ? "skipped L8: L7 is no longer as verified" : "closed 1, already closed 1, skipped 0",
+    );
+  }
 });
 
 posixOnly("apply refuses when the snapshot changed while verify was waiting on GitHub", () => {

@@ -18,11 +18,9 @@
 //     CONFLICT (two rows disagree about a line) and INVALID (unknown verdict, or not an open or deferred
 //     line of the snapshot). Only `ok` rows are ever applied. Run one verify at a time per work directory.
 //   apply <outdir> <plan> [--dry-run] [--time <text>]
-//     Closes every `ok` candidate in place with close-ledger-line.mjs and the evidence plus the checks that
-//     passed, after copying the plan to <outdir>/plan.before-closures.md once. A line whose text changed since
+//     Closes every `ok` candidate in one write, with the evidence plus the checks that passed, after copying the plan to <outdir>/plan.before-closures.md once. A line whose text changed since
 //     the snapshot, or that is no longer open, is skipped and reported. Running it again changes nothing.
 // Exit 0: done; 1: invalid input; 3: GitHub could not be asked, so nothing was verified.
-import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -35,6 +33,7 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { closeLine, writePlan } from "./close-ledger-line.mjs";
 import { githubStates } from "./github-state.mjs";
 import { LEDGER_LINE, parsePlan } from "./plan-ledger.mjs";
 
@@ -60,8 +59,6 @@ const VERDICTS = new Set(["DONE", "SUPERSEDED", "WAITING", "DECISION", "OPEN", "
 const SNAPSHOT = "plan.snapshot.md";
 const BACKUP = "plan.before-closures.md";
 const CANDIDATES = "closure-candidates.json";
-const WRITTEN = "closures-written.json";
-const closeScript = join(import.meta.dirname, "close-ledger-line.mjs");
 
 class UsageError extends Error {}
 
@@ -465,6 +462,16 @@ async function verify(outdir, { exclude, offline }) {
   return out.join("\n");
 }
 
+/** @param {Candidate} candidate */
+const checkedEvidence = ({ evidence, checks }) =>
+  oneLine(`${evidence}${checks.length ? ` [checked: ${checks.join("; ")}]` : ""}`);
+
+/** The note a closure leaves on its line. @param {Candidate} candidate */
+const closingNote = (candidate) =>
+  candidate.verdict === "SUPERSEDED"
+    ? `consolidation, superseded: ${checkedEvidence(candidate)}`
+    : checkedEvidence(candidate);
+
 /**
  * @param {string} outdir
  * @param {string} planPath
@@ -490,23 +497,28 @@ function apply(outdir, planPath, { dryRun, time }) {
   if (!dryRun && !existsSync(backup)) {
     copyFileSync(planPath, backup);
   }
-  const counts = { closed: 0, alreadyClosed: 0, skipped: 0, failed: 0 };
-  // The exact text of each line a run of apply closed, kept in the work directory so a retry after a partial
-  // run still recognizes its own closures. A later closure may rest on such a line and on nothing else.
-  const writtenPath = join(outdir, WRITTEN);
-  /** @type {Map<number, string>} */
-  const wrote = new Map(
-    existsSync(writtenPath)
-      ? Object.entries(JSON.parse(readFileSync(writtenPath, "utf8"))).map(([line, text]) => [
-          Number(line),
-          String(text),
-        ])
-      : [],
-  );
+  const counts = { closed: 0, alreadyClosed: 0, skipped: 0 };
+  const accepted = candidates.filter((c) => c.flag === "ok");
+  /** A verified line, once this or an earlier apply has closed it with its own evidence. @param {Candidate["lineRefs"][number]} ref @param {LedgerItem} now */
+  const closedByApply = (ref, now) => {
+    const own = accepted.find((c) => c.line === ref.line);
+    if (!own) {
+      return false;
+    }
+    const [mark, label] = own.verdict === "SUPERSEDED" ? ["-", "by"] : ["x", "evidence"];
+    const closed = `${ref.text} … ${label}: ${closingNote(own)} (`;
+    const text = oneLine(now.text);
+    return (
+      now.mark === mark &&
+      text.startsWith(closed) &&
+      /^(?:closed|dropped) .*\)$/.test(text.slice(closed.length))
+    );
+  };
+  let text = readFileSync(planPath, "utf8");
   /** @type {string[]} */
   const notes = [];
-  for (const candidate of candidates.filter((c) => c.flag === "ok")) {
-    const liveItems = parsePlan(readFileSync(planPath, "utf8")).items;
+  for (const candidate of accepted) {
+    const liveItems = parsePlan(text).items;
     const live = liveItems.find((item) => item.line === candidate.line);
     if (!live) {
       counts.skipped++;
@@ -527,9 +539,7 @@ function apply(outdir, planPath, { dryRun, time }) {
       const now = liveItems.find((item) => item.line === ref.line);
       return (
         now === undefined ||
-        // A line reads as verified, or as this run left it after closing it.
-        (oneLine(now.text) !== ref.text && oneLine(now.text) !== wrote.get(ref.line)) ||
-        (now.mark !== ref.mark && oneLine(now.text) !== wrote.get(ref.line))
+        ((oneLine(now.text) !== ref.text || now.mark !== ref.mark) && !closedByApply(ref, now))
       );
     });
     if (moved) {
@@ -537,51 +547,25 @@ function apply(outdir, planPath, { dryRun, time }) {
       notes.push(`skipped L${candidate.line}: L${moved.line} is no longer as verified`);
       continue;
     }
-    const checked = candidate.checks.length ? ` [checked: ${candidate.checks.join("; ")}]` : "";
-    const evidence = `${candidate.evidence}${checked}`;
     if (dryRun) {
       counts.closed++;
       notes.push(
-        `would close L${candidate.line} as ${candidate.verdict}: ${evidence.slice(0, 120)}`,
+        `would close L${candidate.line} as ${candidate.verdict}: ${checkedEvidence(candidate).slice(0, 120)}`,
       );
       continue;
     }
-    const closeArguments =
-      candidate.verdict === "SUPERSEDED"
-        ? ["--drop", "--by", `consolidation, superseded: ${evidence}`]
-        : ["--evidence", evidence];
-    const result = spawnSync(
-      process.execPath,
-      [
-        closeScript,
-        planPath,
-        // A later candidate's evidence may rest on an old closed line.
-        "--no-archive",
-        "--line",
-        String(candidate.line),
-        ...closeArguments,
-        "--expect",
-        oneLine(snapshot.get(candidate.line)?.text ?? ""),
-        ...(time ? ["--time", time] : []),
-      ],
-      { encoding: "utf8" },
-    );
-    if (result.status === 0) {
-      counts.closed++;
-      const closed = parsePlan(readFileSync(planPath, "utf8")).items.find(
-        (item) => item.line === candidate.line,
-      );
-      wrote.set(candidate.line, oneLine(closed?.text ?? ""));
-      writeAtomic(writtenPath, `${JSON.stringify(Object.fromEntries(wrote), null, 1)}\n`);
-    } else {
-      counts.failed++;
-      notes.push(`failed L${candidate.line}: ${oneLine(result.error?.message ?? result.stderr)}`);
-    }
+    const note = closingNote(candidate);
+    text = closeLine(text, {
+      line: String(candidate.line),
+      ...(candidate.verdict === "SUPERSEDED" ? { drop: true, by: note } : { evidence: note }),
+      time,
+    }).text;
+    counts.closed++;
   }
-  const summary = `${dryRun ? "would close" : "closed"} ${counts.closed}, already closed ${counts.alreadyClosed}, skipped ${counts.skipped}, failed ${counts.failed}`;
-  if (counts.failed) {
-    throw new Error([...notes, summary].join("\n"));
+  if (!dryRun && counts.closed) {
+    writePlan(planPath, text);
   }
+  const summary = `${dryRun ? "would close" : "closed"} ${counts.closed}, already closed ${counts.alreadyClosed}, skipped ${counts.skipped}`;
   return [...notes, summary].join("\n");
 }
 

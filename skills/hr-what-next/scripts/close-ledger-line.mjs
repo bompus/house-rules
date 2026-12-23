@@ -14,12 +14,24 @@
 // numbers do not change, and a failure there is reported without failing the close. `--no-archive` skips it.
 // Running the same command again changes nothing: a line already closed with that evidence, or dropped by
 // that person, is reported as already done. Exit 0: closed or already done; 1: invalid input or refused.
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parsePlan } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
-/** @typedef {ReturnType<typeof parseArguments>} Options */
+/**
+ * @typedef {object} Closure
+ * @property {string | null} [line] the item's line number; `match` finds it by text instead
+ * @property {string | null} [match]
+ * @property {string | null} [evidence] what shows it is done; with `drop`, `by` says who dropped it
+ * @property {boolean} [drop]
+ * @property {string | null} [by]
+ * @property {string | null} [asked]
+ * @property {string | null} [time]
+ * @property {string | null} [expect]
+ * @property {string | null} [expectExact]
+ */
 
 const usage =
   "usage: close-ledger-line.mjs <plan.md> (--line <n> | --match <text>) (--evidence <text> | --drop --by <who> [--asked <offer ID or message>]) [--time <text>] [--expect <text>] [--expect-exact <text>] [--no-archive]";
@@ -112,7 +124,7 @@ function parseArguments(argv) {
       throw new Error(`refused: closing a line needs --evidence <what shows it is done>\n${usage}`);
     }
   }
-  return options;
+  return { ...options, plan: options.plan };
 }
 
 // Local wall-clock time with its UTC offset, such as "2026-10-18 17:05 -06:00".
@@ -123,26 +135,40 @@ function localTime(date = new Date()) {
   return `${date.toLocaleString("sv").slice(0, 16)} ${offset < 0 ? "-" : "+"}${hours}:${minutes}`;
 }
 
-/** @param {Options} options */
-function close(options) {
-  const plan = /** @type {string} */ (options.plan);
-  const text = readFileSync(plan, "utf8");
+/**
+ * Whether an item carries exactly this note, up to the stamp this script writes, so "Bob" does not match "by: Bobby".
+ * @param {LedgerItem} item
+ * @param {"x" | "-"} mark
+ * @param {string} note
+ */
+function closedWith(item, mark, note) {
+  const label = mark === "x" ? "evidence" : "by";
+  const escaped = note.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return (
+    item.mark === mark &&
+    new RegExp(`… ${label}: ${escaped} \\((?:closed|dropped) [^()]*\\)$`).test(item.text)
+  );
+}
+
+/**
+ * The plan text with one line closed. Nothing is written; a refusal throws.
+ * @param {string} text
+ * @param {Closure} options
+ */
+export function closeLine(text, options) {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
   const { items } = parsePlan(text);
-  const [mark, label, note] = /** @type {[string, string, string]} */ (
-    options.drop
-      ? ["-", "by", options.asked ? `${options.by}, asked in ${options.asked}` : options.by]
-      : ["x", "evidence", options.evidence]
-  );
-  // The whole recorded note, up to the stamp this script writes, so "Bob" does not match "by: Bobby".
-  const escaped = note.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const recorded = new RegExp(`… ${label}: ${escaped} \\((?:closed|dropped) [^()]*\\)$`);
-  /** @param {LedgerItem} item */
-  const closedHere = (item) => item.mark === mark && recorded.test(item.text);
+  const mark = options.drop ? "-" : "x";
+  const label = options.drop ? "by" : "evidence";
+  const note = options.drop
+    ? `${options.by}${options.asked ? `, asked in ${options.asked}` : ""}`
+    : (options.evidence ?? "");
+  /** @param {LedgerItem} candidate */
+  const closedHere = (candidate) => closedWith(candidate, mark, note);
   /** @type {LedgerItem | undefined} */
   let item;
-  if (options.line !== null) {
+  if (options.line) {
     item = items.find((candidate) => candidate.line === Number(options.line));
     if (!item) {
       throw new Error(`L${options.line} is not a ledger item`);
@@ -165,7 +191,7 @@ function close(options) {
     }
   }
   if (closedHere(item)) {
-    return { changed: false, message: `L${item.line} is already done: nothing changed` };
+    return { text, changed: false, message: `L${item.line} is already done: nothing changed` };
   }
   if (item.mark !== " " && item.mark !== "~") {
     throw new Error(
@@ -174,8 +200,9 @@ function close(options) {
   }
   // The caller decided on this line's text; a line rewritten since is a different item.
   if (
-    (options.expect !== null && item.text.replace(/\s+/g, " ").trim() !== options.expect) ||
-    (options.expectExact !== null && item.text.trim() !== options.expectExact)
+    (typeof options.expect === "string" &&
+      item.text.replace(/\s+/g, " ").trim() !== options.expect) ||
+    (typeof options.expectExact === "string" && item.text.trim() !== options.expectExact)
   ) {
     throw new Error(`refused: L${item.line} no longer reads as expected; nothing changed`);
   }
@@ -191,33 +218,64 @@ function close(options) {
   lines[item.line - 1] = (lines[item.line - 1] ?? "").replace(/\[[ ~]\]/, `[${mark}]`);
   const stamp = `${options.drop ? "dropped" : "closed"} ${options.time ?? localTime()}`;
   lines[last] = `${(lines[last] ?? "").trimEnd()} … ${label}: ${note} (${stamp})`;
-  // Write beside the plan and rename, so an interrupted run leaves the old plan whole.
-  const temporary = join(dirname(plan), `.${basename(plan)}.${process.pid}.tmp`);
-  writeFileSync(temporary, lines.join(eol));
-  renameSync(temporary, plan);
-  return { changed: true, message: `L${item.line} marked ${options.drop ? "dropped" : "done"}` };
+  return {
+    text: lines.join(eol),
+    changed: true,
+    message: `L${item.line} marked ${options.drop ? "dropped" : "done"}`,
+  };
 }
 
-/** @type {Options} */
-let options;
-let changed = false;
-try {
-  options = parseArguments(process.argv.slice(2));
-  const result = close(options);
-  changed = result.changed;
-  console.log(result.message);
-} catch (error) {
-  console.error(/** @type {Error} */ (error).message);
-  process.exit(1);
+/**
+ * Writes beside the plan and renames, so an interrupted run leaves the old plan whole.
+ * @param {string} plan
+ * @param {string} text
+ */
+export function writePlan(plan, text) {
+  const temporary = join(dirname(plan), `.${basename(plan)}.${process.pid}.tmp`);
+  writeFileSync(temporary, text);
+  renameSync(temporary, plan);
 }
-if (changed && options.archive) {
+
+/**
+ * Moves old closed items out of a large plan. A failure is reported without failing the close.
+ * @param {string} plan
+ */
+export async function archiveAfterClose(plan) {
   try {
     const { archivePlan } = await import("./archive-closed-lines.mjs");
-    const archived = archivePlan(/** @type {string} */ (options.plan));
+    const archived = archivePlan(plan);
     if (archived) {
       console.log(archived);
     }
   } catch (error) {
     console.error(`the line is closed, but not archived: ${/** @type {Error} */ (error).message}`);
   }
+}
+
+async function main() {
+  let options;
+  let changed = false;
+  try {
+    options = parseArguments(process.argv.slice(2));
+    const result = closeLine(readFileSync(options.plan, "utf8"), options);
+    if (result.changed) {
+      writePlan(options.plan, result.text);
+      changed = true;
+    }
+    console.log(result.message);
+  } catch (error) {
+    console.error(/** @type {Error} */ (error).message);
+    process.exit(1);
+  }
+  if (changed && options.archive) {
+    await archiveAfterClose(options.plan);
+  }
+}
+
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
+  await main();
 }

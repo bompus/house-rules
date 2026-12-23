@@ -92,19 +92,17 @@ them to the user afterwards. Read the flagged rows too: a `NOREF` row is often
 true and only lacks a reference to name.
 
 `apply <workdir> <plan> --dry-run` lists what would close; without `--dry-run` it
-closes each `ok` candidate in place with `close-ledger-line.mjs` (DONE as done,
+closes every `ok` candidate in one write (DONE as done,
 SUPERSEDED as dropped), adding the checks that passed to the evidence. A line
 edited since the snapshot, no longer open, or resting on a ledger line (or a chain
-of them) whose text has changed in any way, other than by a closure an earlier
-`apply` of this work directory made (it records each in `closures-written.json`),
-or whose closed state has changed since `verify` is skipped and reported; a
+of them) whose text has changed in any way, other than by the closure `apply`
+itself gave it, or whose closed state has changed since `verify` is skipped and reported; a
 snapshot that changed since `verify` stops the run. Apply soon after verifying:
 pull request states are read once, by `verify`.
 
-Nothing else should edit the plan while `apply` runs; it has no lock, so a line
-changed between its check and its close is not caught. A single line of about
-128 KiB or more cannot be passed to the close helper; `apply` reports that
-closure as failed and leaves the line open. A superseded row rests on the first
+Nothing else should edit the plan while `apply` runs; it has no lock, so an edit
+made between its read and its write is lost. If it stops early, the plan is
+unchanged. A superseded row rests on the first
 named line that carries the scope, and a dropped line counts as carrying it
 without the check following where its own `by:` text points; read the lines
 closed as superseded in the report. Running it again changes nothing. Afterwards
