@@ -128,9 +128,10 @@ A registry token stored for the job is exposed the same way. Split the workflow:
   archive another job made. Checking such a folder first is not enough: a link,
   an `.npmrc` or a plain `.git/HEAD` file in it can make npm publish the
   job's credentials in the package or send them to another server.
-- **Files passed between them.** Download them into a folder of their own, so
-  they cannot replace a file of the checkout. Copy each one by name, and stop if
-  it, or a folder above it in the download, is a link. Where the repository
+- **Files passed between them.** Download them outside the checkout, for
+  example under `${{ runner.temp }}`, so they cannot replace a file of the
+  checkout and `npm publish` cannot pack an extra one. Copy each one in by name,
+  and stop if it, or a folder above it in the download, is a link. Where the repository
   records hashes for them, stop on a mismatch; where it does not, say in the
   pull request what a compromised build could still change.
 
