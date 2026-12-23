@@ -1,6 +1,16 @@
 import { expect, test } from "bun:test";
-import { openFeedback, reviewFeedback, waitForReview } from "../scripts/check-pr-review.ts";
+import {
+  openFeedback,
+  reviewFeedback as feedbackRecords,
+  waitForReview,
+} from "../scripts/check-pr-review.ts";
 import { requiredCheckNames } from "../scripts/review-values.ts";
+
+/** The feedback with each open item as its text. @param {Parameters<typeof feedbackRecords>[0]} state */
+const reviewFeedback = (state) => {
+  const { open, skipped } = feedbackRecords(state);
+  return { open: open.map((item) => item.text), skipped };
+};
 
 // The private reviewer is whatever HR_PRIVATE_REVIEWER names; these tests run with one configured.
 process.env.HR_PRIVATE_REVIEWER = "acme-reviewer";
@@ -1502,4 +1512,30 @@ test("HR_ADVISORY_CHECKS is a JSON array, so a check name can hold a comma", () 
   } finally {
     process.env.HR_ADVISORY_CHECKS = saved;
   }
+});
+
+test("every open item names the condition it breaks and whether waiting can clear it", () => {
+  const { open } = feedbackRecords(
+    pr({
+      threads: [{ isResolved: false, comments: { nodes: [{ url: "u1" }] } }],
+      reviews: [outsideDiff],
+      contexts: [
+        { context: "CodeRabbit", state: "PENDING", description: "" },
+        // A check named like a review message is still a check.
+        { name: "x review concluded y", status: "COMPLETED", conclusion: "FAILURE" },
+        { name: "build", status: "IN_PROGRESS", conclusion: null },
+      ],
+      requiredChecks: ["deploy"],
+      appActive: true,
+    }),
+  );
+  expect(open.map(({ kind, wait }) => [kind, wait])).toEqual([
+    ["thread", undefined],
+    ["bot", "running"],
+    ["bot", "running"],
+    ["check", undefined],
+    ["check", "running"],
+    ["check", "appear"],
+    ["thread", undefined],
+  ]);
 });

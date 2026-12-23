@@ -420,26 +420,26 @@ if [ "$EXPLAIN" != 1 ]; then
   fi
   if [ "$WAIT" = 1 ]; then recheck_after_wait; fi
 else
-  # The checker prints each open item as an indented line on stderr. Sort them into the conditions they break.
+  # With --records the checker names the condition each open item breaks.
   REVIEW_CODE=0
-  REVIEW_ERR="$(bun_isolated "$CHECKER" "$PR" --repo "$REPO" --expect-head "$OID" ${WAIT_ARGS[@]+"${WAIT_ARGS[@]}"} 2>&1 >/dev/null)" || REVIEW_CODE=$?
+  REVIEW_OUT="$(bun_isolated "$CHECKER" "$PR" --repo "$REPO" --expect-head "$OID" --records ${WAIT_ARGS[@]+"${WAIT_ARGS[@]}"} 2>&1)" || REVIEW_CODE=$?
   THREADS="" BOT="" CHECKS="" OTHER=""
   if [ "$REVIEW_CODE" = 1 ]; then
-    while IFS= read -r LINE; do
-      case "$LINE" in
-        "  unresolved thread:"* | "  unanswered findings in a review body:"*) THREADS="$THREADS${THREADS:+; }${LINE#  }" ;;
-        "  app review pending:"* | "  review still running:"* | *" did not review the head commit"* | *" review concluded "* | "  no CodeRabbit check"*) BOT="$BOT${BOT:+; }${LINE#  }" ;;
-        "  check "* | "  required check has not reported:"*) CHECKS="$CHECKS${CHECKS:+; }${LINE#  }" ;;
-        "  rerun with --wait"*) ;;
-        "  "*) OTHER="$OTHER${OTHER:+; }${LINE#  }" ;;
+    while IFS=$'\t' read -r TAG KIND TEXT; do
+      [ "$TAG" = open ] || continue
+      case "$KIND" in
+        thread) THREADS="$THREADS${THREADS:+; }$TEXT" ;;
+        bot) BOT="$BOT${BOT:+; }$TEXT" ;;
+        check) CHECKS="$CHECKS${CHECKS:+; }$TEXT" ;;
+        *) OTHER="$OTHER${OTHER:+; }$TEXT" ;;
       esac
-    done <<<"$REVIEW_ERR"
+    done <<<"$REVIEW_OUT"
   elif [ "$REVIEW_CODE" != 0 ]; then
-    OTHER="check-pr-review.ts could not read the PR: ${REVIEW_ERR%%$'\n'*}"
+    OTHER="check-pr-review.ts could not read the PR: ${REVIEW_OUT%%$'\n'*}"
   fi
-  # A refusal whose lines match none of the above must still read as unmet.
+  # A refusal with no readable record must still read as unmet.
   if [ "$REVIEW_CODE" != 0 ] && [ -z "$THREADS$BOT$CHECKS$OTHER" ]; then
-    OTHER="check-pr-review.ts exited $REVIEW_CODE: ${REVIEW_ERR:-no output}"
+    OTHER="check-pr-review.ts exited $REVIEW_CODE: ${REVIEW_OUT:-no output}"
   fi
   for ROW in "THREADS|review threads and review-body findings are resolved" \
     "BOT|bot review of the current head is in place or not required" \

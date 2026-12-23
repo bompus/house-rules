@@ -41,6 +41,7 @@
 // ends the wait with the open item "head moved during the review" even if the head moves back later. Reviews and checks already count only on the head
 // they were read against, so with the pin they count only on the pinned head. The head it judged is printed as `judged head: <oid>`.
 // With the CodeRabbit app suspended, HR_CODERABBIT_SUSPENDED=1 records its check or status, missing or stale, as skipped.
+// --records prints each open item on stdout as `open<TAB>kind<TAB>text` for merge-pr.sh; kind is thread, bot, check or other.
 // Exit 1 while feedback is open, 2 when gh fails. Without --repo, gh resolves the repository from
 // the current checkout. --wait polls every 30 s while CodeRabbit's or cubic's review or any other check is still running, and for up to 3 minutes while the head commit has no CodeRabbit check yet (CodeRabbit posts it a little
 // after a push), then reports as usual; after --timeout minutes (default 30) it reports what is
@@ -74,12 +75,8 @@ const SUMMARY_FINDINGS =
   /^\*\*(?:critical|high|medium|low): .+\*\* · `ref [0-9a-f]+`|^\d+ finding\(s\) are not shown in full here\b/m;
 const REVIEWED = /^Review completed/;
 const FOLLOW_UP = "check the review integration and repository review policy";
-const RUNNING = "review still running: ";
-const CHECK_RUNNING = "check still running: ";
 // Check-run conclusions that do not block a merge; every other conclusion does.
 const PASSING_CONCLUSIONS = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
-const NO_CHECK = "no CodeRabbit check on the head commit";
-const REQUIRED_MISSING = "required check has not reported: ";
 // A neutral cubic result means it did not review the head; a person has to ask again.
 const CUBIC_RETRY = "comment `@cubic review`";
 // Signs that a review bot has no quota or capacity for this pull request.
@@ -110,10 +107,19 @@ const CODERABBIT_RETRIGGER_COMMAND = "`@coderabbitai full review`";
 // A second bare failure this long after the re-trigger shows CodeRabbit cannot review the pull request.
 const CODERABBIT_RETRY_WAIT_MS = 3_600_000;
 const POLL_MS = 30_000;
-const HEAD_MOVED = "head moved during the review: ";
 const headMoved = (pinned: string, read: string) =>
-  `${HEAD_MOVED}pinned ${pinned.slice(0, 12)}, read ${read.slice(0, 12)}; rerun to review the new head`;
+  `head moved during the review: pinned ${pinned.slice(0, 12)}, read ${read.slice(0, 12)}; rerun to review the new head`;
 const NO_CHECK_GRACE_MS = 180_000;
+
+/**
+ * One reason the pull request is not ready to land. `kind` is the condition it breaks. `wait` marks one that can
+ * clear by itself: `running` is polled until the timeout, `appear` only for a short grace after a push.
+ */
+export type OpenItem = {
+  kind: "thread" | "bot" | "check" | "other";
+  text: string;
+  wait?: "running" | "appear";
+};
 
 type Author = { __typename: string; login: string } | null;
 type Context = {
@@ -480,8 +486,8 @@ const botText = (comment: ReviewState["comments"]["nodes"][number]) =>
 function unansweredReviewBodies(
   pr: ReviewState,
   isPrivateReviewer: (login: string) => boolean,
-): string[] {
-  const unanswered: string[] = [];
+): OpenItem[] {
+  const unanswered: OpenItem[] = [];
   for (const review of pr.reviews.nodes) {
     if (
       isBot(review.author) &&
@@ -520,7 +526,10 @@ function unansweredReviewBodies(
           return ack?.[1] === review.url && ack[2] === pr.headRefOid && Boolean(ack[3]?.trim());
         });
       if (!answered) {
-        unanswered.push(`unanswered findings in a review body: ${review.url}`);
+        unanswered.push({
+          kind: "thread",
+          text: `unanswered findings in a review body: ${review.url}`,
+        });
       }
     }
   }
@@ -699,7 +708,7 @@ const codeRabbitSaidNoCapacity = (pr: ReviewState, reason: RegExp) => {
 
 /** Every reason the pull request is not ready to land; empty when it is. */
 export function openFeedback(pr: ReviewState): string[] {
-  return reviewFeedback(pr).open;
+  return reviewFeedback(pr).open.map((item) => item.text);
 }
 
 /**
@@ -714,11 +723,14 @@ function evaluate(
   pr: ReviewState,
   { isPrivateReviewer, advisory, suspended }: ReturnType<typeof readReviewSettings>,
 ) {
-  const open: string[] = [];
+  const open: OpenItem[] = [];
   const skipped: string[] = [];
   for (const thread of pr.reviewThreads.nodes) {
     if (!thread.isResolved) {
-      open.push(`unresolved thread: ${thread.comments.nodes[0]?.url ?? "(no comments)"}`);
+      open.push({
+        kind: "thread",
+        text: `unresolved thread: ${thread.comments.nodes[0]?.url ?? "(no comments)"}`,
+      });
     }
   }
   const head = pr.commits.nodes[0]?.commit;
@@ -734,16 +746,22 @@ function evaluate(
   // repository search says; a search that reports no matches must not clear the requirement.
   const appRequired = pr.appActive === true || appReviews.length > 0;
   if (appRequired && !appReviews.some((review) => review.commit?.oid === pr.headRefOid)) {
-    open.push(
-      `app review pending: the private reviewer has not reviewed ${pr.headRefOid.slice(0, 7)}`,
-    );
+    open.push({
+      kind: "bot",
+      wait: "running",
+      text: `app review pending: the private reviewer has not reviewed ${pr.headRefOid.slice(0, 7)}`,
+    });
   }
   const hasConfig = head?.tree.entries.some((e) => e.name === REVIEW_BOT_CONFIG) ?? false;
   const seen = contexts.some((ctx) => CODERABBIT.test(ctx.context ?? ctx.name ?? ""));
-  if (suspended ? hasConfig || seen : hasConfig && !seen) {
-    (suspended ? skipped : open).push(
-      suspended ? "CodeRabbit: suspended (HR_CODERABBIT_SUSPENDED=1)" : `${NO_CHECK}: ${FOLLOW_UP}`,
-    );
+  if (suspended && (hasConfig || seen)) {
+    skipped.push("CodeRabbit: suspended (HR_CODERABBIT_SUSPENDED=1)");
+  } else if (hasConfig && !seen) {
+    open.push({
+      kind: "bot",
+      wait: "appear",
+      text: `no CodeRabbit check on the head commit: ${FOLLOW_UP}`,
+    });
   }
   for (const ctx of contexts) {
     const name = ctx.context ?? ctx.name ?? "";
@@ -755,19 +773,25 @@ function evaluate(
     if (!CODERABBIT.test(name) && !CUBIC.test(name) && !isPrivateReviewer(name)) {
       if (ctx.status !== undefined) {
         if (ctx.status !== "COMPLETED") {
-          open.push(`${CHECK_RUNNING}${name}`);
+          open.push({ kind: "check", wait: "running", text: `check still running: ${name}` });
         } else if (!PASSING_CONCLUSIONS.has(ctx.conclusion ?? "")) {
-          open.push(`check ${name} concluded ${ctx.conclusion ?? "(missing conclusion)"}`);
+          open.push({
+            kind: "check",
+            text: `check ${name} concluded ${ctx.conclusion ?? "(missing conclusion)"}`,
+          });
         }
       } else if (ctx.state === "PENDING" || ctx.state === "EXPECTED") {
-        open.push(`${CHECK_RUNNING}${name}`);
+        open.push({ kind: "check", wait: "running", text: `check still running: ${name}` });
       } else if (ctx.state !== "SUCCESS") {
-        open.push(`check ${name} reported ${ctx.state ?? "(missing state)"}`);
+        open.push({
+          kind: "check",
+          text: `check ${name} reported ${ctx.state ?? "(missing state)"}`,
+        });
       }
       continue;
     }
     if (running) {
-      open.push(`${RUNNING}${name}`);
+      open.push({ kind: "bot", wait: "running", text: `review still running: ${name}` });
     } else if (ctx.name !== undefined && ctx.conclusion !== "SUCCESS") {
       const byTitle = CUBIC_LIMIT_TITLE.test(ctx.title ?? "");
       const limited =
@@ -802,9 +826,10 @@ function evaluate(
         );
       } else {
         const retry = CUBIC.test(name) ? `; ${CUBIC_RETRY}` : "";
-        open.push(
-          `${name} review concluded ${ctx.conclusion ?? "(missing conclusion)"}: ${FOLLOW_UP}${retry}`,
-        );
+        open.push({
+          kind: "bot",
+          text: `${name} review concluded ${ctx.conclusion ?? "(missing conclusion)"}: ${FOLLOW_UP}${retry}`,
+        });
       }
     } else if (
       ctx.context !== undefined &&
@@ -829,28 +854,30 @@ function evaluate(
       } else if (bare?.skipped) {
         skipped.push(bare.skipped);
       } else if (bare?.open) {
-        open.push(bare.open);
+        open.push({ kind: "bot", text: bare.open });
       } else {
-        open.push(`${name} did not review the head commit ("${description}"): ${FOLLOW_UP}`);
+        open.push({
+          kind: "bot",
+          text: `${name} did not review the head commit ("${description}"): ${FOLLOW_UP}`,
+        });
       }
     }
   }
   const reported = new Set(contexts.map((ctx) => ctx.context ?? ctx.name ?? ""));
   for (const required of pr.requiredChecks) {
     if (!reported.has(required) && !advisory.has(required)) {
-      open.push(`${REQUIRED_MISSING}${required}`);
+      open.push({
+        kind: "check",
+        wait: "appear",
+        text: `required check has not reported: ${required}`,
+      });
     }
   }
   open.push(...unansweredReviewBodies(pr, isPrivateReviewer));
   return { open, skipped };
 }
 
-const APP_PENDING = "app review pending: ";
-const reviewRunning = (open: string[]) =>
-  open.some(
-    (line) =>
-      line.startsWith(RUNNING) || line.startsWith(CHECK_RUNNING) || line.startsWith(APP_PENDING),
-  );
+const reviewRunning = (open: OpenItem[]) => open.some((item) => item.wait === "running");
 
 type WaitOptions = {
   timeoutMs: number;
@@ -865,7 +892,7 @@ export async function waitForReview(
   read: () => ReviewState,
   options: WaitOptions,
 ): Promise<string[]> {
-  return (await checkReview(() => read(), options)).open;
+  return (await checkReview(() => read(), options)).open.map((item) => item.text);
 }
 
 /** Keep a known App requirement across polls and report the final evaluation exactly once. */
@@ -874,10 +901,9 @@ async function checkReview(
   { timeoutMs, pollMs = POLL_MS, sleep = Bun.sleep, now = Date.now, expectHead }: WaitOptions,
 ) {
   const start = now();
-  const pending = (open: string[]) =>
+  const pending = (open: OpenItem[]) =>
     reviewRunning(open) ||
-    (now() - start < NO_CHECK_GRACE_MS &&
-      open.some((line) => line.startsWith(NO_CHECK) || line.startsWith(REQUIRED_MISSING)));
+    (now() - start < NO_CHECK_GRACE_MS && open.some((item) => item.wait === "appear"));
   let appSeen = false;
   for (;;) {
     const settings = readReviewSettings();
@@ -886,7 +912,8 @@ async function checkReview(
     appSeen ||= state.appActive === true;
     const { open, skipped } = evaluate(appSeen ? { ...state, appActive: true } : state, settings);
     if (expectHead && head !== expectHead) {
-      return { head, open: [headMoved(expectHead, head)], skipped };
+      const moved: OpenItem = { kind: "other", text: headMoved(expectHead, head) };
+      return { head, open: [moved], skipped };
     }
     if (timeoutMs > 0 && pending(open) && now() - start < timeoutMs) {
       await sleep(pollMs);
@@ -904,6 +931,7 @@ if (import.meta.main) {
       wait: { type: "boolean" },
       timeout: { type: "string", default: "30" },
       "expect-head": { type: "string" },
+      records: { type: "boolean" },
     },
   });
   if (values.repo && !/^[^/\s]+\/[^/\s]+$/.test(values.repo)) {
@@ -920,7 +948,7 @@ if (import.meta.main) {
     (expectHead !== undefined && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(expectHead))
   ) {
     console.error(
-      "usage: check-pr-review.ts <pr> [--repo <owner>/<name>] [--expect-head <full lowercase commit id>] [--wait [--timeout <minutes>]]",
+      "usage: check-pr-review.ts <pr> [--repo <owner>/<name>] [--expect-head <full lowercase commit id>] [--wait [--timeout <minutes>]] [--records]",
     );
     process.exit(2);
   }
@@ -942,10 +970,16 @@ if (import.meta.main) {
   for (const line of skipped) {
     console.log(`skipped review bot ${line}`);
   }
+  if (open.length > 0 && values.records) {
+    for (const { kind, text: reason } of open) {
+      console.log(`open\t${kind}\t${reason.replace(/\s+/g, " ")}`);
+    }
+    process.exit(1);
+  }
   if (open.length > 0) {
     console.error(`PR ${pr} has open review feedback; fix or answer each, then resolve threads:`);
-    for (const line of open) {
-      console.error(`  ${line}`);
+    for (const item of open) {
+      console.error(`  ${item.text}`);
     }
     if (reviewRunning(open) && !values.wait) {
       console.error("  rerun with --wait to poll until the review finishes");
