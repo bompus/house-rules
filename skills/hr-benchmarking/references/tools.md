@@ -83,15 +83,18 @@ admission check; still reject a run that swaps or hits a memory limit. In one co
 library in about 6. The evidence is one project on one machine.
 
 1. Check each arm's output, then warm every arm up in turn.
-2. Size each arm's block to a few milliseconds, and run one block of each arm per pass, for
-   at least 60 passes. Rotate and reverse the order between passes. Include an A/A arm.
+2. Size each arm's block to a few milliseconds, and record how many operations it holds: a
+   faster arm needs more of them. Run one block of each arm per pass, for at least 60 passes.
+   Rotate and reverse the order between passes. Include an A/A arm.
 3. Have the runner time every block. With Tinybench, give each arm its own `Bench` with
    `time: 0`, `iterations: 1`, `warmup: false`, and call `reset()` before each `run()`: a
    finished task does not run again without it and returns its old figure. State `async` in
    the task options, or Tinybench calls the function once more to find out. Stop with an
    error when a block takes no time, and compare one arm with an outside clock first.
-4. Take the same low percentile of the blocks for every arm, such as the fastest tenth by
-   nearest rank, because other work only adds time. Report the median beside it.
+4. Divide each block's time by its operation count, and compare only time per operation:
+   blocks sized to the same length take about the same time however fast the arm is. Take the
+   same low percentile of those figures for every arm, such as the fastest tenth by nearest
+   rank, because other work only adds time. Report the median beside it.
 5. Repeat in fresh processes spread over the run, and judge gaps by the A/A arm's spread.
 
 Arms that hand each call to another thread (WebCrypto, a thread pool) are slowed more than
