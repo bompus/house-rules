@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- Review panels no longer treat a route as included when your bindings file omits `metered`; set `metered: false` on every route your subscription covers, or the panel skips it, as it does a metered route you have not approved.
+
 ## 0.33.0 - 2026-12-23
 
 ### Added

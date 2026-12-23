@@ -13,7 +13,8 @@
  * @typedef {{ version: 1, profile?: "quick" | "balanced" | "deep", roles: Role[], policy: Policy }} PanelPreferences
  * @typedef {{ launch: Record<string, unknown>, families?: string[], metered?: boolean }} Binding
  * @typedef {{ version: 1, aliases: Record<string, Binding> }} PanelBindings
- * @typedef {{ alias: string, families: string[], metered: boolean, launch: Record<string, unknown> }} SeatOption
+ * `metered` is null when the binding does not say.
+ * @typedef {{ alias: string, families: string[], metered: boolean | null, launch: Record<string, unknown> }} SeatOption
  * @typedef {SeatOption & { role: string }} Seat
  * @typedef {{ id: string, options: SeatOption[] }} EligibleRole
  */
@@ -232,6 +233,12 @@ function assign(roles, index, taken, chosen, distinct) {
   return null;
 }
 
+/** @param {Binding} binding */
+const meteredLabel = (binding) =>
+  binding.metered === true
+    ? "metered route"
+    : "route whose binding does not say whether it is metered";
+
 /**
  * Returns { ok, seats, reduced, rejected, blockers, roundLimit, policy }; never launches a seat.
  * @param {{
@@ -289,15 +296,15 @@ export function resolvePanel(request) {
         binding.families?.some((f) => authorFamilies.includes(f))
       ) {
         reject("shares a model family with the author");
-      } else if (binding.metered === true && policy.meteredRoutes === "included-only") {
-        reject("metered route is not allowed by an included-only policy");
-      } else if (binding.metered === true && !metered.has(name)) {
-        reject("metered route needs explicit approval");
+      } else if (binding.metered !== false && policy.meteredRoutes === "included-only") {
+        reject(`${meteredLabel(binding)} is not allowed by an included-only policy`);
+      } else if (binding.metered !== false && !metered.has(name)) {
+        reject(`${meteredLabel(binding)} needs explicit approval`);
       } else {
         options.push({
           alias: name,
           families: binding.families ?? [],
-          metered: binding.metered === true,
+          metered: binding.metered ?? null,
           launch: binding.launch,
         });
       }
@@ -339,7 +346,8 @@ export function formatPanelPlan(plan) {
   const lines = [plan.ok ? "Panel plan (no model has been called):" : "Panel blocked:"];
   for (const seat of plan.seats) {
     const families = seat.families.length > 0 ? seat.families.join("+") : "unknown";
-    lines.push(`  ${seat.role}: ${seat.alias} (${families}${seat.metered ? ", metered" : ""})`);
+    const cost = seat.metered === null ? ", may be metered" : seat.metered ? ", metered" : "";
+    lines.push(`  ${seat.role}: ${seat.alias} (${families}${cost})`);
   }
   for (const role of plan.reduced) {
     lines.push(`  ${role}: dropped, no eligible route`);

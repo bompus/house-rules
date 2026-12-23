@@ -56,9 +56,9 @@ import { join } from "node:path";
 const bindings = {
   version: 1,
   aliases: {
-    "review-primary": { families: ["anthropic"], launch: { runner: "claude" } },
-    "review-alternative": { families: ["openai"], launch: { runner: "codex" } },
-    "challenge-primary": { families: ["devin"], launch: { runner: "devin" } },
+    "review-primary": { families: ["anthropic"], metered: false, launch: { runner: "claude" } },
+    "review-alternative": { families: ["openai"], metered: false, launch: { runner: "codex" } },
+    "challenge-primary": { families: ["devin"], metered: false, launch: { runner: "devin" } },
   },
 };
 const resolve = (extra = {}) =>
@@ -88,7 +88,10 @@ test("strict exclusion needs author and family evidence", () => {
   assert.equal(resolve({ authorFamilies: [] }).ok, false);
   const unknown = {
     ...bindings,
-    aliases: { ...bindings.aliases, "review-alternative": { launch: { runner: "codex" } } },
+    aliases: {
+      ...bindings.aliases,
+      "review-alternative": { metered: false, launch: { runner: "codex" } },
+    },
   };
   const plan = resolve({ bindings: unknown });
   assert.equal(plan.ok, false);
@@ -113,9 +116,9 @@ test("distinct families are found by trying later candidates", () => {
   const shared = {
     version: 1,
     aliases: {
-      "review-primary": { families: ["openai"], launch: { runner: "a" } },
-      "review-alternative": { families: ["devin"], launch: { runner: "b" } },
-      "challenge-primary": { families: ["openai"], launch: { runner: "c" } },
+      "review-primary": { families: ["openai"], metered: false, launch: { runner: "a" } },
+      "review-alternative": { families: ["devin"], metered: false, launch: { runner: "b" } },
+      "challenge-primary": { families: ["openai"], metered: false, launch: { runner: "c" } },
     },
   };
   const user = {
@@ -182,6 +185,29 @@ test("included-only allows no metered route, even an approved one, and cannot be
   });
   assert.equal(loosened.policy.meteredRoutes, "included-only");
   assert.equal(loosened.ok, false);
+});
+
+test("a binding that does not say whether it is metered is not treated as included", () => {
+  const { metered: _, ...unstated } = bindings.aliases["review-alternative"];
+  const unknown = {
+    ...bindings,
+    aliases: { ...bindings.aliases, "review-alternative": unstated },
+  };
+  const approved = { metered: ["review-alternative"] };
+  const plan = resolve({ bindings: unknown });
+  assert.equal(plan.ok, false);
+  assert.match(plan.rejected.at(-1)?.reason ?? "", /does not say whether.*needs explicit approval/);
+  const allowed = resolve({ bindings: unknown, approvals: approved });
+  assert.equal(allowed.ok, true);
+  assert.equal(allowed.seats[0]?.metered, null);
+  assert.match(formatPanelPlan(allowed), /review-alternative \(openai, may be metered\)/);
+  const strict = {
+    ...preferences,
+    policy: { ...preferences.policy, meteredRoutes: "included-only" },
+  };
+  const refused = resolve({ user: strict, bindings: unknown, approvals: approved });
+  assert.equal(refused.ok, false);
+  assert.match(refused.rejected.at(-1)?.reason ?? "", /does not say whether.*included-only/);
 });
 
 test("an alias that is only an Object.prototype name has no binding", () => {

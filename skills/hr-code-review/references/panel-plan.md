@@ -36,7 +36,9 @@ user's own file belongs here; credentials stay in the provider's authentication.
 `launch` is opaque to the resolver: the caller interprets and validates it. An
 omitted `families` means the family is unknown. An unknown family cannot satisfy
 `distinctFamilies` or `excludeAuthorFamily`, and an unknown author family
-cannot be excluded.
+cannot be excluded. An omitted `metered` means it is unknown whether the route
+costs extra, and it is held to the rules for a metered route. Set `metered: false`
+on every route a subscription includes.
 
 ## Resolution
 
@@ -49,9 +51,9 @@ cannot be excluded.
    `excludeAuthorFamily`. A reduced panel needs the user layer to allow it and no
    other layer to forbid it.
 3. A candidate is skipped, with a reason, when it has no binding, an unknown or
-   author family under strict policy, or a metered route (never allowed under
-   `included-only`; under `explicit-approval-required` only with
-   `--approve-metered <alias>`). With
+   author family under strict policy, or a route not marked `metered: false`
+   (never allowed under `included-only`; under `explicit-approval-required` only
+   with `--approve-metered <alias>`). With
    `fallback: none` only the first candidate of each role is tried.
 4. A role with no eligible candidate blocks the plan, or is dropped when a
    reduced panel is allowed. Distinct families are found by trying later
