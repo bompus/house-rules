@@ -234,7 +234,7 @@ test("core landing and selected squash references preserve inline callers and pe
     "thread-visuals.md",
     "writing-and-naming.md",
   ]);
-  assert.match(linked.rules, /without bypassing\s+checks/);
+  assert.match(linked.rules, /required path; never bypass checks/);
   assert.match(linked.rules, /During integration, never switch, reset, force-move or remove/);
   assert.match(linked.references.get("landing.md") ?? "", /If that checkout is dirty, diverged/);
   assert.match(
@@ -316,11 +316,11 @@ test("agent-work references follow modifier selection and preserve default APIs 
   );
   const linked = composeConfiguration(config, dir, { referencesDirectory: "resources" });
   assert.equal(linked.references.get("multi-agent.md"), canonical);
-  assert.match(linked.rules, /read \[the agent-work procedure\]\(resources\/multi-agent.md\)/);
-  assert.match(linked.rules, /further\s+fixes do not reset that limit/);
-  assert.match(linked.rules, /disconnected or resumable session/);
+  assert.match(linked.rules, /Read \[the agent-work procedure\]\(resources\/multi-agent.md\)/);
+  assert.match(linked.rules, /which later fixes do not reset/);
+  assert.match(linked.rules, /idle or resumable ones included/);
   assert.match(inline.rules, /treat each finding as a claim/);
-  assert.match(linked.rules, /treat each finding as a claim/);
+  assert.match(linked.rules, /Treat a finding as a claim/);
   assert.match(linked.rules, /proposed\s+remedy is a suggestion/);
   assert.equal(
     composeConfiguration({ skills: { include: [] } }, dir, {

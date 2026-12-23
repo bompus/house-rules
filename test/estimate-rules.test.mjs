@@ -73,7 +73,7 @@ test("periodic updates keep progress, elapsed time and what is waited on, and a 
   ];
   for (const text of texts) {
     assert.match(text, /elapsed\s+time/);
-    assert.match(text, /what\s+(the\s+job\s+)?(waits|is\s+waiting)\s+on/);
+    assert.match(text, /what\s+((the\s+job|it)\s+)?(waits|is\s+waiting)\s+on/);
     assert.match(text, /named\s+comparable\s+finished\s+run/);
     assert.match(
       text,

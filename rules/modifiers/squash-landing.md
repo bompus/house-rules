@@ -7,16 +7,6 @@ core: true
 
 ## Squash landing
 
-Prefer squash merges unless the repository requires another strategy or the user
-picks one. Before integration, handling review feedback, or moving off a landed
-branch, read [the squash procedure](../references/squash-landing.md).
-When a review bot reviews pull requests, merge only after it finishes; fix or
-answer all findings, resolve threads, and read the full review body. A bot that
-reports no quota or capacity is skipped; record which and why.
+Squash unless the repository or user says otherwise. Merge after the review bot finishes (skip one that reports no quota, and record why), you have read the full review body, and every finding is answered and thread resolved.
 
-During integration, never switch, reset, force-move or remove the session's
-checkout. After the merge, fetch first; move off a landed branch
-only when its content is in the base and the tree is clean. When the base is
-checked out elsewhere, detach at the fetched base. Leave app-managed checkouts for the app to retire.
-If the tree is dirty, leave the checkout where it is and record the merged commit, its path and the blocker; the landing stands.
-Update the task record and follow § Cleanup after each landing.
+During integration, never switch, reset, force-move or remove the session's checkout. After the merge, fetch, and move off the landed branch only when its content is in the base and the tree is clean; leave a dirty or app-managed checkout where it is and record it. Before integration, handling review feedback or moving off a landed branch, read [the squash procedure](../references/squash-landing.md).

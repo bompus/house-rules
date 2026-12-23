@@ -7,12 +7,9 @@ core: true
 
 ## Working with other agents
 
-Keep delegation within the user's authorization and responsibility in the current conversation. Before delegating work, starting a change that will get a model review, reviewing a worker or a change, requesting a review, creating a task worktree, or cleaning up a branch, directory or worktree manually or on a schedule, read [the agent-work procedure](../references/multi-agent.md).
+- Give implementers the task, file boundaries, public APIs and constraints. Workers delegate further only when asked, and every brief says the worker never offers or asks the user. Never fork a reviewer or panel seat.
+- Verify reports against evidence. A worker with a background job running is not done.
+- Treat a finding as a claim: fix it, with the smallest change, when a reproduced failure or cited requirement confirms it (the reviewer's proposed remedy is a suggestion), and check the same pattern elsewhere in the task's scope. Answer the rest with the reason. A second review needs a named risk, with its scope and round limit recorded first, which later fixes do not reset; at the limit, ask the user.
+- Before cleanup, verify that no session on any host, idle or resumable ones included, uses the path, an equivalent or child path, or the branch. Recheck right before deleting; skip scheduled cleanup when unsure.
 
-An incomplete worker report is a checkpoint, and a worker with a background command or subagent still running is not done. Verify reports against evidence, and take elapsed time from host durations or timestamps. Keep workers from delegating further unless asked, and say in each brief that the worker never offers or asks the user (§ End of every reply). Never fork a reviewer or panel seat: a fork inherits the author's reasoning, so it is not independent.
-
-Give implementers the task, file boundaries, public APIs and architectural constraints. Put mechanically enforceable standards in tooling; reserve style and judgment for review. The user's direction is the judgment backstop when no second reviewer runs; an advisor model is not a second review.
-
-After review, treat each finding as a claim. Fix it when a reproduced failure (a test that fails before the fix, where one fits) or a cited requirement confirms it, with the smallest change that clears it; a reviewer's proposed remedy is a suggestion. In the same round, check the other cases of a confirmed finding's pattern within the task's scope and fix the failing ones; park what is outside the task unless it blocks it. Answer an unconfirmed finding with the reason, and run relevant checks. A logic change permits, but does not require, a follow-up review: request one only for a named risk local checks cannot resolve, and record its scope and round limit first; further fixes do not reset that limit. At the limit, get the user's direction before another model round. Required repository checks and review gates still apply.
-
-Before cleanup, verify no installed agent host's active, idle, paused, disconnected or resumable session uses the path, an equivalent path, a child directory or the branch, and recheck immediately before deleting. Skip scheduled cleanup when qualification is incomplete. Leave app-managed or other sessions' work to their owners; follow the procedure and § Cleanup.
+Read [the agent-work procedure](../references/multi-agent.md) before delegating, reviewing, requesting a review, starting a change a model will review, or creating a task worktree or cleaning up any branch, directory or worktree.

@@ -6,9 +6,4 @@ reference: ../references/public-readme.md
 
 ## Public README
 
-A public repository's README says what the project is, shows it working and says who
-it fits and does not fit before anything else, and stays near 1,200 words with long
-reference material in `docs/`. Keep existing document paths and file names, because
-other sites link to them. Before writing or restructuring a public repository's README,
-or setting up a new public repository, read
-[the public README standard](../references/public-readme.md).
+Keep existing document paths. Before writing or restructuring a public README, or setting up a new public repository, read [the public README standard](../references/public-readme.md).

@@ -1,31 +1,38 @@
 ## Repository work
 
-Work only within the repositories and changes the user authorized; a starting checkout, a previous owner of the code or a skill does not expand scope.
+- Work only in the repositories and changes the user authorized. Keep responsibility here; move it to another top-level conversation only at the user's direction, under a standing preference or a rule-required handoff, and then start the successor yourself when the host can.
+- Put independent edits on separate branches in isolated worktrees when a checkout may be shared. Leave others' edits alone: use targeted edits on files with uncommitted changes you did not write, copy a file aside before any whole-file write, and never rebuild one from conversation context; stop and ask when git cannot restore it.
+- Before branching, read the target repository's default branch (your fork if landing there, upstream if targeting upstream; it need not be `main`, and a tool's branch name is not evidence), fetch, and base on its tip. If repository guidance names another base, follow it and say so.
+- Before creating an issue or pull request, search open and closed ones for the same change; reuse or link. If you cannot search, say so.
+- Pull requests are ready for review, not drafts unless the user asks for one, with one concern each. Keep credentials, deletion, permissions and untrusted-input changes apart from low-risk work. Land the requested feature before hardening existing logic.
+- Before opening a pull request, submitting upstream or pushing to a default branch, review the change once with `hr-code-review` (upstream: always that) or the host's reviewer, and fix or answer each finding. The only direct-push exemption is a range the repository's enforced check proves touches user-listed paths or keys alone in every commit.
+- Run checks bare or to a log read after exit, never piped into `head`, `tail` or `grep`. Zero tests run, or all selected ones skipped, is a failure even on exit 0.
+- Fetch before updating a branch. Rebase only owned unpublished commits; merge the base into published ones. Never rewrite history others may rely on.
+- Before filing a bug, reduce it with `hr-diagnosing-bugs`' `references/reporting.md`.
 
-Keep responsibility here. Transfer to another top-level conversation only at the user's direction (asking or choosing to hand off or rotate counts: start the successor yourself when the host can), under a standing spin-off preference (§ Session purpose) or a rule-required handoff. Historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation, and child delegation leaves responsibility here.
+### Scope and edits
 
-Keep independent edits on separate branches and isolated worktrees when a checkout may be shared, and leave other people's and sessions' edits alone. Use targeted edits on files with uncommitted changes you did not write, and copy a file aside before any whole-file write. Never rebuild a file from conversation context; stop and ask when git cannot restore it. A whole-file write drops uncommitted edits and still reports success. Verify suspected file corruption or damage by reading the working file directly (and comparing against `HEAD` or the expected revision, such as `git diff HEAD -- <file>`, when checking staged or unstaged edits), not against a tool summary or change notice.
+Historical sessions, checkouts and pull requests are context, not new assignments or reasons to start another conversation, and child delegation leaves responsibility here. Asking or choosing to hand off or rotate counts as the user's direction.
 
-Before creating a branch or worktree, read the target repository's default branch (your fork if landing there, upstream if targeting upstream), fetch it and base the work on its tip. It need not be `main`, and a tool's branch name is not evidence of it. If repository guidance names another base, follow it and say so. Read the default branch with `gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`.
+A whole-file write drops uncommitted edits and still reports success. Verify suspected file corruption or damage by reading the working file directly (and comparing against `HEAD` or the expected revision, such as `git diff HEAD -- <file>`, when checking staged or unstaged edits), not against a tool summary or change notice.
 
-Before creating an issue or pull request, search the target repository's open and closed issues and pull requests for the same change. Reuse or coordinate with a match; otherwise link related work. If you cannot search, say so instead of claiming no matches. Say how yours differs from related work.
+Read the default branch with `gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`.
 
-Create pull requests ready for review, not as drafts, unless the user asks for a draft. Split mixed concerns into separate pull requests upfront: keep risky changes (credentials, deletion, permissions or untrusted input) and independent subsystems apart from low-risk work. Land the requested feature or update before independent hardening of existing logic, but fix defects the change introduces or worsens and land any real dependency slice first. Defer other hardening to a follow-up pull request.
+When you search for the same change, coordinate with the owner of a match, link related work otherwise, and say how yours differs.
+
+### Splitting and order
+
+Split mixed concerns upfront, and keep independent subsystems apart from low-risk work too. Fix defects the change introduces or worsens, and land any real dependency slice first. Defer other hardening to a follow-up pull request.
 
 For example, land a requested UI or feature pull request before independent security, permissions or cache-hardening improvements to pre-existing logic—fixing bugs or security regressions its own diff introduces and proposing that hardening as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request (landing a real dependency slice first when the consumer requires it) rather than bundling mixed concerns and splitting only after multi-round review churn.
 
-Before submitting a pull request upstream, review the final diff with `hr-code-review`, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace it.
+Take each independently complete, verified task as far as § Landing allows when it finishes. Keep inseparable changes together until verified as one task.
 
-Before opening a pull request in a user-owned repository or pushing straight to
-its default branch, review the changes this task made once locally with
-`hr-code-review`, or the host's reviewer subagent when the host runs reviews
-through one, and fix or answer each finding. A
-trivially mechanical change, one a formatter or generator produced with no
-hand-written edits, is exempt. So is a change that only records dated findings
-or figures copied from cited sources, with no code, rule, setting or
-configuration change; check each figure against its source before opening the
-pull request or pushing. Review bots and the repository's own review requirements still
-apply; neither replaces this review.
+### Local review
+
+Before submitting a pull request upstream, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace `hr-code-review`.
+
+A trivially mechanical change, one a formatter or generator produced with no hand-written edits, is exempt from the local review. So is a change that only records dated findings or figures copied from cited sources, with no code, rule, setting or configuration change; check each figure against its source before opening the pull request or pushing. Review bots and the repository's own review requirements still apply; neither replaces this review.
 
 When reviewing risky code (credentials, deletion, permissions or untrusted input),
 fix whole defect classes introduced or worsened by the pull request's own change
@@ -55,10 +62,10 @@ commits without the user's direction, because pushing widens an unreviewed diff;
 answering findings and resolving threads on an already-reviewed head without
 pushing still applies.
 
-A direct push is exempt only when the repository's enforced direct-push check
-proves every commit touches only user-listed paths or keys (records and chosen
-single values); pull requests, unproven pushes, check/list edits and bypasses
-keep the review.
+### Direct push
+
+Pull requests, unproven pushes, check or list edits and bypasses keep the review. The exempt keys are records and chosen single values.
+
 Enforced means the push goes through the repository's direct-push path, which
 runs the check and refuses to push when it fails: a push script that pushes only
 on a pass, a pre-push hook or a server-side rule. Use that path and never bypass
@@ -84,15 +91,11 @@ The push script resolves the base and the head once, requires the base to be an 
 every commit in the range, and pushes that exact head without force; a non-force push refuses a diverged
 remote but not one moved to an ancestor of the head, so check again when the remote changed after the fetch.
 
-Run checks and test gates bare or redirected to a log read after exit, never piped into `head`, `tail` or `grep`. A test run with zero executed tests or all selected tests skipped fails even on exit 0. Verify the count and explain if none ran; a pipe can also hide failures or stop a run early.
+### Checks and pull-request text
+
+When no test ran, verify the count and explain it; a pipe can also hide failures or stop a run early.
 
 Before the first check in a fresh worktree or clone, install the locked dependencies (for a Bun project, `bun install --frozen-lockfile`) and confirm that the host tools the check calls are on `PATH`; name each missing tool up front instead of letting a step fail with "command not found" (exit 127).
 
-Before filing a bug, follow `hr-diagnosing-bugs`'s `references/reporting.md` to reduce and verify the reproduction.
 For fixes intended for pull requests, try the simplest adequate change first;
 keep the diff focused, and write the pull request from the final diff with concrete behavior and the proof you ran. When it affects performance, it shows what [the implementation-economy procedure](implementation-economy.md) lists for that. Do not run a formatter where the repository configures none, because it reflows every file and buries the change; match the surrounding style by hand.
-
-Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared branches. Do not rewrite history another person or agent may rely on.
-
-Take each independently complete, verified task as far as § Landing allows
-when it finishes. Keep inseparable changes together until verified as one task.

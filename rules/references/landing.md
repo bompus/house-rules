@@ -1,47 +1,22 @@
 ## Landing
 
-Land a change (merge or push it into the remote default branch) only when the user has directed it, for this task or as a standing rule in their rules or the repository's guidance. Until then, a task finishes committed on its branch with landing offered. Choosing an offer option that includes landing, or replying with the accept line when the recommended option includes it, is that direction.
+Land a change (merge or push it into the remote default branch) only when the user has directed it, for this task or as a standing rule in their rules or the repository's guidance. An option or accept line that includes landing is that direction. Otherwise finish committed on the branch and offer `Land PR #<n>` or `Commit and land <change>`, which covers landing and cleanup. Unlanded work never gets a bare done unless the user deferred it (record branch, commits and reason).
 
-At task completion, unlanded or uncommitted task changes get one landing option, `Land PR #<n>` or `Commit and land <change>`, covering this section and § Cleanup, never a bare done, unless the user explicitly deferred it (record branch, commits and reason). Land through the repository's required path without bypassing checks. Landing is done when a fresh fetch shows the change in the default branch. Where deploying is a separate step, the change is not done, and its ledger line stays open, until the live revision contains the commit or the user defers the deploy. A go to merge covers the deploy only where a standing rule says so. The landing option names only departures from this section and § Cleanup.
+Land through the repository's required path; never bypass checks. Landed means a fresh fetch shows the change in the default branch; where deploying is separate, the item stays open until the live revision contains it or the user defers. A go to merge covers the deploy only where a standing rule says so.
 
-Never reset, stash, switch or merge-commit a checkout to make it match the default, and do not wait or ask because a session or job runs in it. Fast-forward one that is on the default branch, strictly behind, not mid-operation and has no uncommitted changes to tracked files with `git merge --ff-only <sha>`. Leave any other, report its path and reason, and do not ask the user.
-Landing never waits on a local checkout, and a roster entry in one is not an input either: the
-checkout's own state decides whether it can be fast-forwarded (below). Removing a worktree is
-different; § Cleanup still waits on use.
+Never reset, stash, switch or merge-commit a checkout to make it match the default. Fast-forward one that is on the default branch, strictly behind, not mid-operation and has no uncommitted tracked changes with `git merge --ff-only <sha>`; another session using it is no reason to wait. Leave any other, report its path and reason, and do not ask.
+
+Name in the landing option only departures from this section and § Cleanup.
 
 After integration:
 
-- Fetch, then bring the local default branch current, whoever else has it open.
-  When no checkout has it, fast-forward the branch ref. When one checkout has it
-  (your own, the primary or another linked worktree), run `git merge --ff-only <sha>`
-  there with the remote head you just fetched and verified, provided that checkout
-  is on the default branch, has no uncommitted changes to tracked files and no
-  unfinished Git operation (merge, rebase, cherry-pick, revert, bisect), and is
-  strictly behind. Read that state right before the merge. Untracked files may
-  stay, and Git refuses a merge that would overwrite one. Avoid `git pull` there: a fetch by another process can rewrite the shared
-  `FETCH_HEAD` mid-pull and fail it with "Cannot fast-forward to multiple
-  branches". Confirm the local and fetched remote heads match.
-- If that checkout is dirty, diverged, mid-operation or no longer on the default
-  branch, or the merge refuses because local edits would be overwritten, leave it
-  and write down its path and the reason as a pending local sync. The landing
-  stands, so finish the task and do not ask the user to confirm or wait for the
-  checkout to go idle. Never merge, reset, stash or switch branches to make it
-  match, and never touch a separate clone or a worktree that does not hold the
-  default branch.
-- Delete the merged remote branch when it is this task's own branch
-  (`git push origin --delete <branch>` when the merge did not); § Cleanup
-  covers branches others may rely on. For an app-session worktree (such as a T3
-  Code thread under `~/.t3/worktrees/`), delete only the remote branch and keep
-  both the worktree and local branch so the session can reopen without losing
-  uncommitted files or its branch tip. Before merging a pull request that another open pull
-  request targets, retarget that one to the default branch first.
-- When the change landed by squash, verify the pull request's recorded squash
-  commit is in the fetched default branch and the intended changes landed; the
-  original feature commits need not be ancestors.
-- After deploying authorization, SQL or UI-wiring changes (especially multi-PR
-  waves), sweep live error, HTTP 4xx/5xx and slow-query logs before declaring
-  the deploy clean.
+- Fetch, then bring the local default branch current. When no checkout has it, fast-forward the branch ref. When one does (your own, the primary or another linked worktree), run `git merge --ff-only <sha>` there with the remote head you just fetched and verified. First check that it is on the default branch, strictly behind, not in the middle of a merge, rebase, cherry-pick, revert or bisect, and has no uncommitted changes to tracked files; untracked files may stay. Read that state right before the merge. Do not use `git pull`, because another process's fetch can rewrite the shared `FETCH_HEAD` under it. Confirm that the local and remote heads match.
+- If that checkout is dirty, diverged, mid-operation or on another branch, or Git refuses, leave it and record its path and the reason as a pending local sync. The landing stands: finish without asking the user. Never reset, stash, switch or merge-commit a checkout to make it match, and never touch a separate clone or a worktree that does not hold the default branch.
+- A session, job or roster entry in a checkout never delays landing or the fast-forward. Removing a worktree does wait on use (§ Cleanup).
+- Delete the merged remote branch when it is this task's own (`git push origin --delete <branch>`); § Cleanup covers branches others may rely on. For an app-session worktree, such as a T3 Code thread under `~/.t3/worktrees/`, keep the worktree and its local branch so the session can reopen. Before merging a pull request that another open pull request targets, retarget that one to the default branch.
+- After a squash, verify that the pull request's recorded squash commit and the intended changes are in the fetched default branch; the original feature commits need not be ancestors.
+- After deploying authorization, SQL or UI-wiring changes, above all in waves of several pull requests, check the live error, HTTP 4xx/5xx and slow-query logs before calling the deploy clean.
 
-Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale; an urgent release may limit only the materials to what it affects.
+Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale. An urgent release may limit only the materials to what it affects.
 
-When a change alters something the project states about itself (scope, supported platforms, defaults, limits or counts), search every place that states it for the old claim before opening the pull request: README, metadata, docs, graphics, help text, and the hosted description, topics and social preview. Fix each hit or say why it stays. Where the project can, add a check that fails on the old claim. Search the old wording and its synonyms; do not rely on remembering where it appears. Include package and registry metadata, graphics' sources and alt text, and tool and setup output.
+When you search for an old claim, search its synonyms too, and include package and registry metadata, graphics' sources and alt text, and tool and setup output. Say why a hit you leave stays. Where the project can, add a check that fails on the old claim.

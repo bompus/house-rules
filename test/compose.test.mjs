@@ -643,9 +643,9 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // Raised from 34,800 to 35,200 for app-session local-branch retention in § Cleanup and
 // outside-folder/site-path reporting links in § Reporting, then to 35,400 for the units of
 // performance figures in § Writing, then to 35,500 for what a reader of a third-party extension
-// does not see by itself in § Safety and privacy. Lowered to 34,000 after nine core sections were
-// shortened; lower it again after each cut.
-const FRESH_INSTALL_CEILING_BYTES = 34_000;
+// does not see by itself in § Safety and privacy. Lowered to 34,000 and then 29,500 as core
+// sections were shortened; lower it again after each cut.
+const FRESH_INSTALL_CEILING_BYTES = 29_500;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);

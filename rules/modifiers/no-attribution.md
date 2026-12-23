@@ -6,6 +6,4 @@ core: true
 
 ## No attribution
 
-Commits, pull requests, issues and comments carry no agent or tool credit: no "Generated with" lines, no `Co-Authored-By` agent trailers, no "Made with" footers. Turn attribution off where a host has a setting for it. Keep human commit authors and human `Co-authored-by` trailers, including in squash messages, with identities taken from the commits, never guessed.
-
-When the target repository's contribution guidelines or pull request template ask for agent or model disclosure, give exactly what they ask for, where they ask for it. If models are asked for, name each that did the work; one in a higher published tier of the same provider that reviewed or advised goes first (higher tier, then lower); else in work order.
+Turn a host's attribution setting off. No agent or tool credit in commits, pull requests, issues or comments: no "Generated with", agent `Co-Authored-By` or "Made with". Keep human authors and trailers, taken from the commits. If a repository asks for model disclosure, give exactly that: each model that did the work, in work order, with a higher-tier reviewer or advisor from the same provider first.

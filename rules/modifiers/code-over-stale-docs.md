@@ -5,4 +5,4 @@ after: Repository work
 
 ## Documentation versus code
 
-When a repository's documentation and its existing code disagree, follow the conventions used in the existing code, unless the documentation says the code is legacy or being migrated; then follow the documentation for new code. In your final reply, point out each inconsistency you found between the documentation and the code.
+When docs and code disagree, follow the code, unless the docs call it legacy or migrating (then new code follows the docs), and report it.
