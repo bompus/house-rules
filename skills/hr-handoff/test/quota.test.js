@@ -586,6 +586,22 @@ test("stalled, malformed and failed children finish bounded and return unknown",
   }
 });
 
+test("a child that answers and exits before the usage request returns unknown", async () => {
+  const reply = JSON.stringify(JSON.stringify({ id: 1, result: {} }));
+  const command = [process.execPath, "-e", `console.log(${reply}); process.exit(0)`];
+  // The pipe breaks only when the child exits before the second request, so try it often.
+  const statuses = await Promise.all(
+    Array.from({ length: 10 }, async () => {
+      const seen = new Set();
+      for (let i = 0; i < 6; i++) {
+        seen.add((await checkQuota("codex", "gpt-6-astra", { command, timeoutMs: 2000 })).status);
+      }
+      return [...seen].join();
+    }),
+  );
+  expect(statuses).toEqual(Array(10).fill("unavailable"));
+});
+
 test("deadline exits the process even when a descendant inherits stdout", async () => {
   const start = Date.now();
   const scriptPath = join(import.meta.dir, "..", "scripts", "check-quota.ts");

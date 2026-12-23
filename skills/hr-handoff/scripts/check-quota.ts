@@ -393,6 +393,12 @@ async function* nonEmptyLines(reader: ByteReader): AsyncGenerator<string> {
   }
 }
 
+// Runs a write to the child's input. A child that has exited or closed its input breaks the pipe; its exit or
+// the deadline already reports that, so the error is dropped.
+function toChild(write: () => unknown): void {
+  void (async () => write())().catch(() => {});
+}
+
 // Initializes the Codex app-server or Claude control channel, then asks it for usage. Returns the usage
 // response, or null when the CLI reports an error or exits first.
 async function requestUsage(
@@ -400,7 +406,7 @@ async function requestUsage(
   proc: Proc,
   reader: ByteReader,
 ): Promise<Usage | null | undefined> {
-  const send = (message: object) => void proc.stdin.write(JSON.stringify(message) + "\n");
+  const send = (message: object) => toChild(() => proc.stdin.write(JSON.stringify(message) + "\n"));
   send(
     provider === "codex"
       ? {
@@ -442,7 +448,7 @@ async function requestUsage(
 }
 
 async function stop(proc: Proc): Promise<void> {
-  void proc.stdin.end();
+  toChild(() => proc.stdin.end());
   proc.kill("SIGTERM");
   const cleanup = setTimeout(() => proc.kill("SIGKILL"), 1000);
   try {
@@ -502,7 +508,7 @@ export async function checkQuota(
       }, timeoutMs);
     });
     if (provider === "agy") {
-      void proc.stdin.end();
+      toChild(() => spawned.stdin.end());
       const readAll = (async () => {
         let text = "";
         for await (const chunk of boundedText(activeReader)) {
