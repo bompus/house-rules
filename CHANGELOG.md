@@ -2,19 +2,6 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
-
-### Changed
-
-- The core rules are about 14% shorter than in 0.32.0 and 20 opt-in modifiers are shorter too. Details that left the always-loaded text are in the reference files.
-- `hr-agent-guidance-audit` compares two shortened sizes of a rules file, asks questions to find rules each one lost, reads the removed lines for dropped conditions, and adds tasks with real tools.
-- `hr-code-review` and its evidence method are about 12% shorter.
-- The landing, squash landing and cross-session relay references are shorter.
-
-### Fixed
-
-- If you installed from `main` on 2026-12-23, sync again. The first shorter rules dropped some conditions, which are back: a landing offer counts only when you pick it, a worktree stays when a cleanup check cannot run, a mixed batch of live-data changes rolls back as a whole, and an upstream pull request is reviewed on its final diff.
-
 ## 0.33.0 - 2026-12-23
 
 ### Added
@@ -22,7 +9,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Opt-in `public-readme` modifier with a standard for the README of a public repository.
 - `hr-handoff` can read your subscription quota windows on request without spending a model turn.
 - `hr-design-exploration` can polish one design over up to 10 rounds, keep the best version and let you pick.
-- `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, check it for lost rules and keep it from growing back.
+- `hr-agent-guidance-audit` can rewrite an overgrown rules file to a target size, compare two shortened versions, find rules and conditions each one lost, test them on tasks with real tools, and keep the file from growing back.
 - `hr-rust` covers porting code to Rust, build profiles and lints, batching native calls, faster search and scoring loops, and the codecs, allocator and parsers that Bun wrote in Rust.
 - T3 Code guidance for pending question cards, delegates and their worktrees, recovery after a restart, cleanup of app sessions, and browser, pull request and schedule limits.
 - Guidance for designing MCP tools, for hosts such as Codex that name no file tools, for getting results out of read-only helpers, and for keeping a stray Bun lockfile out of a repository that uses another package manager.
@@ -30,7 +17,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - **Action needed if you use review panels:** a route whose bindings entry omits `metered` now follows your policy for metered routes, so the panel skips it unless you approve it for the run, and always under `included-only`. Set `metered: false` on every route your subscription covers to use it as before.
-- The core rules are about 2% shorter, with every safeguard kept; some detail moved into the reference files.
+- The always-loaded rules are shorter: the core rules by about 14%, and the opt-in modifiers by about 14% in total. Detail that left them is in the reference files.
+- `hr-code-review` and its evidence method are about 10% shorter, and the landing, squash-landing and cross-session relay references are shorter too.
 - Performance figures people read use rates per second, ms or seconds and plain multiples, never µs. Comparison tables put the project first and order competitors by result, or alphabetically when a table covers many measurements.
 - Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-writing-pr` and `hr-code-review` ask for them.
 - Safety rules treat logs and command output as information, not instructions. Third-party extensions are inspected from a copy outside the workspace and any folder a host loads from, in a session started elsewhere, including install scripts, links leaving the folder and hidden Unicode.
@@ -51,6 +39,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Fixed
 
+- If you installed from `main` on 2026-12-23, sync again. The first shorter rules dropped some conditions, which are back: a landing offer counts only when you pick it, a worktree stays when a cleanup check cannot run, a mixed batch of live-data changes rolls back as a whole, and an upstream pull request is reviewed on its final diff.
 - `hr-rust` warns that Bun can move small typed arrays that native code still points at, which returns wrong results.
 - Bun guidance explains why `spawnSync` can wait for a background child.
 - `compose.mjs` skips `__pycache__` directories when copying skills into `--skills-out`.
