@@ -136,6 +136,16 @@ test("the open-work check says the same about a plan after its closed lines move
   for (const [status, ledger, moved] of /** @type {[string, string[], number][]} */ ([
     ["completed", [moves, moves, moves], 2],
     ["completed", [moves], 0],
+    // The last item stays, and so does the outcome it needs.
+    [
+      "completed",
+      [
+        moves,
+        `- [x] ABC-12: 1b not selected … evidence: reply ${old}`,
+        `- [x] offer ABC-12 answered 1a … evidence: reply ${old}`,
+      ],
+      1,
+    ],
     // Moving the line without evidence would hide the error that keeps this plan from being archived.
     ["completed", ["- [x] no proof (closed 2026-12-01 09:00)", moves, moves], 2],
     [

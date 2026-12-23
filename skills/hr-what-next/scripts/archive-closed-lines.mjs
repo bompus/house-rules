@@ -123,7 +123,8 @@ function closedItemsRead(items) {
 
 /**
  * A chosen item that has to stay after all, because without it check-open-work.mjs would call an answered offer open, an
- * offer's outcome unrecorded or a paused plan not paused. The shortest one that prevents it, or undefined.
+ * offer's outcome unrecorded or a paused plan not paused. The shortest one that prevents it, the last item when none would
+ * be left, or undefined.
  * @param {ReturnType<typeof parsePlan>} plan @param {Set<LedgerItem>} chosen
  */
 function nextNeeded({ items, status }, chosen) {
@@ -160,7 +161,7 @@ function nextNeeded({ items, status }, chosen) {
       return outcome;
     }
   }
-  return undefined;
+  return rest.length ? undefined : items.at(-1);
 }
 
 /**
@@ -221,10 +222,6 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
   });
   for (let item = nextNeeded(parsed, chosen); item; item = nextNeeded(parsed, chosen)) {
     chosen.delete(item);
-  }
-  const last = items.at(-1);
-  if (last && chosen.size === items.length) {
-    chosen.delete(last);
   }
   const count = chosen.size;
   /** @type {Moved[]} */
