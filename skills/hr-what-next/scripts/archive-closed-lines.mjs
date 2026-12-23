@@ -4,12 +4,14 @@
 // close-ledger-line.mjs runs this after each close. It does nothing while the plan is --min-bytes (256 KiB) or smaller.
 // A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
 // without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
-// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, a closed item
-// check-open-work.mjs or consolidate-ledger.mjs still reads (closedItemsRead), such as one naming the same pull request
-// as an open item, a closed item without its `evidence:` or `by:`, because the plan then has an error to fix, and the
-// last closed item when no other item would be left, because a ledger without items is invalid.
-// --include-checked moves the items those checks read and the ones without evidence too. The checks then no longer see
-// them, so use it only when getting the plan under a size limit matters more than their warnings about closed items.
+// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, and a closed
+// item that decides what check-open-work.mjs says about the rest of the plan (nextNeeded): an answer to an open item's
+// offer, what happened to the other options of an answered offer that stays, or the choice that keeps a paused plan
+// paused. So does the last closed item when no other item would be left, because a ledger without items is invalid.
+// A closed item also stays when check-open-work.mjs or consolidate-ledger.mjs still reads or warns about it
+// (closedItemsRead), such as one naming the same pull request as an open item, or when it has no `evidence:` or `by:`,
+// because the plan then has an error to fix. --include-checked moves these too. The checks then no longer see them, so
+// use it only when getting the plan under a size limit matters more than their warnings about closed items.
 // An empty line stands where each moved line was, so no line number changes for a caller that read the plan earlier.
 // Each moved line ends with `<!-- L<n> -->`, its number in the plan.
 // Nothing is written unless putting the moved lines back gives the old plan byte for byte. The old plan is kept as
@@ -78,13 +80,13 @@ function blockEnd(lines, at) {
 }
 
 /**
- * Says which closed items check-open-work.mjs and consolidate-ledger.mjs still read, so they stay in the plan: one naming
- * what an open or deferred item names, one such an item names by line ("L7"), the choice that keeps a paused plan paused,
- * one recording what happened to the other options of an answered offer, and one the check warns about.
- * @param {ReturnType<typeof parsePlan>} plan
+ * Says which closed items check-open-work.mjs and consolidate-ledger.mjs still read or warn about: one naming what an open
+ * or deferred item names, one such an item names by line ("L7"), an answered offer without its other options' outcome,
+ * and an item dropped by the user with no record of asking.
+ * @param {LedgerItem[]} items
  * @returns {(item: LedgerItem) => boolean}
  */
-function closedItemsRead({ items, status }) {
+function closedItemsRead(items) {
   /** @param {string} text */
   const names = (text) => [
     ...namedThings(text, null),
@@ -97,8 +99,6 @@ function closedItemsRead({ items, status }) {
   const live = new Set();
   /** @type {Set<number>} */
   const liveLines = new Set();
-  /** @type {Set<string>} */
-  const answered = new Set();
   for (const item of items) {
     if (item.mark === " " || item.mark === "~") {
       for (const match of item.text.matchAll(LEDGER_LINE)) {
@@ -109,24 +109,58 @@ function closedItemsRead({ items, status }) {
         live.add(`any${number(name) ?? name}`);
       }
     }
-    if (ANSWERED_OFFER.test(item.text) && !DISPOSITION.test(item.text)) {
-      for (const id of item.text.match(OFFER_ID) ?? []) {
-        answered.add(id);
-      }
-    }
   }
-  const paused = PAUSED_STATUS.test(status ?? "");
   const warned = new Set(
     [...offersWithoutOutcome(items), ...droppedByUserUnasked(items)].map(({ line }) => line),
   );
-  return ({ line, mark, text }) =>
+  return ({ line, text }) =>
     liveLines.has(line) ||
     warned.has(line) ||
-    (paused && mark === "x" && PAUSE_CHOICE.test(text)) ||
-    (DISPOSITION.test(text) && (text.match(OFFER_ID) ?? []).some((id) => answered.has(id))) ||
     names(text).some(
       (name) => live.has(name) || live.has(name[0] === "#" ? `any${name}` : (number(name) ?? name)),
     );
+}
+
+/**
+ * A chosen item that has to stay after all, because without it check-open-work.mjs would call an answered offer open, an
+ * offer's outcome unrecorded or a paused plan not paused. The shortest one that prevents it, or undefined.
+ * @param {ReturnType<typeof parsePlan>} plan @param {Set<LedgerItem>} chosen
+ */
+function nextNeeded({ items, status }, chosen) {
+  const rest = items.filter((item) => !chosen.has(item));
+  const shortest = [...chosen].sort((a, b) => a.text.length - b.text.length);
+  /** @param {(item: LedgerItem) => boolean} test */
+  const missing = (test) => (rest.some(test) ? undefined : shortest.find(test));
+  if (PAUSED_STATUS.test(status ?? "")) {
+    const pause = missing(({ mark, text }) => mark === "x" && PAUSE_CHOICE.test(text));
+    if (pause) {
+      return pause;
+    }
+  }
+  const openOffers = rest
+    .filter(({ mark }) => mark === " ")
+    .flatMap(({ text }) => offersNamed(text));
+  for (const id of new Set(openOffers)) {
+    const answer = missing(
+      ({ mark, text }) =>
+        (mark === "-" || ANSWERED_OFFER.test(text) || DISPOSITION.test(text)) &&
+        offersNamed(text).includes(id),
+    );
+    if (answer) {
+      return answer;
+    }
+  }
+  for (const { text } of offersWithoutOutcome(rest)) {
+    const ids = new Set(text.match(OFFER_ID) ?? []);
+    const outcome = shortest.find(
+      (item) =>
+        DISPOSITION.test(item.text) && (item.text.match(OFFER_ID) ?? []).some((id) => ids.has(id)),
+    );
+    if (outcome) {
+      return outcome;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -144,10 +178,9 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
   const lines = text.split("\n");
   const parsed = parsePlan(text);
   const { items } = parsed;
-  const stillRead = closedItemsRead(parsed);
-  /** @type {Moved[]} */
-  const moved = [];
-  let count = 0;
+  const stillRead = closedItemsRead(items);
+  /** @type {Set<LedgerItem>} */
+  const chosen = new Set();
   let undated = 0;
   items.forEach((item, index) => {
     if (item.mark !== "x" && item.mark !== "-") {
@@ -180,18 +213,29 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
       whole !== item.text ||
       (dated && !allClosed && closed >= before) ||
       (!includeChecked &&
-        (stillRead(item) || parsed.errors.some((error) => error.startsWith(`L${item.line}:`)))) ||
-      count === items.length - 1
+        (stillRead(item) || parsed.errors.some((error) => error.startsWith(`L${item.line}:`))))
     ) {
       return;
     }
-    count++;
-    for (let at = start; at < end; at++) {
+    chosen.add(item);
+  });
+  for (let item = nextNeeded(parsed, chosen); item; item = nextNeeded(parsed, chosen)) {
+    chosen.delete(item);
+  }
+  const last = items.at(-1);
+  if (last && chosen.size === items.length) {
+    chosen.delete(last);
+  }
+  const count = chosen.size;
+  /** @type {Moved[]} */
+  const moved = [];
+  for (const { line } of chosen) {
+    for (let at = line - 1; at < blockEnd(lines, line - 1); at++) {
       if (lines[at]) {
         moved.push({ line: at + 1, text: lines[at] ?? "" });
       }
     }
-  });
+  }
   if (!moved.length) {
     return { text, history: "", count, undated };
   }

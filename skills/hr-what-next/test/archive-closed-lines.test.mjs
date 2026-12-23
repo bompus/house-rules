@@ -47,6 +47,16 @@ const close = (plan, ...args) =>
     [join(scripts, "close-ledger-line.mjs"), plan, "--evidence", "done", ...args],
     { encoding: "utf8" },
   );
+/** What the open-work check says about a plan. @param {string} plan */
+function openWork(plan) {
+  const run = spawnSync(
+    process.execPath,
+    [join(scripts, "check-open-work.mjs"), plan, "--offline", "--json", "--today", "2026-12-22"],
+    { encoding: "utf8" },
+  );
+  const { errors, findings, warnings, closeOutDue, unansweredOffers } = JSON.parse(run.stdout);
+  return { status: run.status, errors, findings, warnings, closeOutDue, unansweredOffers };
+}
 // Over 256 KiB in lines the ledger parser ignores.
 const filler = `\n## Notes\n${"filler\n".repeat(40_000)}`;
 
@@ -122,16 +132,6 @@ test("a bare and a qualified pull request number are taken as the same one", () 
 });
 
 test("the open-work check says the same about a plan after its closed lines moved", () => {
-  /** @param {string} plan */
-  const check = (plan) => {
-    const run = spawnSync(
-      process.execPath,
-      [join(scripts, "check-open-work.mjs"), plan, "--offline", "--json", "--today", "2026-12-22"],
-      { encoding: "utf8" },
-    );
-    const { errors, findings, warnings, closeOutDue } = JSON.parse(run.stdout);
-    return { status: run.status, errors, findings, warnings, closeOutDue };
-  };
   const moves = `- [x] a … evidence: ok ${old}`;
   for (const [status, ledger, moved] of /** @type {[string, string[], number][]} */ ([
     ["completed", [moves, moves, moves], 2],
@@ -165,10 +165,10 @@ test("the open-work check says the same about a plan after its closed lines move
     ],
   ])) {
     const { plan } = planFile(planText(ledger).replace("active", status));
-    const before = check(plan);
+    const before = openWork(plan);
     archivePlan(plan, { now, minBytes: 0, allClosed: status === "completed" });
     expect(readFileSync(plan, "utf8").match(/^- \[/gm)).toHaveLength(ledger.length - moved);
-    expect(check(plan)).toEqual(before);
+    expect(openWork(plan)).toEqual(before);
   }
 });
 
@@ -207,6 +207,46 @@ test("--include-checked moves what the checks read, but no open item, its parent
   ]);
   const options = { today: "2026-12-22", allClosed: true, includeChecked: true, historyFile: "h" };
   expect(archiveText(planText(read), options).count).toBe(2);
+});
+
+test("--include-checked leaves what decides the check's answer about the rest of the plan", () => {
+  for (const allClosed of [false, true]) {
+    for (const [status, stays] of /** @type {[string, string[]][]} */ ([
+      [
+        "paused",
+        ["- [~] b trigger: 2027 release", `- [x] user chose Pause … evidence: reply ${old}`],
+      ],
+      [
+        "active",
+        [
+          "- [ ] offer ABC-12: which one?",
+          `- [x] offer ABC-12 answered 1a; 1b not selected … evidence: ok ${old}`,
+          "- [ ] offer DEF-34: which one?",
+          "- [-] offer DEF-34 … by: Bob (dropped 2026-12-01 10:00)",
+        ],
+      ],
+      [
+        "active",
+        [
+          "- [x] offer ABC-12 answered 1a … evidence: reply (closed 2026-12-21 09:00)",
+          "  - [ ] child",
+          `- [x] ABC-12: 1b not selected … evidence: reply ${old}`,
+        ],
+      ],
+    ])) {
+      const { plan } = planFile(
+        planText([...stays, `- [x] a … evidence: ok ${old}`]).replace("active", status),
+      );
+      const before = openWork(plan);
+      archivePlan(plan, { now, minBytes: 0, allClosed, includeChecked: true });
+      expect(
+        readFileSync(plan, "utf8")
+          .match(/^ *- \[.*/gm)
+          ?.map(String),
+      ).toEqual(stays);
+      expect(openWork(plan)).toEqual(before);
+    }
+  }
 });
 
 test("a plan with a deferred pointer line gets the note there", () => {
