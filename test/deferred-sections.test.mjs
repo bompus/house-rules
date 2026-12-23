@@ -16,6 +16,7 @@ const SECTIONS = [
     reference: "implementation-economy.md",
     excerpt: [
       /defensive code and edge cases/,
+      /per-request work, hooks or skills, or fixing a repeated mistake/,
       /or validation round/,
       /When nothing outside the change depends on the old shape, replace it/,
       /a second run must change nothing and repeat no external action/,
