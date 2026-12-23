@@ -19,4 +19,4 @@ After integration:
 
 Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale. An urgent release may limit only the materials to what it affects.
 
-When you search for an old claim, search its synonyms too, and include package and registry metadata, graphics' sources and alt text, and tool and setup output. Say why a hit you leave stays. Where the project can, add a check that fails on the old claim.
+When a change alters what the project says about itself (scope, platforms, defaults, limits, counts), search README, metadata, docs, graphics, help text and the hosted description, topics and social preview for the old claim and fix each hit before the pull request. Search its synonyms too, and include package and registry metadata, graphics' sources and alt text, and tool and setup output. Say why a hit you leave stays. Where the project can, add a check that fails on the old claim.

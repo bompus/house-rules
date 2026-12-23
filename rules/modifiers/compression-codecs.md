@@ -6,4 +6,4 @@ reference: ../references/compression-codecs.md
 
 ## Compression codecs
 
-For data a project writes itself, prefer zstd, then brotli, then gzip: the first every writer and reader supports. Leave existing data alone unless asked. Before changing HTTP negotiation, levels or a codec, read [the compression reference](../references/compression-codecs.md).
+For data a project writes itself, prefer zstd, then brotli, then gzip: the first every writer and reader supports. Leave existing data alone unless asked. Before choosing or changing a codec or level, or implementing or changing HTTP negotiation, read [the compression reference](../references/compression-codecs.md).

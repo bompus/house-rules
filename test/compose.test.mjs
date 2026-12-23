@@ -771,3 +771,29 @@ test("shared utility entry points and ordinary test children keep the selected r
     );
   }
 });
+
+// Qualifiers that a shortening pass can drop without the sentence looking wrong.
+test("the short rules keep the qualifiers that decide a write, a landing and a relay", () => {
+  /** @param {string} path */
+  const text = (path) => readFileSync(join(root, "rules", path), "utf8").replace(/\s+/g, " ");
+  const writes = text("modifiers/data-writes.md");
+  assert.match(
+    writes,
+    /complete set of affected records[^.]*equals the approved set, with none missing and none extra/,
+  );
+  assert.match(writes, /creation token \(when keys can be reused\)/);
+  assert.match(writes, /Never automatically resume, re-queue or retry/);
+  assert.match(text("modifiers/solo-operator.md"), /In every round, resolve the thread/);
+  assert.match(text("modifiers/no-attribution.md"), /agent or model disclosure/);
+  assert.match(text("modifiers/compression-codecs.md"), /Before choosing or changing a codec/);
+  for (const path of ["modifiers/cross-session-relay.md", "references/cross-session-relays.md"]) {
+    assert.match(text(path), /exact offer ID when the source uses coded offers/);
+  }
+  for (const path of ["core.md", "references/coordination-and-isolation.md"]) {
+    assert.match(text(path), /Reuse a server, browser, watcher, emulator or test runner only/);
+  }
+  for (const path of ["core.md", "references/landing.md"]) {
+    assert.match(text(path), /for the old claim and fix each hit before the pull request/);
+  }
+  assert.match(text("core.md"), /line in the plan's `## Ledger`, starting "Approved, not built:"/);
+});

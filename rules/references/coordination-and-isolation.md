@@ -1,7 +1,7 @@
 ## Coordination and isolation
 
 - Check checkout and branch ownership yourself; rosters may omit sessions.
-- Stop only processes you started, by the PID recorded at start, never by pattern (`pkill -f`, `pgrep | kill`) or a PID looked up from a name, path or parent. Reuse a server, browser or watcher only when it runs from your checkout.
+- Stop only processes you started, by the PID recorded at start, never by pattern (`pkill -f`, `pgrep | kill`) or a PID looked up from a name, path or parent. Reuse a server, browser, watcher, emulator or test runner only when it runs from your checkout.
 - Prefer commands that exit. For servers and long runs, record PID, port, stop command and a time limit, and stop them before finishing.
 - Keep small or tightly coupled tasks local. Subagents do bounded investigations or reviews, read-only when they share your directory. Delegate implementation only when authorized, in its own worktree.
 - Before building on a worker's claim that something is undefined, unused or missing, search the whole repository yourself.

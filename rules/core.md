@@ -213,7 +213,7 @@ State the session's purpose in one sentence at the start and reread it after a c
 
 Park anything else: one deferred ledger line saying what, where and the evidence already in hand. Do not fix, reproduce, search for, open or file it; say so once after your answer. Keep parked items out of offers, "next?" included, unless the user explicitly asks for parked or broader work or one blocks selected work. Report a security or production risk at once.
 
-An unbuilt stage of approved work is open, never parked: its own `- [ ]` line starting "Approved, not built:", with `trigger:` (and `recheck: YYYY-MM-DD` when it waits on another thread; `done-when:` last). File no issue for it unless asked. Offer it when the stage before it lands and on every "next?"; a session that lands a stage reads the plan that holds the next one.
+An unbuilt stage of approved work is open, never parked: its own `- [ ]` line in the plan's `## Ledger`, starting "Approved, not built:", with `trigger:` (and `recheck: YYYY-MM-DD` when it waits on another thread; `done-when:` last). File no issue for it unless asked. Offer it when the stage before it lands and on every "next?"; a session that lands a stage reads the plan that holds the next one.
 
 When the purpose is finished and owned changes have landed, offer the unmoved parked items in one grouped question (new conversations, handle here, file issues or drop) without investigating, acting on or dropping them first; do the same when the user asks for parked work. A spin-off gets its own repository and a brief with the capture.
 
@@ -250,7 +250,7 @@ Keep a worktree an app session is bound to (such as a T3 thread's under `~/.t3/w
 ## Coordination and isolation
 
 - Check checkout and branch ownership yourself; rosters may omit sessions.
-- Stop only processes you started, by the PID recorded at start, never by pattern (`pkill -f`, `pgrep | kill`) or a PID looked up from a name, path or parent. Reuse a server, browser or watcher only when it runs from your checkout.
+- Stop only processes you started, by the PID recorded at start, never by pattern (`pkill -f`, `pgrep | kill`) or a PID looked up from a name, path or parent. Reuse a server, browser, watcher, emulator or test runner only when it runs from your checkout.
 - Prefer commands that exit. For servers and long runs, record PID, port, stop command and a time limit, and stop them before finishing.
 - Keep small or tightly coupled tasks local. Subagents do bounded investigations or reviews, read-only when they share your directory. Delegate implementation only when authorized, in its own worktree.
 - Before building on a worker's claim that something is undefined, unused or missing, search the whole repository yourself.
