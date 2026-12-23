@@ -16,9 +16,10 @@ changed since the date.
 ## Runtime notes
 
 - **Bun's `node:sqlite` `get()`** was about 1.5 times slower than Node's when
-  returning table columns, because it builds a new row structure per call. A fix
-  pull request was open when this was written
-  ([oven-sh/bun#44084](https://github.com/oven-sh/bun/issues/44084)).
+  returning table columns, because it built a new row structure per call. Bun closed
+  the issue as completed on 2026-10-17
+  ([oven-sh/bun#44084](https://github.com/oven-sh/bun/issues/44084)); measure your
+  version, because the fixed speed was not measured here.
 - **`SQLITE_DEFAULT_MEMSTATUS`.** The SQLite documentation recommends
   `SQLITE_DEFAULT_MEMSTATUS=0`. `PRAGMA compile_options` shows it on Node's
   SQLite but not on Bun's (checked 2026-10-12, both SQLite 3.53.4). A plain C

@@ -8,6 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - Optional Claude Code hook, `scripts/reference-reminder.mjs`: the first time a session edits code, delegates work or opens a pull request, it names the reference to read. It never blocks.
 - `hr-agent-guidance-audit` has a checker that lists links to headings that do not exist.
+- `hr-agent-guidance-audit` has a checker that lists lines citing an upstream issue or pull request that closed after the line was last changed.
 
 ### Changed
 
