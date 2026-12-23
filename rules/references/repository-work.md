@@ -18,7 +18,7 @@ A whole-file write drops uncommitted edits and still reports success. Verify sus
 
 Read the default branch with `gh repo view <owner>/<repo> --json defaultBranchRef` or `git ls-remote --symref <remote> HEAD`.
 
-When you search for the same change, coordinate with the owner of a match, link related work otherwise, and say how yours differs.
+When you search for the same change, reuse a match or coordinate with its owner; otherwise link related work and say how yours differs.
 
 ### Splitting and order
 

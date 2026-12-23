@@ -222,7 +222,7 @@ const MOVED = {
     "A whole-file write drops uncommitted edits and still",
     "Verify suspected file corruption or damage by reading",
     "Read the default branch with `gh repo view",
-    "When you search for the same change, coordinate",
+    "When you search for the same change, reuse",
     "### Splitting and order",
     "Split mixed concerns upfront, and keep independent subsystems",
     "Fix defects the change introduces or worsens, and",

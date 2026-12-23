@@ -819,7 +819,7 @@ test("the short rules keep the qualifiers that decide a write, a landing and a r
     /If a check fails or cannot run, or you cannot show the item is yours, keep it/,
     /Before creating a branch or worktree, read the target repository's default branch/,
     /merge the fetched base into published or shared ones/,
-    /Before editing or removing a checkout or branch, check yourself who owns it/,
+    /Before editing or removing either, check checkout and branch ownership independently/,
     /Never print, commit or paste secrets, keys or credentials/,
     /inside the extension's checkout or copy/,
     /never post it another way on your own initiative/,

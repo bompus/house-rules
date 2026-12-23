@@ -102,12 +102,16 @@ tests miss, so do not skip it or the comparison.
   Where some hosts load only part of the file, compare what each one loads before
   and after: a sentence that repeats elsewhere may be the only copy a host sees.
 - **Have another vendor's model look for losses.** For each draft, give it the
-  current file, that draft and the references, and ask for every requirement, exception or trigger that is
-  missing, weakened, broadened or contradicted, with quotes. Do not pass on your
-  own list of losses: unlike other second-model audits, this read should be
-  blind. Expect real ones, including in sections you marked as unchanged. Check
-  each claim against both files and the references, then restore the confirmed
-  ones in the shortest wording that keeps the rule. With no other vendor's model
+  current file, that draft and the references, and ask for every requirement,
+  exception or trigger that is missing, weakened, broadened or contradicted,
+  with quotes. Do not pass on your own list of losses: unlike other second-model
+  audits, this read should be blind. Expect real ones, including in sections you
+  marked as unchanged. Check each claim against both files and the references,
+  then restore the confirmed ones in the shortest wording that keeps the rule.
+  Then have it read the removed lines alone, sentence by sentence, for one kind
+  of loss: a word or clause that decides when a rule applies ("on the final
+  diff", "or cannot run", "in every round"). Comparing whole sections can miss
+  these. Pin the serious ones with a test. With no other vendor's model
   available, tell the user before adopting and record the gap.
 - **Ask what each version still says.** A capable model does many tasks well with
   no rules, so a short file can pass every task and still have lost rules. Have a
