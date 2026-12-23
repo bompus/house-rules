@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { citations, isStale, row, type State } from "../scripts/cited-upstream.ts";
 
 test("citations reads both forms once per line and leaves out the owner's repositories and placeholders", () => {
@@ -30,4 +34,24 @@ test("a row says how the item closed", () => {
   );
   expect(row(citation, { ...closed, merged: true })).toContain("pull request merged");
   expect(row(citation, { ...closed, kind: "issue" })).toContain("issue closed 2026-11-23");
+});
+
+test("a shallow clone is refused, since its lines have no age", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cited-"));
+  const git = (...args: string[]) =>
+    Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir });
+  try {
+    git("init", "-q", "full");
+    for (const n of ["one", "two"]) {
+      git("-C", "full", "commit", "-q", "--allow-empty", "-m", n);
+    }
+    git("clone", "-q", "--depth", "1", pathToFileURL(join(dir, "full")).href, "shallow");
+    const script = join(import.meta.dir, "..", "scripts", "cited-upstream.ts");
+    const run = Bun.spawnSync([process.execPath, script, "--root", join(dir, "shallow")]);
+    expect(run.exitCode).toBe(2);
+    expect(run.stderr.toString()).toContain("is a shallow clone");
+    expect(Bun.spawnSync([process.execPath, script, "--root", join(dir, "full")]).exitCode).toBe(0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

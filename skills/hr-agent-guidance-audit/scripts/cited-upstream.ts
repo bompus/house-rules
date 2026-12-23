@@ -44,7 +44,8 @@ async function run(
   args: string[],
   cwd?: string,
 ): Promise<{ out: string; err: string; code: number }> {
-  const p = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe" });
+  // One stalled response must not hang the run; a stopped command fails like any other.
+  const p = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe", timeout: 60_000 });
   const [out, err] = await Promise.all([
     new Response(p.stdout).text(),
     new Response(p.stderr).text(),
@@ -95,26 +96,32 @@ async function each<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[
   return out;
 }
 
-async function staleRows(root: string, own: string[], skip: string[]): Promise<string[]> {
+async function staleRows(folder: string, own: string[], skip: string[]): Promise<string[]> {
+  // Files, text and blame all come from this one commit, read from the top folder, so staged edits and commits
+  // made meanwhile change nothing here.
+  const [root = "", commit = "", shallow] = (
+    await must(["git", "rev-parse", "--show-toplevel", "HEAD", "--is-shallow-repository"], folder)
+  ).split("\n");
+  if (shallow === "true") {
+    throw new Error(
+      `${root} is a shallow clone, so the age of its lines is unknown; run git fetch --unshallow`,
+    );
+  }
   // A linked worktree's folder is named for its task; the shared .git folder's parent is the repository.
   const common = await must(
     ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
     root,
   );
   const name = basename(dirname(common.trim()));
-  const listed = await must(
-    ["git", "ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD"],
-    root,
-  );
+  const listed = await must(["git", "ls-tree", "-r", "-z", "--name-only", commit], root);
   const files = listed
     .split("\0")
     .filter(
       (f) => f.endsWith(".md") && !LEFT_OUT.test(f) && !skip.some((prefix) => f.startsWith(prefix)),
     );
-  // Files, text and blame all come from HEAD, so staged edits in a shared checkout change nothing here.
   const found = (
     await each(files, async (f) =>
-      citations(f, await must(["git", "show", `HEAD:${f}`], root), own),
+      citations(f, await must(["git", "show", `${commit}:${f}`], root), own),
     )
   ).flat();
   const refs = [...new Set(found.map((c) => c.ref))];
@@ -122,7 +129,7 @@ async function staleRows(root: string, own: string[], skip: string[]): Promise<s
   const closed = found.filter((c) => states.get(c.ref)?.closedAt);
   const rows = await each(closed, async (c) => {
     const blame = await must(
-      ["git", "blame", "--porcelain", "-L", `${c.line},${c.line}`, "HEAD", "--", c.file],
+      ["git", "blame", "--porcelain", "-L", `${c.line},${c.line}`, commit, "--", c.file],
       root,
     );
     const changed = new Date(Number(/^author-time (\d+)$/m.exec(blame)?.[1]) * 1000);
