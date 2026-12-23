@@ -232,7 +232,7 @@ const MOVED = {
     "Take each independently complete, verified task as far",
     "Keep inseparable changes together until verified as one",
     "### Local review",
-    "Before submitting a pull request upstream, resolve actionable",
+    "Before submitting a pull request upstream, review the",
     "A trivially mechanical change, one a formatter or",
     "So is a change that only records dated",
     "Review bots and the repository's own review requirements",

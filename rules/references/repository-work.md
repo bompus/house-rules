@@ -5,7 +5,7 @@
 - Before branching, read the target repository's default branch (your fork if landing there, upstream if targeting upstream; it need not be `main`, and a tool's branch name is not evidence), fetch, and base on its tip. If repository guidance names another base, follow it and say so.
 - Before creating an issue or pull request, search open and closed ones for the same change; reuse or link. If you cannot search, say so.
 - Pull requests are ready for review, not drafts unless the user asks for one, with one concern each. Keep credentials, deletion, permissions and untrusted-input changes apart from low-risk work. Land the requested feature before hardening existing logic.
-- Before opening a pull request, submitting upstream or pushing to a default branch, review the change once with `hr-code-review` (upstream: always that) or the host's reviewer, and fix or answer each finding. The only direct-push exemption is a range the repository's enforced check proves touches user-listed paths or keys alone in every commit.
+- Before opening a pull request, submitting upstream or pushing to a default branch, review the change once with `hr-code-review` (upstream: always that, on the final diff, so an edit after it needs another) or the host's reviewer, and fix or answer each finding. The only direct-push exemption is a range the repository's enforced check proves touches user-listed paths or keys alone in every commit.
 - Run checks bare or to a log read after exit, never piped into `head`, `tail` or `grep`. Zero tests run, or all selected ones skipped, is a failure even on exit 0.
 - Fetch before updating a branch. Rebase only owned unpublished commits; merge the base into published ones. Never rewrite history others may rely on.
 - Before filing a bug, reduce it with `hr-diagnosing-bugs`' `references/reporting.md`.
@@ -30,7 +30,7 @@ Take each independently complete, verified task as far as § Landing allows when
 
 ### Local review
 
-Before submitting a pull request upstream, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace `hr-code-review`.
+Before submitting a pull request upstream, review the final diff with `hr-code-review`, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace `hr-code-review`.
 
 A trivially mechanical change, one a formatter or generator produced with no hand-written edits, is exempt from the local review. So is a change that only records dated findings or figures copied from cited sources, with no code, rule, setting or configuration change; check each figure against its source before opening the pull request or pushing. Review bots and the repository's own review requirements still apply; neither replaces this review.
 

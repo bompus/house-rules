@@ -792,6 +792,12 @@ test("the short rules keep the qualifiers that decide a write, a landing and a r
   for (const path of ["core.md", "references/coordination-and-isolation.md"]) {
     assert.match(text(path), /Reuse a server, browser, watcher, emulator or test runner only/);
   }
+  for (const path of ["core.md", "references/repository-work.md"]) {
+    assert.match(
+      text(path),
+      /upstream: always that, on the final diff, so an edit after it needs another/,
+    );
+  }
   for (const path of ["core.md", "references/landing.md"]) {
     assert.match(text(path), /for the old claim and fix each hit before the pull request/);
   }
