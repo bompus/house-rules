@@ -10,6 +10,7 @@ test("citations reads both forms once per line and leaves out the owner's reposi
     "The fix is pingdotgg/t3code#27185, see https://github.com/pingdotgg/t3code/pull/27185.",
     "ACME/tools#1, <owner/repo>#2 and owner/repo#3 are not upstream.",
     "See [issue 5](https://github.com/oven-sh/bun/issues/5) and oven-sh/bun#6.",
+    "A discussion does not close work: https://github.com/oven-sh/bun/discussions/7.",
   ].join("\n");
   expect(citations("a.md", text, ["acme"])).toEqual([
     { file: "a.md", line: 1, ref: "pingdotgg/t3code#27185" },

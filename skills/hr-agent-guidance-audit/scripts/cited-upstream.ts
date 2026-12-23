@@ -15,8 +15,7 @@ import { basename, dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const LEFT_OUT = /(?:^|\/)CHANGELOG\.md$|(?:^|\/)fixtures?\//;
-const CITATION =
-  /(?:github\.com\/)?([\w.-]+\/[\w.-]+)(?:#|\/(?:issues|pull|discussions)\/)(\d+)\b/g;
+const CITATION = /(?:github\.com\/)?([\w.-]+\/[\w.-]+)(?:#|\/(?:issues|pull)\/)(\d+)\b/g;
 
 export type Citation = { file: string; line: number; ref: string };
 export type State = { closedAt: string | null; kind: "issue" | "pull request"; merged: boolean };
@@ -62,12 +61,12 @@ async function must(args: string[], cwd: string): Promise<string> {
   return r.out;
 }
 
-/** The item's state, or `null` when it does not exist or cannot be seen (a discussion, or a deleted issue). */
+/** The item's state, or `null` when it does not exist or cannot be seen (a private repository, or a deleted issue). */
 async function lookUp(ref: string): Promise<State | null> {
   const [repo, number] = ref.split("#");
-  const r = await run(["gh", "api", `repos/${repo}/issues/${number}`]);
+  const r = await run(["gh", "api", "--hostname", "github.com", `repos/${repo}/issues/${number}`]);
   if (r.code !== 0) {
-    if (/HTTP (?:404|410|301)/.test(r.err)) {
+    if (/HTTP (?:404|410)/.test(r.err)) {
       return null;
     }
     throw new Error(`gh api ${ref} failed: ${r.err.trim()}`);
