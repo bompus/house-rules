@@ -2,9 +2,10 @@
 // Lists guidance lines that cite another project's issue or pull request which closed after the line was last
 // changed, so a workaround or an "open" claim is read again once upstream moves. Read-only.
 //
-//   bun cited-upstream.ts [--root <checkout>]... [--own <owner>]... [--skip <path prefix>]...
+//   bun --config=/dev/null --no-env-file cited-upstream.ts [--root <checkout>]... [--own <owner>]... [--skip <path prefix>]...
 //
-// Reads the committed Markdown of each checkout (default: the current folder) except changelogs and test fixtures.
+// The two Bun flags keep a `bunfig.toml` or `.env` in the audited folder from loading; on Windows start it from a
+// folder that has neither. Reads the committed Markdown of each checkout (default: the current folder) except changelogs and test fixtures.
 // A citation is `owner/repo#<n>` or a github.com issue or pull request URL. `--own` leaves out citations of an
 // owner's repositories, such as your own, and `--skip` a folder, such as dated records. Needs Bun and a signed-in
 // `gh`. A row goes away when its line is changed, for example to say what is true now, or removed.

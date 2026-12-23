@@ -31,7 +31,8 @@ Before reading by hand:
   and placement checks) and read their numbers critically: a contradiction
   check with zero pairs checks nothing; a budget report that exits 0 can still
   show a failure.
-- Look for workarounds whose reason is gone: `bun <skill-directory>/scripts/cited-upstream.ts
+- Look for workarounds whose reason is gone: `bun --config=/dev/null --no-env-file
+  <skill-directory>/scripts/cited-upstream.ts
   --root <checkout> --own <your GitHub owner>` lists lines citing an issue or pull request that
   closed after the line last changed. Reread each; a closed issue does not prove the text wrong.
 - Read prior audit reports and the kept and rejected lists first; skip what
