@@ -2,12 +2,6 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
-
-### Fixed
-
-- The merge check in `hr-pr-followup` no longer passes while your private reviewer has a finding only in its review summary; fix or answer it, then acknowledge that review.
-
 ## 0.33.0 - 2026-12-23
 
 ### Added
@@ -46,6 +40,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Fixed
 
 - If you installed from `main` on 2026-12-23, sync again. The first shorter rules dropped some conditions, which are back: a landing offer counts only when you pick it, a worktree stays when a cleanup check cannot run, a mixed batch of live-data changes rolls back as a whole, and an upstream pull request is reviewed on its final diff.
+- The merge check in `hr-pr-followup` no longer passes while your private reviewer has a finding only in its review summary; fix or answer it, then acknowledge that review.
 - `hr-rust` warns that Bun can move small typed arrays that native code still points at, which returns wrong results.
 - Bun guidance explains why `spawnSync` can wait for a background child.
 - `compose.mjs` skips `__pycache__` directories when copying skills into `--skills-out`.
