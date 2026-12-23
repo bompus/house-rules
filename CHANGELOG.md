@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-extract-shared-steps` explains how to find copied functions with jscpd and which copies to leave alone.
 - `hr-code-review` explains how a Claude Code reviewer subagent can skip your global rules, and which rules it then needs in its own definition.
 - The repository-work reference warns that `set -e` does not stop a command in Claude Code's shell tool, and that a check started from a git hook can read the wrong repository.
+- The implementation economy reference is grouped by kind of work, so an agent can read only the parts its change touches.
 
 ## 0.33.0 - 2026-12-23
 

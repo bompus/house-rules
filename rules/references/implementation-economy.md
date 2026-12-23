@@ -1,49 +1,52 @@
 ## Implementation economy
 
+Each part below applies to its own kind of work. Read "Any change" and the parts your change touches.
+
+### Any change
+
 - Reuse first: existing code, the standard library and installed dependencies,
   and supported extension points over forks or rewrites. Before adding a
   script, timer, service, hook or skill, search the repository and what is
   already installed for one doing that job; extend or install that one instead.
-- In React, avoid unnecessary effects. Derive values during render and handle
-  user actions in event handlers. Prefer supported component or library callbacks
-  when they satisfy the task. Reserve `useEffect` for necessary synchronization
-  with external systems, including subscriptions and DOM APIs. Use
-  `useLayoutEffect` only when that synchronization must finish before paint;
-  custom hooks wrapping effects need the same justification. Explain why the
-  effect is needed and preserve cleanup. Do not use effects to copy derived
-  state or sequence application logic that belongs in handlers.
-- When adding or replacing functionality, always weigh performance alongside
-  maintenance, transitive dependencies and shipped size:
-  - For complex or security-sensitive domains (such as crypto, auth/JOSE,
-    rich-text editors, image codecs, database drivers or HTTP routers), compare
-    maintained third-party options and prefer the fastest adequate library rather
-    than hand-rolling.
-  - For simple, narrow utilities outside those complex or security-sensitive
-    domains (especially when only a small slice of a larger package is needed),
-    prefer a small, tested in-repo helper over adding a dependency.
-  - In both cases, include suitable existing code, standard-library and
-    installed options in the comparison, check existing benchmark records first,
-    then benchmark candidates on the target runtime with realistic input shapes
-    and anti-DCE sinks (consuming outputs so dead-code elimination cannot skip
-    the work): run repeated alternated trials on equivalent work (3 runs per
-    candidate, extending to 5 if ranges overlap), verify output equivalence
-    outside the timed region and report median and range (following
-    `hr-benchmarking` when installed). Ship the fastest behavior-equivalent
-    option without compromising correctness, edge-case parity or security; when
-    measurements show no clear winner within run-to-run variation, prefer reuse
-    and the simplest adequate option and report no clear change. Record why you
-    chose it, and label any unmeasured candidate unmeasured. When asked to audit
-    dependencies a project already has, `hr-dependency-audit` (manual
-    invocation) covers it.
 - Pick the simplest solution that meets the requirements, with no speculative
   abstraction, never at the cost of security, validation or stated
   requirements. When proposing extra defensive machinery, describe the concrete
   failure, the evidence it can occur, and the maintenance cost. Omit speculative
   additions; ask for a decision only when the proposal expands the authorized
   scope.
+- When the user's requested approach is materially harder or more fragile than one
+  you know, say so once before starting, in a sentence naming the alternative and why,
+  then do what the user chooses. Skip this for routine requests, for a choice the user
+  already made knowingly, and when you are a delegated worker (put it in your report).
 - Ask the user before a change adds stored state or work on every request: a
   new table, row, setting, marker or scheduled job, or an extra write or remote
   call per request. Each is kept, migrated and paid for on every run afterwards.
+- When a change touches more than three places, or an analysis repeats across
+  many files or records, write the script that does or proves it. Do
+  the first unit by hand and confirm the script reproduces it. A second run of
+  the script must change nothing and repeat no external action, such as a
+  push or a sent message.
+- The second time the same mistake or instruction comes up, encode it in
+  structure before prose: a type, then a lint rule, then a test or check
+  script, then a shared helper, then a runtime check. Write a rule only when
+  none of these would fail or block the mistake if it happened again.
+
+### Defensive code and edge cases
+
+- Assume code you call, callers inside the program, and internal storage
+  written only by your own code meet their contracts; add no defensive handling
+  for impossible violations. Where an invariant break would corrupt state,
+  assert it so the failure is loud rather than handled. Scale validation depth
+  to the trust boundary and blast radius: keep strict boundary validation on
+  untrusted external input (users, network, external files, other processes,
+  and unauthenticated, public or privilege-crossing surfaces), real
+  authorization and permission checks, and concrete bugs on realistic inputs,
+  while applying a cooperative local-tool threat model to trusted operator
+  inputs on single-owner local scripts, hooks and authenticated internal admin
+  controls (standard type, escaping and auth checks rather than adversarial
+  multi-layer parsers, shell-evasion decoders or speculative symlink-hardening
+  machinery; keep strict validation when those tools ingest untrusted
+  third-party files or data).
 - Do not add defensive code, locks, checks or hardening for hypothetical
   internal-storage corruption (malformed internal JSON, duplicate rows or
   mixed-case keys no current or supported older writer creates), unused
@@ -75,24 +78,6 @@
   related low-value findings instead of spinning separate micro-PRs per file or
   template, and recommend stopping or returning to the primary goal when
   marginal value falls.
-- When the user's requested approach is materially harder or more fragile than one
-  you know, say so once before starting, in a sentence naming the alternative and why,
-  then do what the user chooses. Skip this for routine requests, for a choice the user
-  already made knowingly, and when you are a delegated worker (put it in your report).
-- Assume code you call, callers inside the program, and internal storage
-  written only by your own code meet their contracts; add no defensive handling
-  for impossible violations. Where an invariant break would corrupt state,
-  assert it so the failure is loud rather than handled. Scale validation depth
-  to the trust boundary and blast radius: keep strict boundary validation on
-  untrusted external input (users, network, external files, other processes,
-  and unauthenticated, public or privilege-crossing surfaces), real
-  authorization and permission checks, and concrete bugs on realistic inputs,
-  while applying a cooperative local-tool threat model to trusted operator
-  inputs on single-owner local scripts, hooks and authenticated internal admin
-  controls (standard type, escaping and auth checks rather than adversarial
-  multi-layer parsers, shell-evasion decoders or speculative symlink-hardening
-  machinery; keep strict validation when those tools ingest untrusted
-  third-party files or data).
 - Skip boilerplate defensive checks on plain internal, freshly constructed,
   trusted JSON-parsed or spread objects and internal or trusted lookup tables
   (such as build manifests or static/server-authored maps) whose keys and shape
@@ -112,6 +97,43 @@
   `key in obj`, unguarded truthy or `!== undefined` checks, or
   `unknown`/object/function-valued maps) and for iterating over objects with
   custom or unknown prototypes, while still blocking prototype-polluting writes.
+- Before adding a check, catch or retry for an edge case that callers keep
+  handling, see whether the interface can make that case valid and correct
+  instead: deleting something already gone is a no-op, an out-of-range slice
+  is clamped. Do this only where the new result is what every caller wants.
+  It never covers swallowing a real failure: a failure the caller must act on
+  stays loud, as the next item requires.
+- When a codebase or API uses error codes, give distinct failure branches
+  distinct error codes: never reuse or copy-paste an existing error code for a
+  different failure condition (except where an explicit external or public
+  contract defines one shared code for a class of failures), so logs and callers
+  can pinpoint which check failed.
+
+### Performance, queries and data
+
+- When adding or replacing functionality, always weigh performance alongside
+  maintenance, transitive dependencies and shipped size:
+  - For complex or security-sensitive domains (such as crypto, auth/JOSE,
+    rich-text editors, image codecs, database drivers or HTTP routers), compare
+    maintained third-party options and prefer the fastest adequate library rather
+    than hand-rolling.
+  - For simple, narrow utilities outside those complex or security-sensitive
+    domains (especially when only a small slice of a larger package is needed),
+    prefer a small, tested in-repo helper over adding a dependency.
+  - In both cases, include suitable existing code, standard-library and
+    installed options in the comparison, check existing benchmark records first,
+    then benchmark candidates on the target runtime with realistic input shapes
+    and anti-DCE sinks (consuming outputs so dead-code elimination cannot skip
+    the work): run repeated alternated trials on equivalent work (3 runs per
+    candidate, extending to 5 if ranges overlap), verify output equivalence
+    outside the timed region and report median and range (following
+    `hr-benchmarking` when installed). Ship the fastest behavior-equivalent
+    option without compromising correctness, edge-case parity or security; when
+    measurements show no clear winner within run-to-run variation, prefer reuse
+    and the simplest adequate option and report no clear change. Record why you
+    chose it, and label any unmeasured candidate unmeasured. When asked to audit
+    dependencies a project already has, `hr-dependency-audit` (manual
+    invocation) covers it.
 - Do not regress tuned, hot-path or per-request code with speculative guards,
   `Object.hasOwn`, extra `Set` or array-copy allocations, or unnecessary
   `async`/`await` wrapper frames on internal or trusted data: keep the fastest
@@ -131,53 +153,27 @@
     turns up a bug, add a test that fails without the fix;
   - for a claim about scaling, figures from at least two input sizes;
   - the experiments that did not pay off, so nobody repeats them.
-- For authenticated web or AJAX write endpoints behind a shared dispatcher,
-  prefer one central CSRF gate—requiring an allowed state-changing method such
-  as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,
-  falling back to exact same-origin `Origin`/`Referer` verification when
-  `Sec-Fetch-Site` is absent and rejecting requests where neither proves
-  same-origin) or one session-bound unpredictable request-header CSRF token
-  (with credentialed CORS permitting that header only from trusted
-  origins)—rather than bespoke per-form nonces, launcher-identity tokens or
-  clock-pinning checks repeated across every handler and modal, unless a
-  specific endpoint's threat model requires per-action binding.
+- When writing or changing database queries, schema or indexes, loops over
+  growing or user-controlled data, queues, or outbound network or subprocess
+  calls, reduce work before tuning or caching: avoid N+1 queries, avoidable
+  independent sequential calls (request waterfalls, within permitted service
+  concurrency, ordering, transaction and error constraints), `COUNT(*)`
+  followed by loading the same rows, and reloading records already in memory;
+  on growing or user-controlled data, bound every `SELECT`, `UPDATE`, `DELETE`,
+  loop, queue, and outbound or subprocess call (`LIMIT` or pagination, batched
+  writes, queue caps, timeouts and output caps), and debounce or cancel
+  superseded live-input fetches; verify new `WHERE` and `ORDER BY` clauses have
+  a suitable query plan (an existing single-column or primary-key index, a
+  composite index placing equality predicates before range or `ORDER BY`
+  columns, a partial index for constant filters, or a justified scan on small
+  tables) justified against write overhead; and check worst-case input and
+  deep-pagination (`OFFSET` vs. keyset) scaling rather than small fixtures
+  alone.
 - Before building code, metrics or analysis on an API, log stream, dataset or
   telemetry feed, check what it was designed to record and how its pipeline
   transforms, filters, samples, truncates or flags signals (sampling windows,
   timeouts, resolution limits, upper caps, dropped idle rows). Do not treat a
   feed outside its contract as ground truth.
-- When a codebase or API uses error codes, give distinct failure branches
-  distinct error codes: never reuse or copy-paste an existing error code for a
-  different failure condition (except where an explicit external or public
-  contract defines one shared code for a class of failures), so logs and callers
-  can pinpoint which check failed.
-- Before adding a check, catch or retry for an edge case that callers keep
-  handling, see whether the interface can make that case valid and correct
-  instead: deleting something already gone is a no-op, an out-of-range slice
-  is clamped. Do this only where the new result is what every caller wants.
-  It never covers swallowing a real failure: a failure the caller must act on
-  stays loud, as the next item requires.
-- Replace rather than wrap. When nothing outside the change depends on the
-  old shape (no released interface, stored data or outside caller), update
-  every caller and keep no compatibility path, shim or migration. Delete the
-  code, files and docs the change left unused, and list them in the report.
-  Keep no second algorithm, transport or scrape that quietly takes over when
-  the first one breaks. It hides the breakage and leaves two paths to maintain.
-  Ship and prove the primary, delete the old path in the same change, and fail
-  loudly when it misses. Ordinary defaults and a second source the product
-  needs on purpose are not fallbacks.
-  When you cannot tell whether something still has a user, ask.
-- Before deleting, pruning or retiring any deployed service, serverless worker,
-  route, handler, cron job or deployment script as unused or duplicate, verify
-  the actual live deployment topology or state and any recorded deployment
-  inventory first. Never assume an entry is unused solely from in-repo
-  references or a sibling or experimental directory; ask when live deployment
-  state cannot be verified.
-- When a change touches more than three places, or an analysis repeats across
-  many files or records, write the script that does or proves it. Do
-  the first unit by hand and confirm the script reproduces it. A second run of
-  the script must change nothing and repeat no external action, such as a
-  push or a sent message.
 - A script or a worker's brief that makes many independent read requests
   (downloads, page or API fetches that do not need each other's results)
   runs several at once (start around 4 to 8), not one after another, and gives
@@ -199,15 +195,9 @@
   signal is a stalled request or a client bug; time one request on its own
   before blaming a rate limit. Keep the limits a site publishes or the task
   states, and stay serial where the site asks for it.
-- Check current official documentation when behavior depends on a version, and
-  stay compatible with the versions in use; no blind upgrades. Before landing,
-  applying or installing an upgrade of a dependency, toolchain, app, provider
-  or ACP agent, read the release notes and migration notes for every version in
-  between (the upstream source when they are thin), apply their migration steps
-  and config changes, and report: what affects this setup, fixes for bugs already hit, useful
-  additions, changes the user must make, and new features, rules or options
-  worth adopting or researching. Scale the report to the change: a patch bump
-  with no behavior change can be one line.
+
+### Tests
+
 - Write regression tests that would catch a real failure and keep tests
   proportionate to the change. Ban tautological unit tests: never recompute
   expected values with the implementation's own logic (formula-mirroring), mock
@@ -228,23 +218,52 @@
   authorization, capability checks or route/action allowlists, check every
   affected role × caller/screen path (including framework capability quirks)
   rather than relying solely on synthetic unit tests of the new check.
-- When writing or changing database queries, schema or indexes, loops over
-  growing or user-controlled data, queues, or outbound network or subprocess
-  calls, reduce work before tuning or caching: avoid N+1 queries, avoidable
-  independent sequential calls (request waterfalls, within permitted service
-  concurrency, ordering, transaction and error constraints), `COUNT(*)`
-  followed by loading the same rows, and reloading records already in memory;
-  on growing or user-controlled data, bound every `SELECT`, `UPDATE`, `DELETE`,
-  loop, queue, and outbound or subprocess call (`LIMIT` or pagination, batched
-  writes, queue caps, timeouts and output caps), and debounce or cancel
-  superseded live-input fetches; verify new `WHERE` and `ORDER BY` clauses have
-  a suitable query plan (an existing single-column or primary-key index, a
-  composite index placing equality predicates before range or `ORDER BY`
-  columns, a partial index for constant filters, or a justified scan on small
-  tables) justified against write overhead; and check worst-case input and
-  deep-pagination (`OFFSET` vs. keyset) scaling rather than small fixtures
-  alone.
-- The second time the same mistake or instruction comes up, encode it in
-  structure before prose: a type, then a lint rule, then a test or check
-  script, then a shared helper, then a runtime check. Write a rule only when
-  none of these would fail or block the mistake if it happened again.
+
+### Removals and upgrades
+
+- Replace rather than wrap. When nothing outside the change depends on the
+  old shape (no released interface, stored data or outside caller), update
+  every caller and keep no compatibility path, shim or migration. Delete the
+  code, files and docs the change left unused, and list them in the report.
+  Keep no second algorithm, transport or scrape that quietly takes over when
+  the first one breaks. It hides the breakage and leaves two paths to maintain.
+  Ship and prove the primary, delete the old path in the same change, and fail
+  loudly when it misses. Ordinary defaults and a second source the product
+  needs on purpose are not fallbacks.
+  When you cannot tell whether something still has a user, ask.
+- Before deleting, pruning or retiring any deployed service, serverless worker,
+  route, handler, cron job or deployment script as unused or duplicate, verify
+  the actual live deployment topology or state and any recorded deployment
+  inventory first. Never assume an entry is unused solely from in-repo
+  references or a sibling or experimental directory; ask when live deployment
+  state cannot be verified.
+- Check current official documentation when behavior depends on a version, and
+  stay compatible with the versions in use; no blind upgrades. Before landing,
+  applying or installing an upgrade of a dependency, toolchain, app, provider
+  or ACP agent, read the release notes and migration notes for every version in
+  between (the upstream source when they are thin), apply their migration steps
+  and config changes, and report: what affects this setup, fixes for bugs already hit, useful
+  additions, changes the user must make, and new features, rules or options
+  worth adopting or researching. Scale the report to the change: a patch bump
+  with no behavior change can be one line.
+
+### Web code
+
+- In React, avoid unnecessary effects. Derive values during render and handle
+  user actions in event handlers. Prefer supported component or library callbacks
+  when they satisfy the task. Reserve `useEffect` for necessary synchronization
+  with external systems, including subscriptions and DOM APIs. Use
+  `useLayoutEffect` only when that synchronization must finish before paint;
+  custom hooks wrapping effects need the same justification. Explain why the
+  effect is needed and preserve cleanup. Do not use effects to copy derived
+  state or sequence application logic that belongs in handlers.
+- For authenticated web or AJAX write endpoints behind a shared dispatcher,
+  prefer one central CSRF gate—requiring an allowed state-changing method such
+  as `POST`, plus either browser Fetch Metadata (`Sec-Fetch-Site: same-origin`,
+  falling back to exact same-origin `Origin`/`Referer` verification when
+  `Sec-Fetch-Site` is absent and rejecting requests where neither proves
+  same-origin) or one session-bound unpredictable request-header CSRF token
+  (with credentialed CORS permitting that header only from trusted
+  origins)—rather than bespoke per-form nonces, launcher-identity tokens or
+  clock-pinning checks repeated across every handler and modal, unless a
+  specific endpoint's threat model requires per-action binding.
