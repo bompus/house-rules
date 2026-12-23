@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- The GitHub Actions reference says how to split a release workflow so that project dependencies never run in the job that can publish.
 - `hr-benchmarking` checks the benchmark's own code for work charged to a rival, and lets small in-process operations take turns instead of waiting for a quiet machine.
 - The core rules are about 5% shorter, and seven modifiers about 8%, with every safeguard kept; some core detail moved into the reference files.
 - Closing an item in a plan over 256 KiB now moves items closed more than 7 days ago, word for word, to a history file beside the plan.

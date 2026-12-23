@@ -114,6 +114,28 @@ configuration permits only staged publishes until enabled—and complete the
 first publish within two days before a newly created configuration expires
 (otherwise delete and recreate it).
 
+### Keep dependencies away from the publish permission
+
+Every step of a job can use that job's `id-token: write` permission, so one
+compromised development dependency installed there can publish the package.
+A registry token stored for the job is exposed the same way. Split the workflow:
+
+- **Build job, without the permission.** Install dependencies, test and build
+  here. Upload only the generated files the package needs.
+- **Publish job, with the permission.** Install and run no project dependencies,
+  and pass `--ignore-scripts` to `npm publish`. Check out the tagged commit,
+  read the name and version from it, and publish from it, never a folder or
+  archive another job made. Checking such a folder first is not enough: a link,
+  an `.npmrc` or a plain `.git/HEAD` file in it can make npm publish the
+  job's credentials in the package or send them to another server.
+- **Files passed between them.** Download them into a folder of their own, so
+  they cannot replace a file of the checkout. Copy each one by name, and stop if
+  it, or a folder above it in the download, is a link. Where the repository
+  records hashes for them, stop on a mismatch; where it does not, say in the
+  pull request what a compromised build could still change.
+
+One job is enough when it installs no project dependencies.
+
 ### Outsiders' code and text
 
 Before adding or changing a workflow that an outsider's pull request, issue or
