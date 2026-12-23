@@ -57,10 +57,10 @@ review. If that skill is missing or excluded, report the limit on response-field
 assessment and use the available project standards. Do not claim the skill was
 applied or install it without authorization.
 
-Use the design heuristics below when relevant to the changed code. They are prompts to investigate maintenance problems, not a checklist that must produce findings or automatic refactoring prescriptions.
+The design heuristics below are prompts to investigate, not a checklist that must produce findings.
 
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+- **The repo overrides.** A documented repo standard always wins, including where it endorses something a heuristic would flag.
+- **Always a judgement call.** Each one is a labelled heuristic ("possible Feature Envy"), never a hard violation. Skip anything tooling already enforces.
 
 Recommend a transformation only when inspected evidence shows a concrete current
 maintenance problem and the remedy reduces it without weakening required behavior.
@@ -118,17 +118,9 @@ structure or maintainability.
 - The path or fetched contents of the spec.
 - The brief: "Report missing or partial requirements, behavior outside the requested scope, and incorrectly implemented requirements. Cite the requirement and code location for each finding. Keep findings concise, with enough evidence to assess their consequence. Where the spec is silent, what a reasonable user of this software would expect is still a requirement; grade it by its effect on that user. Before your verdict, list under `Declined to judge` every behavior in the change that you leave unjudged as out of scope, one line each with the reason, or write `none`."
 
-Ground findings in inspected code and cite their locations and applicable
-standards or requirements. Report concrete consequences; smells alone do not
-justify a new abstraction. Mark missing evidence and unassessed requirements
-explicitly rather than claiming a pass.
+Every finding cites a location and the standard or requirement it rests on, and states a concrete consequence. Mark missing evidence and unassessed requirements instead of claiming a pass.
 
-Separate defects introduced or worsened by the diff from hardening suggestions
-on pre-existing logic. Only defects the change itself introduces or worsens, an
-unmet requirement of the requested change, or missing required verification
-block the pull request; report pre-existing hardening opportunities on existing
-or adjacent callers as non-blocking follow-up notes so they stay visible without
-blocking the requested change.
+Only three things block the pull request: a defect the change introduces or worsens, an unmet requirement of the requested change, or missing required verification. Report hardening of existing or adjacent logic as a non-blocking follow-up note.
 
 ### 5. Aggregate
 
@@ -136,17 +128,15 @@ Present Standards and Spec separately. Verify delegated findings, remove
 unsupported or duplicate claims, and prioritize within each axis. Preserve the
 distinction between documented violations and heuristic suggestions.
 
-Report Impact after the two axes: what the change relies on, its real risks and
-what was ruled out, as the change-impact method describes. It never reranks
-Standards or Spec findings.
+Report Impact after the two axes, as the change-impact method describes. It never reranks their findings.
 
-Report a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes; the separation exists to prevent that reranking.
+End with a one-line summary: total findings per axis and the worst issue _within each axis_. Don't pick a winner across axes: code can follow every standard and implement the wrong thing, or the reverse, and one axis must not mask the other.
 
 Tag each surviving finding HIGH (corroborated by a second source or a directly cited requirement), MEDIUM (single inspected source), or LOW (inferred; name the check that would confirm it). Nothing is dropped on confidence alone: the operator adjudicates.
 
 Tag each finding with one actionability label, independent of the confidence tag:
 
-- `blocking` must be fixed before merge (defects the diff introduces or worsens, an unmet requirement of the requested change, or missing required verification; never pre-existing hardening of existing or adjacent logic).
+- `blocking` must be fixed before merge (one of the three above).
 - `important` should be fixed and may block, depending on context.
 - `nit` is a minor style or preference issue.
 - `suggestion` is an optional improvement worth considering.
@@ -156,9 +146,7 @@ Tag each finding with one actionability label, independent of the confidence tag
 Within each axis, order findings by actionability (`blocking` first, in the list order above), then by confidence (HIGH first).
 
 Grade actionability by the finding's effect on users, not by whether the spec
-mentions the trigger or by the implementer's stated rationale, while keeping
-pre-existing hardening suggestions on existing logic non-blocking (`suggestion`
-or follow-up note) so they stay visible without blocking the pull request. Rule on each
+mentions the trigger or by the implementer's stated rationale. Rule on each
 line of the Spec reviewer's `Declined to judge` list: promote it to a finding
 or confirm it out of scope, and show both in the report.
 
@@ -179,13 +167,6 @@ unwanted, not merely that it was declined. For each accepted finding, record
 the verifying command or one-line reason with it, so a later session can
 re-check the fix without re-deriving the finding.
 
-## Why two axes
-
-A change can pass one axis and fail the other:
-
-- Code that follows every standard but implements the wrong thing is a **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions is a **Spec pass, Standards fail.**
-
-Reporting them separately stops one axis from masking the other.
+## Code against conflicting docs
 
 When the applicable rules give existing code precedence over conflicting documentation, code that follows the existing code is an inconsistency to report, not a Standards violation. A documented legacy or migration exception still applies.

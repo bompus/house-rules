@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - `hr-agent-guidance-audit` compares two shortened sizes of a rules file, asks questions to find rules each one lost, and adds tasks with real tools.
+- `hr-code-review` and its evidence method are about 12% shorter, with every check kept.
 
 ## 0.33.0 - 2026-12-23
 
