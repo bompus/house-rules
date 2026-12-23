@@ -29,9 +29,9 @@ SQL query plans, real DOM and CSS behavior or framework capability rules. Look f
 - a real DOM check, where feasible, for UI wiring;
 - each affected role on each caller or screen when authorization, capability
   checks or allowlists are tightened, including framework capability quirks;
-- a check of live error, HTTP 4xx/5xx and slow-query logs before a deploy of
-  auth, SQL or UI-wiring changes is called clean, above all across several pull
-  requests.
+- when verifying a completed deploy of auth, SQL or UI-wiring changes, above all
+  across several pull requests, a check of live error, HTTP 4xx/5xx and slow-query
+  logs made after the deploy, before it is called clean.
 
 When a diff adds or changes queries, schema, indexes, loops over growing data,
 queues, or outbound network or subprocess calls, check four things:
@@ -92,8 +92,8 @@ fixture, changed input, expected and emitted results, and `path:line` for the
 steps. When there is none, record the
 paths and cases assessed; do not invent a failing result.
 
-Distinct failure branches emit distinct error codes, unless a public contract
-defines one shared code for that class.
+Where code emits error codes, distinct failure branches emit distinct codes, unless
+an explicit external or public contract defines one shared code for that class.
 
 ## Ground the result
 
