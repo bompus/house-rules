@@ -40,6 +40,8 @@ library's own type check does not show that failure.
 
 ## Stop new ones
 
-To see whether copies keep arriving, scan the files a commit touched and count a pair
-only when that commit added most of one function's lines. If they do, run the same
-scan on changed files before a push, and let the author record why a copy stays.
+To see whether copies keep arriving, scan the whole code base at a commit and count a
+pair only when that commit added most of one function's lines. Do not scan only the
+changed files: the original usually sits in a file the commit did not touch. If copies
+do arrive, run the same scan before a push, report the pairs that involve a changed
+file, and let the author record why a copy stays.
