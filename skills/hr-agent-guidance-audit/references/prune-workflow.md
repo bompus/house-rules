@@ -115,8 +115,9 @@ tests miss, so do not skip it or the comparison.
   one or two actions its rules require. Cover every section in the map from "Draft
   it" at least once, rare triggers included. Give each version, and no file at all,
   to every model you use, and grade the answers against those actions without
-  showing the grader which version answered. Run the current file twice first: a
-  miss that also shows up there is noise. Read every other miss. Some are strict
+  showing the grader which version answered. Run the current file twice first, to see how much
+  answers vary by themselves. Check every miss against the draft's text: variation
+  explains a wrong answer only when the rule is still there. Some are strict
   grading. One whose rule now sits in a reference is a loss unless "Check what
   moved" lets it live there. Restore the rest inline. A situation that passes with
   no file marks a rule to screen, not one to delete. Do the same for the
