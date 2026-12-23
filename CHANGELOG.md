@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - Review panels no longer treat a route as included when your bindings file omits `metered`; set `metered: false` on every route your subscription covers, or the panel skips it, as it does a metered route you have not approved.
+- `hr-maintainability-review` can run only the audit for workarounds around a missing data model concept, in one repository or several, and checks whether each problem really occurs.
 
 ## 0.33.0 - 2026-12-23
 

@@ -1,6 +1,6 @@
 ---
 name: hr-maintainability-review
-description: "Review a diff or an entire codebase for maintainability and structure, preserving behavior. Use when explicitly requested for a strict, deep or harsh maintainability review, or a whole-repository over-engineering or bloat audit. Report-only; correctness, UI quality, test coverage and measured performance need separate assessments."
+description: "Review a diff or an entire codebase for maintainability and structure, preserving behavior. Use when explicitly requested for a strict, deep or harsh maintainability review, a whole-repository over-engineering or bloat audit, or an audit for code that works around a wrong or missing data model concept. Report-only; correctness, UI quality, test coverage and measured performance need separate assessments."
 disable-model-invocation: true
 ---
 
@@ -47,6 +47,13 @@ change and what it owns now.
 
 Done when every inventoried area has an assessment or an explicit note that it was
 not reviewed. Report gaps rather than claiming a complete audit from a sample.
+
+### Missing-concept audit only
+
+When the user asks only for code that works around a wrong or missing concept
+in the data model, in one repository or several, follow
+[the missing-concept audit](references/missing-concept-audit.md) instead of the
+rest of this review.
 
 ## What to challenge
 
@@ -268,8 +275,11 @@ give the missing concept, its sites, the harm, the smallest model change, what
 that change does to visible behavior and stored data, and the strongest reason
 not to make it. The harm is an input or state that gives a wrong result, traced
 through the code and marked as run or not run, or commits that repeatedly fixed
-the same confusion. Leave out a problem with neither. Each is a separate
-decision for the user.
+the same confusion. Leave out a problem with neither. Then check whether the
+input occurs: count it in real records, configuration or logs you are allowed to
+read, or find the ordinary user action that produces it. Drop a problem that
+your check shows does not occur, and say when you could not check. Each is a
+separate decision for the user.
 
 ## Tone
 
