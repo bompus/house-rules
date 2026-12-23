@@ -40,7 +40,8 @@ export function clientArgs(args) {
   if (repeated) {
     throw new Error(`--${repeated} is given more than once`);
   }
-  if (!values["seat-agent"] || positionals.length < 2 || positionals.length > 3) {
+  const [prompt, answer] = positionals;
+  if (!values["seat-agent"] || !prompt || !answer || positionals.length > 3) {
     throw new Error("--seat-agent, a prompt file and an answer file are needed");
   }
   return { values, positionals };

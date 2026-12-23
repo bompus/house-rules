@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
+import { clientArgs } from "../scripts/client-args.mjs";
 import { SEAT_AGENTS, launchPreview, seatSpec } from "../scripts/seat-spec.mjs";
 import { exeName } from "../scripts/seat-launch.mjs";
 
@@ -993,4 +994,12 @@ test("devin and agy run as their own program, not under an interpreter", POSIX, 
       }
     }
   });
+});
+
+test("clientArgs refuses an empty or missing prompt or answer file", () => {
+  const seat = ["--seat-agent", "other"];
+  assert.deepEqual(clientArgs([...seat, "p", "o"]).positionals, ["p", "o"]);
+  for (const files of [[], ["p"], ["", "o"], ["p", ""], ["p", "o", "c", "x"]]) {
+    assert.throws(() => clientArgs([...seat, ...files]), /are needed/);
+  }
 });
