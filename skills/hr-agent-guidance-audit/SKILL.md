@@ -117,7 +117,7 @@ settles it or the resolution would loosen a prohibition or safety rule.
 
 Check links (after a deletion, over the whole repository: `bun --config=/dev/null
 --no-env-file <skill-directory>/scripts/check-anchors.ts --root <checkout>` lists links to a heading
-that does not exist; a link to a bold paragraph is not a heading anchor), invocation
+that does not exist, started on Windows from a folder without a `bunfig.toml` or `.env`; a link to a bold paragraph is not a heading anchor), invocation
 metadata and affected installer behavior. Run required
 checks and verify installed bytes where installing the files is in scope; do
 not claim runtime loading from file equality alone. Follow the repository's

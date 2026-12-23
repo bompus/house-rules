@@ -10,8 +10,8 @@
 // become anchors as GitHub makes them (Bun's own heading ids differ): lower case, punctuation dropped, spaces to
 // hyphens, repeats numbered; `<a id="…">` and `name="…"` count too.
 // A link to a missing file is not reported here. Exit 0: every anchor exists; 1: one line per broken link.
-import { readFileSync } from "node:fs";
-import { dirname, join, normalize, resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
 const FIXTURES = /(?:^|\/)fixtures?\//;
@@ -91,7 +91,7 @@ if (import.meta.main) {
       skip: { type: "string", multiple: true, default: [] },
     },
   });
-  const root = resolve(values.root);
+  const root = realpathSync(resolve(values.root));
   const listed = Bun.spawnSync(
     ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
     { cwd: root },
@@ -110,7 +110,9 @@ if (import.meta.main) {
     );
   const broken = brokenAnchors(files, (file) => {
     try {
-      return readFileSync(join(root, file), "utf8");
+      // A link in the checkout can point outside it; what it names is not read.
+      const path = realpathSync(join(root, file));
+      return path.startsWith(root + sep) ? readFileSync(path, "utf8") : null;
     } catch {
       return null;
     }

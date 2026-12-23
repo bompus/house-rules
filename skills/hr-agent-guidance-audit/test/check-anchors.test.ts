@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { anchors, brokenAnchors } from "../scripts/check-anchors.ts";
@@ -77,6 +77,21 @@ test("a new file counts before it is added to git, and an ignored one does not",
     expect(run.stderr.toString().trim().split("\n")).toEqual([
       "new.md links to #gone, which new.md has no heading for",
     ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.skipIf(process.platform === "win32")("a symlink out of the checkout is not followed", () => {
+  const dir = mkdtempSync(join(tmpdir(), "anchors-"));
+  try {
+    const root = join(dir, "root");
+    Bun.spawnSync(["git", "init", "-q", root]);
+    writeFileSync(join(dir, "outside.md"), "# Here\n");
+    symlinkSync(join(dir, "outside.md"), join(root, "linked.md"));
+    writeFileSync(join(root, "a.md"), "[x](linked.md#nope)\n");
+    const script = join(import.meta.dir, "..", "scripts", "check-anchors.ts");
+    expect(Bun.spawnSync([process.execPath, script, "--root", root]).exitCode).toBe(0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
