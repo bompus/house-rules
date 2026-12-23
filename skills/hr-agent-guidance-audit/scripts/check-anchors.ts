@@ -1,0 +1,109 @@
+#!/usr/bin/env bun
+// Fails when a relative Markdown link names a heading its target file does not have, so renaming a heading cannot
+// leave links that open the top of the page. Read-only.
+//
+//   bun check-anchors.ts [--root <checkout>] [--skip <path prefix>]...
+//
+// Reads the tracked Markdown of the checkout (default: the current folder) except test fixtures, rendered with Bun's
+// parser, so it needs Bun. `--skip` leaves out a folder, such as dated records. Headings
+// become anchors as GitHub makes them (Bun's own heading ids differ): lower case, punctuation dropped, spaces to
+// hyphens, repeats numbered; `<a id="…">` and `name="…"` count too.
+// A link to a missing file is not reported here. Exit 0: every anchor exists; 1: one line per broken link.
+import { readFileSync } from "node:fs";
+import { dirname, join, normalize, resolve } from "node:path";
+import { parseArgs } from "node:util";
+
+const FIXTURES = /(?:^|\/)fixtures?\//;
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"' };
+const plain = (html: string): string =>
+  html.replace(/&(amp|lt|gt|quot);/g, (_, name: string) => ENTITIES[name]!);
+
+/** Every anchor a Markdown file offers, worked out from the rendered headings as GitHub does. */
+export function anchors(text: string): Set<string> {
+  const html = Bun.markdown.html(text);
+  const seen = new Map<string, number>();
+  const found = new Set<string>();
+  for (const [, id] of html.matchAll(/<a\s[^>]*(?:id|name)="([^"]+)"/g)) {
+    found.add(plain(id!));
+  }
+  for (const heading of html.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)) {
+    const slug = plain(heading[2]!.replace(/<[^>]+>/g, ""))
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, "")
+      .replaceAll(" ", "-");
+    const count = seen.get(slug) ?? 0;
+    seen.set(slug, count + 1);
+    found.add(count === 0 ? slug : `${slug}-${count}`);
+  }
+  return found;
+}
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text; // a bare `%`, which a browser also takes as it is
+  }
+}
+
+/** Relative links with an anchor, as rendered, so code is never read as a link. */
+export function anchorLinks(text: string): { path: string; anchor: string }[] {
+  return [...Bun.markdown.html(text).matchAll(/<a\s[^>]*href="([^"#]*)#([^"]+)"/g)]
+    .filter(([, path]) => !/^(?:[a-z][a-z+.-]*:|~|\/)/i.test(path!))
+    .map(([, path, anchor]) => ({ path: decoded(plain(path!)), anchor: decoded(plain(anchor!)) }));
+}
+
+export function brokenAnchors(files: string[], read: (file: string) => string | null): string[] {
+  const cache = new Map<string, Set<string> | null>();
+  const of = (file: string) => {
+    if (!cache.has(file)) {
+      const text = read(file);
+      cache.set(file, text === null ? null : anchors(text));
+    }
+    return cache.get(file)!;
+  };
+  return files.flatMap((file) =>
+    anchorLinks(read(file) ?? "").flatMap(({ path, anchor }) => {
+      const target = path === "" ? file : normalize(join(dirname(file), path));
+      const offered = target.endsWith(".md") ? of(target) : null;
+      return offered === null || offered.has(anchor)
+        ? []
+        : [`${file} links to ${path}#${anchor}, which ${target} has no heading for`];
+    }),
+  );
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({
+    options: {
+      root: { type: "string", default: "." },
+      skip: { type: "string", multiple: true, default: [] },
+    },
+  });
+  const root = resolve(values.root);
+  const listed = Bun.spawnSync(["git", "ls-files", "-z", "--", "*.md"], { cwd: root });
+  if (listed.exitCode !== 0) {
+    throw new Error(listed.stderr.toString());
+  }
+  const files = listed.stdout
+    .toString()
+    .split("\0")
+    .filter(
+      (file) =>
+        file !== "" &&
+        !FIXTURES.test(file) &&
+        !values.skip.some((prefix) => file.startsWith(prefix)),
+    );
+  const broken = brokenAnchors(files, (file) => {
+    try {
+      return readFileSync(join(root, file), "utf8");
+    } catch {
+      return null;
+    }
+  });
+  if (broken.length > 0) {
+    console.error(broken.join("\n"));
+  }
+  process.exitCode = broken.length > 0 ? 1 : 0;
+}
