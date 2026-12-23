@@ -2,13 +2,6 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
-
-### Changed
-
-- Review panels no longer treat a route as included when your bindings file omits `metered`; set `metered: false` on every route your subscription covers, or the panel skips it, as it does a metered route you have not approved.
-- `hr-maintainability-review` can run only the audit for workarounds around a missing data model concept, in one repository or several, and checks whether each problem really occurs.
-
 ## 0.33.0 - 2026-12-23
 
 ### Added
@@ -23,6 +16,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- **Action needed if you use review panels:** a route whose bindings entry omits `metered` now follows your policy for metered routes, so the panel skips it unless you approve it for the run, and always under `included-only`. Set `metered: false` on every route your subscription covers to use it as before.
 - The core rules are about 2% shorter, with every safeguard kept; some detail moved into the reference files.
 - Performance figures people read use rates per second, ms or seconds and plain multiples, never µs. Comparison tables put the project first and order competitors by result, or alphabetically when a table covers many measurements.
 - Pull requests that affect performance show figures for each kind of input, what got slower, and proof that results did not change; `hr-perf-simplify`, `hr-writing-pr` and `hr-code-review` ask for them.
@@ -32,7 +26,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Closing an item in a plan over 256 KiB now moves items closed more than 7 days ago, word for word, to a history file beside the plan.
 - `hr-perf-simplify` looks for 100x gains and whole subsystems to remove before incremental tuning, and tests large redesigns with small prototypes.
 - `hr-benchmarking` lets small in-process operations take turns instead of waiting for a quiet machine, and covers small-timing traps, processors with fast and slow cores, shared machines, interrupted comparisons, checking the benchmark's own code for work charged to a rival, and transcript proof that a tested skill was opened.
-- `hr-maintainability-review` looks for workarounds that exist because the data model lacks a concept, and reports the ones whose fix changes behavior as separate decisions.
+- `hr-maintainability-review` looks for workarounds that exist because the data model lacks a concept, checks whether each problem really occurs, and reports fixes that change behavior as separate decisions. It can run only this audit, in one repository or several.
 - `hr-test-audit` asks for a failing test for each essential part of a fix, and for generated inputs on parsers and encode/decode pairs.
 - `hr-lean-plan` asks who would notice a failure before cutting a safeguard.
 - `hr-writing-for-agents` tests a skill by what an agent does instead of menu choices, with enough runs for small differences and a real case beside invented ones.
