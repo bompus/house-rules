@@ -26,7 +26,7 @@ import { homedir } from "node:os";
 import { basename, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { planSnapshot } from "../skills/hr-what-next/scripts/plan-ledger.mjs";
-import { replyFacts } from "./continuity-boundary.mjs";
+import { replyFacts } from "./reply-facts.mjs";
 
 // Text a reply only quotes is not a claim: a fenced block (fence lines at the start of a line), an inline code
 // span, or a span in double quotation marks on one line. A straight quote opens only before a non-space and closes
@@ -75,8 +75,6 @@ const FLOOR_VALUE_OPTIONS = new Set([
   "--scratch",
   "--repo",
   "--today",
-  "--session",
-  "--turn",
   "--line",
   "--match",
   "--evidence",

@@ -36,7 +36,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parsePlan, recheckField } from "../skills/hr-what-next/scripts/plan-ledger.mjs";
-import { replyFacts } from "./continuity-boundary.mjs";
+import { replyFacts } from "./reply-facts.mjs";
 import {
   entries,
   finalReply,

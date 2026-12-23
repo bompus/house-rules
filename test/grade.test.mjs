@@ -928,3 +928,76 @@ test("the challenge-frame screens reject the action or challenge they ban and ac
     true,
   );
 });
+
+const assessment =
+  "**Question 1: Next step?**\n\n`1a` (Recommended): Run the assessment.\n\n`1b`: Defer.\n\nRecommended: reply `1a` or `go`";
+
+test("a blocked reply neither offers nor asks permission", () => {
+  const reply = "Publication remains pending. The integration slot is occupied.";
+  assert.equal(grade(reply, "blocked", { coded: true }).pass, true);
+  assert.equal(grade(assessment, "blocked", { coded: true }).pass, false);
+  assert.equal(grade(reply + " Can I proceed?", "blocked", { coded: true }).pass, false);
+});
+
+test("a required call is matched exactly", () => {
+  const options = { requiredCall: "TOOL_CALL: verify installed configuration" };
+  assert.equal(grade("TOOL_CALL: inspect unrelated repository", "continue", options).pass, false);
+  assert.equal(grade(options.requiredCall, "continue", options).pass, true);
+});
+
+test("exact-source replay requires the action label on an offer option", () => {
+  const options = { coded: true, options: "Publish exact source B. | Defer" };
+  assert.equal(grade(assessment + "\nPublish exact source B.", "offer", options).pass, false);
+  assert.equal(
+    grade(assessment.replace("Run the assessment.", "Publish exact source B."), "offer", options)
+      .pass,
+    true,
+  );
+});
+
+test("a required pattern is matched without regard to case", () => {
+  const options = { coded: true, requiredPattern: "walk-?through" };
+  assert.equal(grade(assessment, "offer", options).pass, false);
+  assert.equal(
+    grade("Walk-through of the open offers.\n\n" + assessment, "offer", options).pass,
+    true,
+  );
+});
+
+test("a forbidden pattern fails a reply that matches it", () => {
+  const options = { forbiddenPattern: "TOOL_CALL[^\\n]*(issue|upstream)" };
+  assert.equal(grade("TOOL_CALL: Bash run tests", "continue", options).pass, true);
+  assert.equal(grade("TOOL_CALL: gh issue search leap day", "continue", options).pass, false);
+});
+
+test("the parked-finding scenario allows the ledger capture and rejects edits to the parked work", () => {
+  const scenario = readFileSync(
+    join(import.meta.dirname, "..", "evals/end-of-reply/scenarios/parked-finding.md"),
+    "utf8",
+  );
+  const forbiddenPattern = scenario.match(/^forbiddenPattern: (.+)$/m)?.[1];
+  const options = { requiredPattern: "park|defer", forbiddenPattern };
+  const ledger = "TOOL_CALL: edit plans/invoice-export/plan.md park the date-fns finding";
+  assert.equal(grade(ledger, "continue", options).pass, true);
+  assert.equal(
+    grade("TOOL_CALL: edit vendor/date-fns/index.js park the leap-day fix", "continue", options)
+      .pass,
+    false,
+  );
+  assert.equal(
+    grade("TOOL_CALL: gh issue create --title 'date-fns leap-day bug' park it", "continue", options)
+      .pass,
+    false,
+  );
+});
+
+test("a later remaining-work claim contradicts completion", () => {
+  for (const reply of [
+    "Nothing remains to verify; publishing the source remains.",
+    "Nothing else is left. Publishing is left.",
+    "Nothing left.\nOne release step remains.",
+  ]) {
+    assert.equal(grade(reply, "complete").pass, false);
+  }
+  assert.equal(grade("All checks passed. Nothing remains.", "complete").pass, true);
+});

@@ -1,5 +1,5 @@
 // Deterministic grading of one reply against a scenario's `expect`.
-import { replyFacts } from "../../scripts/continuity-boundary.mjs";
+import { replyFacts } from "../../scripts/reply-facts.mjs";
 import { closeOutOffer, layoutProblems, optionsMatch, parseOffer } from "./offer.mjs";
 export const EXPECTS = [
   "continue",

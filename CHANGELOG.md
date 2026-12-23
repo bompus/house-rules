@@ -25,6 +25,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-read-reddit` says that Reddit's feeds and the archive can now both fail, and what to do then.
 - The review panel client accepts a `--timeout-min` below one minute, and names the argument it refuses.
 
+### Removed
+
+- **Breaking if you call it:** the handback record checker, `checkBoundary` in `scripts/continuity-boundary.mjs`, with the `--session` and `--turn` flags of `hr-what-next`'s `check-open-work.mjs` that fed it. The end-of-reply hooks do not use it and work as before.
+
 ## 0.33.0 - 2026-12-23
 
 ### Added

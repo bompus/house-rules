@@ -48,7 +48,6 @@ import {
   droppedByUserUnasked,
   LEDGER_KIB,
   parsePlan,
-  planSnapshot,
   recheckField,
 } from "./plan-ledger.mjs";
 import { spawnSync } from "node:child_process";
@@ -86,11 +85,10 @@ import { basename, dirname, join, resolve, sep } from "node:path";
  * @property {boolean} [invalidPlan]
  * @property {boolean} [closeOutDue]
  * @property {string} [archived]
- * @property {{ version: number, sessionId: string, turnId: string | null } & ReturnType<typeof planSnapshot>} [reconciliation]
  */
 
 const usage =
-  "usage: check-open-work.mjs <plan.md> [--checkout <path>]... [--app-managed <path>]... [--scratch <dir>] [--repo <owner/repo>] [--offline] [--today <YYYY-MM-DD>] [--archive] [--json] [--session <id> --turn <id>]\n" +
+  "usage: check-open-work.mjs <plan.md> [--checkout <path>]... [--app-managed <path>]... [--scratch <dir>] [--repo <owner/repo>] [--offline] [--today <YYYY-MM-DD>] [--archive] [--json]\n" +
   'The output lists deferred items whose trigger is only the user\'s own action ("user selects", "user asks for the backlog") as "awaiting your yes/no"; this is a text match, see the header.';
 // An unbuilt stage of work the user approved (a later phase, "PR N"): an open line that starts this way, never a deferred one.
 const UNBUILT_STAGE = /^approved,? not built\b/i;
@@ -165,8 +163,6 @@ function parseArguments(argv) {
     today: new Date().toLocaleDateString("sv"),
     archive: false,
     json: false,
-    sessionId: /** @type {string | null} */ (null),
-    turnId: /** @type {string | null} */ (null),
   };
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index] ?? "";
@@ -177,25 +173,13 @@ function parseArguments(argv) {
     } else if (argument === "--offline") {
       options.offline = true;
     } else if (
-      [
-        "--checkout",
-        "--app-managed",
-        "--scratch",
-        "--repo",
-        "--today",
-        "--session",
-        "--turn",
-      ].includes(argument)
+      ["--checkout", "--app-managed", "--scratch", "--repo", "--today"].includes(argument)
     ) {
       const value = argv[++index];
       if (!value) {
         throw new Error(`${argument} needs a value\n${usage}`);
       }
-      if (argument === "--session") {
-        options.sessionId = value;
-      } else if (argument === "--turn") {
-        options.turnId = value;
-      } else if (argument === "--checkout") {
+      if (argument === "--checkout") {
         options.checkouts.push(value);
       } else if (argument === "--app-managed") {
         options.appManaged.push(value);
@@ -220,12 +204,6 @@ function parseArguments(argv) {
   }
   if (!options.plan) {
     throw new Error(usage);
-  }
-  if (Boolean(options.sessionId) !== Boolean(options.turnId)) {
-    throw new Error("--session and --turn must be supplied together");
-  }
-  if (options.sessionId && options.archive) {
-    throw new Error("a reconciliation receipt cannot archive its plan");
   }
   return options;
 }
@@ -726,16 +704,6 @@ async function run(options) {
     findings: [],
     warnings: [],
     errors: [...plan.errors],
-    ...(options.sessionId
-      ? {
-          reconciliation: {
-            version: 1,
-            sessionId: options.sessionId,
-            turnId: options.turnId,
-            ...planSnapshot(planText),
-          },
-        }
-      : {}),
   };
   const open = plan.items.filter((item) => item.mark === " " || item.mark === "~");
   report.open = open.map(row);
@@ -907,13 +875,6 @@ async function main() {
     process.exit(1);
   }
   const code = report.errors.length ? 1 : report.findings.length || report.open.length ? 2 : 0;
-  if (report.reconciliation) {
-    Object.assign(report.reconciliation, {
-      exit: code,
-      errors: report.errors,
-      findings: report.findings,
-    });
-  }
   if (options.json) {
     console.log(JSON.stringify({ exit: code, ...report }, null, 2));
   } else {

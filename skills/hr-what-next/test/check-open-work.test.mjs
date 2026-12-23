@@ -1374,3 +1374,14 @@ test("an audit dated after today is reported, not counted as fresh", () => {
     expect.stringContaining("dated after today"),
   ]);
 });
+
+test.skipIf(process.platform === "win32")("runs when started through a symlink", () => {
+  const { notes, plan } = setup({ ledger: ["- [ ] Open item"] });
+  const link = join(notes, "floor.mjs");
+  symlinkSync(script, link);
+  const run = spawnSync(process.execPath, [link, plan, "--offline", "--json"], {
+    encoding: "utf8",
+  });
+  expect(run.status).toBe(2);
+  expect(JSON.parse(run.stdout).open).toHaveLength(1);
+});
