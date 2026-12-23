@@ -8,8 +8,12 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - The core rules are about 14% shorter than in 0.32.0 and 20 opt-in modifiers are shorter too. Details that left the always-loaded text are in the reference files.
 - `hr-agent-guidance-audit` compares two shortened sizes of a rules file, asks questions to find rules each one lost, reads the removed lines for dropped conditions, and adds tasks with real tools.
-- `hr-code-review` and its evidence method are about 12% shorter, with every check kept.
+- `hr-code-review` and its evidence method are about 12% shorter.
 - The landing, squash landing and cross-session relay references are shorter.
+
+### Fixed
+
+- If you installed from `main` on 2026-12-23, sync again. The first shorter rules dropped some conditions, which are back: a landing offer counts only when you pick it, a worktree stays when a cleanup check cannot run, a mixed batch of live-data changes rolls back as a whole, and an upstream pull request is reviewed on its final diff.
 
 ## 0.33.0 - 2026-12-23
 
