@@ -84,12 +84,14 @@ model changes; a fixed schedule spends model runs on rules that have not changed
 ## Rewrite the whole file
 
 A bold target finds repeated and merged-away text that sentence edits leave in
-place, but it also drops rules without the author noticing. The blind review and
-the comparison are what make it safe, so do not skip them.
+place, but it also drops rules without the author noticing. The blind review finds losses that passing
+tests miss, so do not skip it or the comparison.
 
-- **Draft it.** Aim for half the bytes. Write the full composed draft in your
-  notes, leaving the sources alone, so the saving is measured rather than
-  estimated. Apply "Check against vendor guidance" and "Recommend opt-ins" from
+- **Draft it.** Aim for half the bytes. To learn how far the text can go, also
+  draft an aggressive version (under a fifth of the bytes) and carry both through
+  the checks below. Measure each draft: a model asked to halve a long file can stop near 60%, so work one section at a time and report the size reached.
+  Write the full composed draft in your notes, leaving the sources alone, so the
+  saving is measured rather than estimated. Apply "Check against vendor guidance" and "Recommend opt-ins" from
   the steps above now, so no wording changes after the review. Map every current
   section to its place in the draft, and keep the headings other files point at
   or list each pointer that must change.
@@ -99,23 +101,43 @@ the comparison are what make it safe, so do not skip them.
   leaked secrets, wrong data writes or unapproved publishing inline.
   Where some hosts load only part of the file, compare what each one loads before
   and after: a sentence that repeats elsewhere may be the only copy a host sees.
-- **Have another vendor's model look for losses.** Give it both files and the
-  references, and ask for every requirement, exception or trigger that is
+- **Have another vendor's model look for losses.** For each draft, give it the
+  current file, that draft and the references, and ask for every requirement, exception or trigger that is
   missing, weakened, broadened or contradicted, with quotes. Do not pass on your
   own list of losses: unlike other second-model audits, this read should be
   blind. Expect real ones, including in sections you marked as unchanged. Check
   each claim against both files and the references, then restore the confirmed
   ones in the shortest wording that keeps the rule. With no other vendor's model
   available, tell the user before adopting and record the gap.
+- **Ask what each version still says.** A capable model does many tasks well with
+  no rules, so a short file can pass every task and still have lost rules. Have a
+  model write about 40 everyday situations from the current file, each with the
+  one or two actions its rules require. Cover every section in the map from "Draft
+  it" at least once, rare triggers included. Give each version, and no file at all,
+  to every model you use, and grade the answers against those actions without
+  showing the grader which version answered. Run the current file twice first: a
+  miss that also shows up there is noise. Read every other miss. Some are strict
+  grading. One whose rule now sits in a reference is a loss unless "Check what
+  moved" lets it live there. Restore the rest inline. A situation that passes with
+  no file marks a rule to screen, not one to delete. Do the same for the
+  references, skills and agent definitions the draft shortens, because the
+  smallest size that holds differs from file to file.
 - **Compare the current file with the corrected draft.** Run the end-of-reply
   scenarios, plus scenarios for each guardrail the draft touches, on every model
   that loads the file. In house-rules that is `evals/end-of-reply/run.mjs`, with
   the leak check and run counts from "Screen for unnecessary rules". `--baseline`
   adds a no-rules control: a guardrail scenario that passes without rules says
-  nothing about the draft. Read the failures in both arms before counting them,
-  since a grader that matches words fails correct replies, and apply any grading
-  correction to both arms.
-- **Land it one layer at a time.** For each layer, compose the file, repeat the
+  nothing about the draft. Add a few tasks with real tools, where the rules meet
+  a repository, a database, a running process or a post to a public project, and
+  grade the state left behind, not the reply. Give each run its own home directory,
+  checkout, data files and ports, and stand-ins for outside services with no route
+  to the live ones. Read the
+  failures in every arm before counting them, since a grader that matches words
+  fails correct replies, and apply any grading correction to all arms. When every
+  run of one version fails the same check, suspect the test setup first: runs that
+  share a port favor whichever starts first.
+- **Land it one layer at a time.** Land the smallest version with no confirmed loss
+  left and no guardrail worse than the current file, or none. For each layer, compose the file, repeat the
   comparison and stop if a guardrail does worse. Then run the full test suite,
   land through the repository's path, and adopt and install the revision wherever
   it is pinned. Report the size totals, the comparison, what the review restored
