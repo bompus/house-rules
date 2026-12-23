@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - The npm page has search keywords and the same description as the GitHub page.
+- When you ask for a set of replacements or ideas to be evaluated, `hr-benchmarking` brings each one with a measured gain back to you as a choice instead of rejecting it on its own.
 
 ## 0.33.0 - 2026-12-23
 
