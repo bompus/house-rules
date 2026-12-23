@@ -17,6 +17,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-code-review` explains how a Claude Code reviewer subagent can skip your global rules, and which rules it then needs in its own definition.
 - The repository-work reference warns that `set -e` does not stop a command in Claude Code's shell tool, and that a check started from a git hook can read the wrong repository.
 - The implementation economy reference is grouped by kind of work, so an agent can read only the parts its change touches.
+- **Check this if you use `land-when-done`:** it now says plainly that a pull request merges once its required checks pass and its review findings are answered. Before, its last line could be read as waiting for your word.
+- `hr-writing-pr` asks before closing a pull request that a new one replaces, as `hr-pr-followup` already did.
+- `hr-maintainability-review` and `hr-plain-prose` give the same test for a code comment, and `hr-plain-prose` leaves dashes in interface text to `hr-better-typography`.
+- `hr-read-reddit` says that Reddit's feeds and the archive can now both fail, and what to do then.
 
 ## 0.33.0 - 2026-12-23
 

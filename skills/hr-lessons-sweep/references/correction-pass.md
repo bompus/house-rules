@@ -8,10 +8,11 @@ proposal waits for the user's selection.
 ## 1. Pick sessions
 
 The bundled condenser reads Claude Code transcripts; other hosts' stores need
-their own. Name the sessions, or take recent ones:
+their own. Name the sessions, or take recent ones from the default folder and any
+other Claude configuration folder in your home directory:
 
 ```
-find ~/.claude/projects -name '*.jsonl' -mtime -7 ! -path '*subagents*'
+find ~/.claude*/projects -name '*.jsonl' -mtime -7 ! -path '*subagents*'
 ```
 
 Condense each one into a scratch folder on disk, outside the repository:

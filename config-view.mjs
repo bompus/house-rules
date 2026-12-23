@@ -90,7 +90,7 @@ export function renderHelp() {
     "  Selection",
     "    --enable-modifier <name>    --disable-modifier <name>",
     "    --enable-skill <name>       --disable-skill <name>",
-    "    --questions default|plain|coded|cards",
+    "    --questions core|default|plain|coded|cards",
     "    --panel-file <json>        Replace portable panel preferences (preview/set)",
     "    --expect-panel <revision>  Require reviewed panel input when applying",
     "",

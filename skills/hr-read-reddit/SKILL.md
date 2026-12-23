@@ -14,8 +14,10 @@ comments; do not present it as an exhaustive thread.
 [Reddit's announcement](https://www.reddit.com/r/modnews/comments/1wubgvt/continuing_our_infrastructure_updates_whats/)
 says RSS support would end on November 13, 2026, so a feed request can fail. Try the feeds
 below, report any retrieval failure and use the fallbacks below when one fails; do
-not assume a feed is supported. On that day search feeds answered
-HTTP 403 while a thread feed still answered.
+not assume a feed is supported. On December 23, 2026 the thread and search feeds
+answered HTTP 404 and the archive behind the thread fallback HTTP 500, so every
+route of the script can be down at once. Then use web search and say that the
+thread itself was not read.
 
 Read feeds with:
 

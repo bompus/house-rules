@@ -136,12 +136,13 @@ rest of this review.
   Propose deleting what no consumer needs. When a consumer depends on one, the
   real behavior is missing: report it under **Other assessments** as a
   correctness concern, without guessing at the contract the code never showed.
-- **Comments on the project's own code.** A comment earns its place for a
-  license header, behavior forced by an external dependency, platform or
-  protocol, a formatter directive, a public API doc comment, or a link to an
-  issue or RFC that explains a constraint the code cannot express. A comment
-  that explains surprising code the project wrote is a signal to restructure
-  it: rename, extract, add a type or simplify, then delete the comment.
+- **Comments on the project's own code.** A comment earns its place by
+  saying what the code cannot: a reason, constraint or invariant the code does
+  not show, behavior forced by an external dependency, platform or protocol, a
+  link to the issue or RFC behind it, a license header, a formatter directive or
+  a doc comment. A comment that only explains how confusing code works is a
+  signal to restructure it: rename, extract, add a type or simplify, then delete
+  the comment.
 
 ## Look for code that disappears
 

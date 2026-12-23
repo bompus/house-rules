@@ -15,7 +15,7 @@ metadata:
 
 This skill runs a cross-discipline review. It routes the interface to each `hr-better-*` skill, collects their evidence and consolidates one ranked verdict.
 
-Orchestration is all it owns. Accessibility rules belong to `hr-better-accessibility`, structure to `hr-better-layout`, copy to `hr-better-writing`, type to `hr-better-typography`, color to `hr-better-colors`, visual polish and motion to `better-ui`, which is not vendored here. Never duplicate or override their rules here.
+Orchestration is all it owns. Accessibility rules belong to `hr-better-accessibility`, structure to `hr-better-layout`, copy to `hr-better-writing`, type to `hr-better-typography`, color to `hr-better-colors`. Visual polish and motion have no owner here, so say they were not reviewed. Never duplicate or override their rules here.
 
 Change-scoped review of uncommitted work, branches and pull requests belongs to `hr-code-review`.
 
@@ -60,7 +60,6 @@ Review in this order so foundational failures are not hidden by polish:
 3. `hr-better-writing`
 4. `hr-better-typography`
 5. `hr-better-colors`
-6. `better-ui` (not vendored: always `Not reviewed`)
 
 From a domain skill loaded here, take its principles, its references and its verification checks. Its severity ladder and its format are for standalone use; the consolidated format, shared severity and finding cap in this file replace them.
 

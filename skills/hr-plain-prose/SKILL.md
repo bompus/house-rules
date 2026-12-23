@@ -134,7 +134,8 @@ one-liners.
 
 ## Fix the punctuation
 
-- **Em dashes.** Leave them out of any prose a person reads. At the spot
+- **Em dashes.** Leave them out of any prose a person reads, except interface
+  text, which follows `hr-better-typography`. At the spot
   where one would sit, end the sentence and start another, or use a comma. No
   other mark may take its role, which rules out en dashes, spaced hyphens,
   ellipses, colons inside a sentence and parenthetical asides. Do not contort

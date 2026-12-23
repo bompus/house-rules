@@ -44,8 +44,8 @@ regression is the named test beside its enumeration.
 When a test separates two states, such as fixed and unfixed or live source and
 fallback, name the ruled-out state first. At least one assertion must be false
 in that state. Then run the test against it by reverting the change, stubbing
-the branch or pointing the fixture at the fallback. The litmus above cannot
-catch a test that passes both ways.
+the branch or pointing the fixture at the fallback. Asking whether
+a stub would still pass cannot catch a test that passes both ways.
 
 Changing an existing test so it checks less counts as removing it: deleting or
 skipping it, loosening an assertion, or rewriting an expected value to match new

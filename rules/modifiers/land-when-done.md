@@ -7,6 +7,8 @@ core: true
 ## Landing by default
 
 This is your standing direction under § Landing: authorized repository work
-includes landing it. A repository that lands by direct push gets the push
-without asking again.
-A pull request merges on the user's direction, per task or standing.
+includes landing it, without asking again. A pull request merges once its
+required checks pass and its review findings are fixed or
+answered, with their threads resolved. A repository that
+lands by direct push gets the push. A hold from the user, or repository guidance
+that wants a go first, still wins.

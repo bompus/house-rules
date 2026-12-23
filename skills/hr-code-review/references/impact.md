@@ -2,7 +2,7 @@
 
 Loaded by `hr-code-review` for its Impact section.
 
-The diff shows what changed. This skill asks what else depends on the old
+The diff shows what changed. This section asks what else depends on the old
 behavior, and whether the change is safe for a reason someone has seen work.
 Follow project guidance for commands, test runners and domain safeguards.
 
