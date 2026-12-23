@@ -48,8 +48,8 @@ reviews:
           changes may stay under `Unreleased` until a release batch is ready;
           do not require a version or tag per
           pull request. Also FAIL if it adds, removes or
-          renames a modifier or a skill and does not update the matching table
-          in `README.md`. PASS otherwise.
+          renames a modifier or a skill and does not update the matching
+          catalog, `docs/modifiers.md` or `docs/skills.md`. PASS otherwise.
 
 knowledge_base:
   code_guidelines:

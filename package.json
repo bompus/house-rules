@@ -1,7 +1,16 @@
 {
   "name": "@bompus/house-rules",
   "version": "0.33.0",
-  "description": "Composable working rules and skills for AI coding agents",
+  "description": "One set of rules and skills for all your AI coding agents, shared across repositories",
+  "keywords": [
+    "agent-skills",
+    "agents-md",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "coding-agents",
+    "cursor"
+  ],
   "homepage": "https://github.com/bompus/house-rules#readme",
   "license": "MIT",
   "repository": {
