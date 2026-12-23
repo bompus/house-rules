@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { parsePlan, planSnapshot } from "../scripts/plan-ledger.mjs";
 
 const script = join(import.meta.dirname, "..", "scripts", "done-when.mjs");
@@ -509,3 +510,23 @@ test("an unmatched backtick run is literal and does not expose a marker inside a
     undefined,
   ]);
 });
+
+posixOnly(
+  "a plan that cannot be written is reported as unchanged, with nothing marked done",
+  () => {
+    const { plan } = setup(["- [ ] a: land done-when: pr-merged acme/tool#1"]);
+    const { env } = fakeGh({ "acme/tool#1": "merged" });
+    chmodSync(dirname(plan), 0o500);
+    try {
+      // Root ignores the mode, so there is nothing to refuse the write.
+      if (process.getuid?.() !== 0) {
+        const result = run(env, plan, "--apply");
+        expect(result.code).toBe(1);
+        expect(result.out).not.toContain("marked done");
+        expect(lines(plan)[5]).toMatch(/^- \[ \] a:/);
+      }
+    } finally {
+      chmodSync(dirname(plan), 0o700);
+    }
+  },
+);

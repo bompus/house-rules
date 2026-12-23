@@ -5,16 +5,15 @@
 // A clause is `done-when: <condition>[; <condition>]`, each condition one of `pr-merged owner/repo#n`,
 // `issue-closed owner/repo#n` or `path-absent <absolute or ~/ path>`, and every condition must hold.
 // Each line prints as `L<n> closeable|pending|error: <evidence>`. Without --apply nothing is written. With
-// --apply a closeable line is closed in place through close-ledger-line.mjs, with the evidence found and only
+// --apply every closeable line is closed in place in one write, as close-ledger-line.mjs closes it, with the evidence found and only
 // while the line still reads as it did when it was evaluated. A lookup that fails, a reference GitHub does not
 // know, a pull request named as an issue (or the reverse) and a path that cannot be read are errors: an error
 // is never closeable. A path is absent only when the system says it does not exist (ENOENT or ENOTDIR).
 // Exit 0: nothing failed; 1: an error row, a refused close or invalid input.
-import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { archiveAfterClose, closeLine, writePlan } from "./close-ledger-line.mjs";
 import { githubStates } from "./github-state.mjs";
 import { parsePlan } from "./plan-ledger.mjs";
 
@@ -162,29 +161,48 @@ async function main() {
     console.error(/** @type {Error} */ (error).message);
     process.exit(1);
   }
-  let failed = false;
-  const closer = join(import.meta.dirname, "close-ledger-line.mjs");
+  let failed = rows.some((row) => row.status === "error");
+  /** @type {Map<Row, string>} */
+  const outcomes = new Map();
+  let changed = false;
+  if (options.apply) {
+    try {
+      // Read again: the lookups took time, and a line rewritten since is refused below.
+      let text = readFileSync(options.plan, "utf8");
+      for (const row of rows.filter(({ status }) => status === "closeable")) {
+        try {
+          const result = closeLine(text, {
+            line: String(row.line),
+            expectExact: row.raw,
+            evidence: `done-when held: ${row.evidence}`,
+          });
+          text = result.text;
+          changed ||= result.changed;
+          outcomes.set(row, result.message);
+        } catch (error) {
+          outcomes.set(row, /** @type {Error} */ (error).message);
+          failed = true;
+        }
+      }
+      if (changed) {
+        writePlan(options.plan, text);
+      }
+    } catch (error) {
+      console.error(`nothing was closed: ${/** @type {Error} */ (error).message}`);
+      outcomes.clear();
+      changed = false;
+      failed = true;
+    }
+  }
   for (const row of rows) {
     console.log(`L${row.line} ${row.status}: ${row.evidence}`);
-    failed ||= row.status === "error";
-    if (options.apply && row.status === "closeable") {
-      const run = spawnSync(
-        process.execPath,
-        [
-          closer,
-          options.plan,
-          "--line",
-          String(row.line),
-          "--expect-exact",
-          row.raw,
-          "--evidence",
-          `done-when held: ${row.evidence}`,
-        ],
-        { encoding: "utf8" },
-      );
-      console.log((run.stdout.trim() || run.stderr.trim()).replace(/^/gm, "  "));
-      failed ||= run.status !== 0;
+    const outcome = outcomes.get(row);
+    if (outcome) {
+      console.log(`  ${outcome}`);
     }
+  }
+  if (changed) {
+    await archiveAfterClose(options.plan);
   }
   process.exit(failed ? 1 : 0);
 }
