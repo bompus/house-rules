@@ -95,6 +95,10 @@ remote but not one moved to an ancestor of the head, so check again when the rem
 
 When no test ran, verify the count and explain it; a pipe can also hide failures or stop a run early.
 
+In Claude Code's shell tool, a top-level `set -e` does not stop the command: the lines after a failure still run. Chain the steps with `&&`, add `|| exit 1`, or put them in a script file, above all when a commit, push, merge or delete follows a check.
+
+A check started from a git hook inherits git's own variables, such as `GIT_DIR` and `GIT_INDEX_FILE`, so its git calls can read another repository than the one it checks. Unset the ones that point at a repository before it runs git (`git rev-parse --local-env-vars` lists them beside configuration ones you may want to keep), unless it means to read the commit being made.
+
 Before the first check in a fresh worktree or clone, install the locked dependencies (for a Bun project, `bun install --frozen-lockfile`) and confirm that the host tools the check calls are on `PATH`; name each missing tool up front instead of letting a step fail with "command not found" (exit 127).
 
 For fixes intended for pull requests, try the simplest adequate change first;

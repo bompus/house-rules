@@ -259,6 +259,10 @@ const MOVED = {
     "For fixes intended for pull requests, try the",
     "When it affects performance, it shows what [the",
     "Do not run a formatter where the repository",
+    "In Claude Code's shell tool, a top-level `set",
+    "Chain the steps with `&&`, add `|| exit",
+    "A check started from a git hook inherits git's",
+    "Unset the ones that point at a repository before",
   ],
   "Coordination and isolation": [
     "### Processes",

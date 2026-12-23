@@ -9,6 +9,9 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The npm page has search keywords and the same description as the GitHub page.
 - When you ask for a set of replacements or ideas to be evaluated, `hr-benchmarking` brings each one with a measured gain back to you as a choice instead of rejecting it on its own.
 - `hr-rust` explains how to use Bun's Rust crates in your own project, with speeds measured outside Bun: zstd is as fast as the C library or up to 3 times as fast, and CRC-32 is slower than `crc32fast`.
+- `hr-extract-shared-steps` explains how to find copied functions with jscpd and which copies to leave alone.
+- `hr-code-review` explains how a Claude Code reviewer subagent can skip your global rules, and which rules it then needs in its own definition.
+- The repository-work reference warns that `set -e` does not stop a command in Claude Code's shell tool, and that a check started from a git hook can read the wrong repository.
 
 ## 0.33.0 - 2026-12-23
 

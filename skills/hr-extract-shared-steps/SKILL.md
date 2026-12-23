@@ -22,6 +22,9 @@ Extract when at least one of these is true, and you can point to the lines:
   the old behavior.
 - A new feature is about to copy mechanics that an existing flow already has.
 
+When you suspect copies but cannot point to them yet, follow
+[finding copied functions](references/finding-copies.md) first.
+
 Stop and leave the code alone when the logic has one caller, when the copies
 only look alike but encode different product rules, or when the real question
 is naming or how a module's interface should look.
