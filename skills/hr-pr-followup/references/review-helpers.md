@@ -113,6 +113,12 @@ If a review is missing or incomplete, inspect the integration and the repository
 review policy. The helper does not determine automatic-review enablement or
 authorize a manual review request.
 
+A review body with findings that have no thread refuses the landing until it is
+acknowledged. That covers CodeRabbit's outside-diff, nitpick and duplicate
+comments, and each finding the reviewer named by `HR_PRIVATE_REVIEWER` puts only
+in its summary. Its "Follow-up hardening (pre-existing)" notes do not refuse. A
+later push does not clear an earlier review: say in the reason what fixed it.
+
 To acknowledge a bot review body, post one PR conversation comment using the
 authenticated human account with WRITE, MAINTAIN or ADMIN permission:
 

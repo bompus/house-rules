@@ -620,6 +620,55 @@ test("one acknowledgement does not clear another body review", () => {
   ]);
 });
 
+/** @param {string[]} parts Sections of a private reviewer's summary, after its heading line. */
+const summaryReview = (...parts) => ({
+  author: { __typename: "Bot", login: "acme-reviewer[bot]" },
+  body: ["**Acme AI Review** (Model One): 1 finding(s).", ...parts].join("\n\n"),
+  submittedAt: outsideDiff.submittedAt,
+  lastEditedAt: null,
+  url: outsideDiff.url,
+  commit: { oid: "a".repeat(40) },
+});
+const summaryFinding = [
+  "- `src/cache.ts:42`",
+  "**high: A stale cache is served after a restart** · `ref 0a1b2c`",
+  "> **Failure:** The first request after a restart reads the old file.",
+];
+const followUps = [
+  "### Follow-up hardening (pre-existing)",
+  "Non-blocking notes on pre-existing code outside this PR's diff:",
+  "- `src/queue.ts:7` **high**: The queue drops its last item — An old bug.",
+];
+
+test("blocks a private reviewer's finding that is only in its summary until it is acknowledged", () => {
+  const blocked = [`unanswered findings in a review body: ${outsideDiff.url}`];
+  const notShown = "2 finding(s) are not shown in full here: this review would be too long.";
+  for (const review of [
+    summaryReview(...summaryFinding),
+    summaryReview(...summaryFinding, ...followUps),
+    summaryReview("**low: A name is misspelled** · `ref 3d4e5f` · reported by 2 reviewers"),
+    summaryReview(notShown, "- `src/cache.ts:42` high: A stale cache is served"),
+  ]) {
+    expect(openFeedback(pr({ reviews: [review] }))).toEqual(blocked);
+    expect(openFeedback(pr({ reviews: [review], comments: [ack()] }))).toEqual([]);
+  }
+});
+
+test("a private reviewer's summary without a finding of its own does not block", () => {
+  for (const review of [
+    summaryReview(),
+    summaryReview(...followUps),
+    summaryReview(
+      "1 finding(s) found again and not posted again: an earlier review already carries each one.",
+      "- `ref 0a1b2c` · `src/cache.ts:42` high: A stale cache is served",
+    ),
+  ]) {
+    expect(openFeedback(pr({ reviews: [review] }))).toEqual([]);
+  }
+  const otherBot = { ...summaryReview(...summaryFinding), author: bot };
+  expect(openFeedback(pr({ reviews: [otherBot] }))).toEqual([]);
+});
+
 // A bot that reports no quota or capacity is skipped with its reason; the bots that reviewed still gate.
 const cubicBot = { __typename: "Bot", login: "cubic-dev-ai" };
 const lineLimit = {

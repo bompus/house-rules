@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- The merge check in `hr-pr-followup` no longer passes while your private reviewer has a finding only in its review summary; fix or answer it, then acknowledge that review.
+
 ## 0.33.0 - 2026-12-23
 
 ### Added

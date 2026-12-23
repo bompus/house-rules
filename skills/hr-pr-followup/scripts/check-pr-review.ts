@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Refuses to land a pull request while review feedback is open: an unresolved review thread, a
 // review bot (CodeRabbit or cubic) whose check is still running, or a bot review whose body carries findings
-// GitHub cannot show as threads ("Outside diff range comments", "Nitpick comments", "Duplicate comments") with no human
+// GitHub cannot show as threads ("Outside diff range comments", "Nitpick comments", "Duplicate comments", or a finding
+// the reviewer named by HR_PRIVATE_REVIEWER put only in its summary) with no human
 // explicit acknowledgement for that review and the current head. Run only when the repository
 // selects this gate. It also refuses when CodeRabbit's status on the head commit says anything but "Review completed": CodeRabbit marks a skipped review (for example
 // on a non-default base) as success with "Review skipped: …". When the head commit has
@@ -66,6 +67,11 @@ const CODERABBIT = /coderabbit/i;
 const CUBIC = /^cubic · AI code reviewer$/i;
 const REVIEW_BOT_CONFIG = ".coderabbit.yaml";
 const BODY_FINDINGS = /Outside diff range comments|Nitpick comments|Duplicate comments/;
+// The private reviewer's summary holds the findings it could not post as threads: each under a heading line of its own
+// ("**high: <title>** · `ref 0a1b2c`"), or only counted when the summary would be too long. Its follow-up notes and
+// its list of findings an earlier review already posted have neither line, so they do not match.
+const SUMMARY_FINDINGS =
+  /^\*\*(?:critical|high|medium|low): .+\*\* · `ref [0-9a-f]+`|^\d+ finding\(s\) are not shown in full here\b/m;
 const REVIEWED = /^Review completed/;
 const FOLLOW_UP = "check the review integration and repository review policy";
 const RUNNING = "review still running: ";
@@ -471,10 +477,17 @@ const botText = (comment: ReviewState["comments"]["nodes"][number]) =>
     .trim();
 
 /** Review bodies from bots that carry findings GitHub cannot show as threads and have no acknowledgement. */
-function unansweredReviewBodies(pr: ReviewState): string[] {
+function unansweredReviewBodies(
+  pr: ReviewState,
+  isPrivateReviewer: (login: string) => boolean,
+): string[] {
   const unanswered: string[] = [];
   for (const review of pr.reviews.nodes) {
-    if (isBot(review.author) && BODY_FINDINGS.test(review.body)) {
+    if (
+      isBot(review.author) &&
+      (BODY_FINDINGS.test(review.body) ||
+        (isPrivateReviewer(review.author!.login) && SUMMARY_FINDINGS.test(review.body)))
+    ) {
       const reviewedAt = Math.max(
         Date.parse(review.submittedAt ?? ""),
         Date.parse(review.lastEditedAt ?? review.submittedAt ?? ""),
@@ -828,7 +841,7 @@ function evaluate(
       open.push(`${REQUIRED_MISSING}${required}`);
     }
   }
-  open.push(...unansweredReviewBodies(pr));
+  open.push(...unansweredReviewBodies(pr, isPrivateReviewer));
   return { open, skipped };
 }
 
