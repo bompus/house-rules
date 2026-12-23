@@ -301,31 +301,3 @@ export function launchPreview(agent, exe, args) {
   const profile = PROFILES[agent];
   return [exe || profile?.exe || "", ...(profile?.args ?? []), ...args];
 }
-
-/**
- * The server's own arguments from the command line, in order, removed from `argv`:
- * `--server-arg=VALUE` takes any value, `--server-arg VALUE` one that is not itself a flag (a missing
- * value cannot swallow the next restriction).
- * @param {string[]} argv
- */
-export function takeServerArgs(argv) {
-  /** @type {string[]} */
-  const values = [];
-  for (let i = 0; i < argv.length;) {
-    const arg = argv[i] ?? "";
-    if (arg.startsWith("--server-arg=")) {
-      values.push(arg.slice("--server-arg=".length));
-      argv.splice(i, 1);
-    } else if (
-      arg === "--server-arg" &&
-      i + 1 < argv.length &&
-      !(argv[i + 1] ?? "").startsWith("--")
-    ) {
-      values.push(argv[i + 1] ?? "");
-      argv.splice(i, 2);
-    } else {
-      i++;
-    }
-  }
-  return values;
-}

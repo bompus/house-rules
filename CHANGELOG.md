@@ -23,6 +23,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-writing-pr` asks before closing a pull request that a new one replaces, as `hr-pr-followup` already did.
 - `hr-maintainability-review` and `hr-plain-prose` give the same test for a code comment, and `hr-plain-prose` leaves dashes in interface text to `hr-better-typography`.
 - `hr-read-reddit` says that Reddit's feeds and the archive can now both fail, and what to do then.
+- The review panel client accepts a `--timeout-min` below one minute, and names the argument it refuses.
 
 ## 0.33.0 - 2026-12-23
 

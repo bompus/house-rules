@@ -21,11 +21,10 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { pathToFileURL } from "node:url";
 import { AGY_UNMASKED, gitEnvironment, gitProgram, privateDir } from "./seat-launch.mjs";
 import { checkEnvPaths, programFolder, reviewBase, trustedDirs } from "./seat-paths.mjs";
-import { argParser, isFlagLike } from "./client-args.mjs";
+import { USAGE, clientArgs, minutes } from "./client-args.mjs";
 import { launchFromFlags } from "./seat-adapters.mjs";
-import { SEAT_AGENTS, launchPreview, takeServerArgs } from "./seat-spec.mjs";
+import { SEAT_AGENTS, launchPreview } from "./seat-spec.mjs";
 import { seatLaunch } from "./seat-hooks.mjs";
-const rawArgs = process.argv.slice(2);
 // A client log line. Control characters in seat-supplied text are written as \xNN, so a seat cannot
 // start a line of its own, such as a forged `[client] FATAL:` record.
 /** @param {string} text */
@@ -49,49 +48,43 @@ const log = (line) => {
   const text = clean(line);
   console.error(text.length > 8192 ? `${text.slice(0, 8192)}... (cut)` : text);
 };
-const { takeFlag, takeSwitch, takeAll } = argParser(rawArgs);
 // JSON-RPC messages are whatever the ACP server sends; fields are checked where they are read.
 /** @typedef {any} RpcMessage */
-// The server's own arguments are taken first: a `--server-arg` left without its value must not take the
-// next positional once `--server-exe` and the other flags are gone.
-const serverArgs = takeServerArgs(rawArgs);
-const seatAgentName = takeFlag("--seat-agent", "");
-const exeGiven = rawArgs.includes("--server-exe");
-const serverExe = takeFlag("--server-exe", "");
-const adaptersGiven = rawArgs.includes("--adapters");
-const adaptersArg = takeFlag("--adapters", "");
-const binDirs = takeAll("--bin-dir");
-const maxTurns = Math.max(1, parseInt(takeFlag("--max-turns", "1"), 10));
-const verdictMarker = takeFlag("--verdict", "");
-const modelArg = takeFlag("--model", "");
-const effortArg = takeFlag("--effort", "");
-const policyPath = takeFlag("--policy", "");
+/** @returns {ReturnType<typeof clientArgs>} */
+function commandLine() {
+  try {
+    return clientArgs(process.argv.slice(2));
+  } catch (e) {
+    log(`[client] FATAL: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(USAGE);
+    process.exit(2);
+  }
+}
+const { values: flags, positionals } = commandLine();
+const [promptFile = "", outText = "", cwdArg] = positionals;
+const seatAgentName = flags["seat-agent"];
+const serverExe = flags["server-exe"] ?? "";
+const maxTurns = Math.max(1, parseInt(flags["max-turns"], 10));
+const verdictMarker = flags.verdict;
+const modelArg = flags.model;
+const effortArg = flags.effort;
+const policyPath = flags.policy;
 const policyOptions = Object.fromEntries(
-  takeAll("--policy-option").map((entry) => {
+  flags["policy-option"].map((entry) => {
     const eq = entry.indexOf("=");
     return eq < 0 ? [entry, "true"] : [entry.slice(0, eq), entry.slice(eq + 1)];
   }),
 );
-const noWeb = takeSwitch("--no-web");
-const allowReads = takeSwitch("--allow-reads");
-const timeoutMin = Math.max(1, Number(takeFlag("--timeout-min", "60")) || 60);
-const idleArg = Number(takeFlag("--idle-min", "5"));
-const IDLE_MS = (idleArg > 0 ? idleArg : 5) * 60 * 1000;
-const USAGE =
-  "usage: bun acp-panel-client.mjs --seat-agent NAME [--server-exe ABS] [--server-arg ARG]... [--bin-dir ABS]... [--adapters ABS-FILE] <prompt-file> <out-text> [cwd] [--max-turns N] [--verdict MARK] [--model ID] [--effort LEVEL] [--idle-min N] [--timeout-min N] [--no-web] [--allow-reads] [--policy MODULE] [--policy-option KEY[=VALUE]]...";
-// A flag the client does not know, or one missing its value, must not be taken for a positional
-// argument or ignored: a caller that passes a restriction this version lacks would run unrestricted.
-const [promptFile, outText, cwdArg] = rawArgs;
-if (!seatAgentName || !promptFile || !outText || rawArgs.length > 3 || rawArgs.some(isFlagLike)) {
-  console.error(USAGE);
-  process.exit(2);
-}
+const noWeb = flags["no-web"];
+const allowReads = flags["allow-reads"];
+const HARD_TIMEOUT_MS = minutes(flags["timeout-min"], 60);
+const IDLE_MS = minutes(flags["idle-min"], 5);
 /** @param {string} message */
 function refuse(message) {
   log(`[client] FATAL: ${message}`);
   process.exit(2);
 }
-if (exeGiven && !serverExe) {
+if (flags["server-exe"] === "") {
   refuse("--server-exe needs the absolute path of the server");
 }
 if (!SEAT_AGENTS.includes(seatAgentName)) {
@@ -99,7 +92,7 @@ if (!SEAT_AGENTS.includes(seatAgentName)) {
 }
 const cwd = realpathSync(cwdArg || process.cwd());
 // The folders a program may come from: the system's and the caller's own, none of them in the checkout.
-const dirs = trustedDirs(binDirs, cwd, /** @type {(message: string) => never} */ (refuse));
+const dirs = trustedDirs(flags["bin-dir"], cwd, /** @type {(message: string) => never} */ (refuse));
 // The client's private folder is made here, so a TMPDIR that cannot be carried in PATH or BUN_OPTIONS
 // stops the launch before anything starts.
 try {
@@ -109,7 +102,15 @@ try {
 }
 // A codex or claude seat with no --server-exe runs the adapter the host's version file names.
 const { exe: serverExeUsed, args: serverArgsUsed } = launchFromFlags(
-  { agent: seatAgentName, serverExe, serverArgs, adaptersGiven, adaptersArg, dirs, root: cwd },
+  {
+    agent: seatAgentName,
+    serverExe,
+    serverArgs: flags["server-arg"],
+    adaptersGiven: flags.adapters !== undefined,
+    adaptersArg: flags.adapters ?? "",
+    dirs,
+    root: cwd,
+  },
   /** @type {(message: string) => never} */ (refuse),
 );
 // The answer goes to the physical path the output argument names now (a caller's symlink is followed
@@ -159,7 +160,6 @@ function writeAnswer() {
   }
 }
 const promptText = readFileSync(promptFile, "utf8");
-const HARD_TIMEOUT_MS = timeoutMin * 60 * 1000;
 // The caller's launch policy module (a `check({ model, effort, command, options })` export, or a default
 // function) throws to refuse; a refusal exits 2 before any server starts.
 // `agy acp` runs what it finds in the agent folders of the working directory and its parents; the caller

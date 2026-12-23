@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { SEAT_AGENTS, launchPreview, seatSpec, takeServerArgs } from "../scripts/seat-spec.mjs";
+import { SEAT_AGENTS, launchPreview, seatSpec } from "../scripts/seat-spec.mjs";
 import { exeName } from "../scripts/seat-launch.mjs";
 
 const POSIX = { skip: process.platform === "win32" ? "POSIX paths" : false };
@@ -562,24 +562,9 @@ test(
   },
 );
 
-test("launchPreview is the command as the caller wrote it, and takeServerArgs reads both forms in order", () => {
+test("launchPreview is the command as the caller wrote it", () => {
   assert.deepEqual(launchPreview("devin", "", ["--x"]), ["devin", "acp", "--x"]);
   assert.deepEqual(launchPreview("codex", "/a/codex-acp", []), ["/a/codex-acp"]);
-  const argv = [
-    "--server-arg",
-    "one",
-    "--server-arg=--two",
-    "prompt",
-    "--server-arg",
-    "--no-web",
-    "out",
-  ];
-  assert.deepEqual(takeServerArgs(argv), ["one", "--two"]);
-  assert.deepEqual(
-    argv,
-    ["prompt", "--server-arg", "--no-web", "out"],
-    "a flag-like value is left for the usage check",
-  );
 });
 
 test(

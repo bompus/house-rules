@@ -620,9 +620,9 @@ test("a copy of the client and the file beside it runs without its source checko
     for (const file of [
       "seat-launch.mjs",
       "seat-hooks.mjs",
+      "client-args.mjs",
       "seat-paths.mjs",
       "seat-spec.mjs",
-      "client-args.mjs",
       "seat-adapters.mjs",
     ]) {
       writeFileSync(join(dir, file), readFileSync(join(dirname(client), file)));
@@ -639,7 +639,7 @@ test(
   "hard deadline stops a streaming adapter independently of idle activity",
   { timeout: 75000 },
   () => {
-    const r = run({ hard: true }, ["--timeout-min", "1", "--idle-min", "5"]);
+    const r = run({ hard: true }, ["--timeout-min", "0.05", "--idle-min", "5"]);
     assert.equal(r.code, 124);
     assert.match(r.error, /HARD TIMEOUT/);
   },
@@ -815,6 +815,7 @@ test("an unknown flag or a flag without its value is refused before any launch",
     ["--bogus"],
     ["--model"],
     ["--policy-option"],
+    ["--effort", "high", "--effort", "low"],
     ["extra-positional"],
   ]) {
     const r = run({}, flags);
