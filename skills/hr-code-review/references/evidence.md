@@ -114,10 +114,10 @@ storage that no supported writer creates, framework or CMS shapes that neither t
 repository writes nor live data contains, and implausible races on low-traffic or
 administrative paths.
 
-Match validation to the trust boundary. For trusted operator input to single-owner
-scripts, hooks and authenticated admin controls, standard type, escaping and auth
+Match validation to the trust boundary and blast radius. For trusted operator input to single-owner
+scripts, hooks and authenticated internal admin controls, standard type, escaping and auth
 checks are enough; do not ask for layered parsers or anti-evasion decoders. Keep
-strict validation where a tool takes in untrusted files, process output or
+strict validation where a tool or admin control takes in untrusted files, process output or
 third-party data.
 
 Do not ask for:

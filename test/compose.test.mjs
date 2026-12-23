@@ -644,8 +644,8 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // outside-folder/site-path reporting links in § Reporting, then to 35,400 for the units of
 // performance figures in § Writing, then to 35,500 for what a reader of a third-party extension
 // does not see by itself in § Safety and privacy. Lowered to 34,000 and then 29,500 as core
-// sections were shortened; lower it again after each cut.
-const FRESH_INSTALL_CEILING_BYTES = 29_500;
+// sections were shortened, then raised to 30,000 to restore conditions the shortening had dropped.
+const FRESH_INSTALL_CEILING_BYTES = 30_000;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);
@@ -783,7 +783,7 @@ test("the short rules keep the qualifiers that decide a write, a landing and a r
   );
   assert.match(writes, /creation token \(when keys can be reused\)/);
   assert.match(writes, /Never automatically resume, re-queue or retry/);
-  assert.match(text("modifiers/solo-operator.md"), /In every round, resolve the thread/);
+  assert.match(text("modifiers/solo-operator.md"), /In every round, answer and resolve the thread/);
   assert.match(text("modifiers/no-attribution.md"), /agent or model disclosure/);
   assert.match(text("modifiers/compression-codecs.md"), /Before choosing or changing a codec/);
   for (const path of ["modifiers/cross-session-relay.md", "references/cross-session-relays.md"]) {
@@ -799,7 +799,34 @@ test("the short rules keep the qualifiers that decide a write, a landing and a r
     );
   }
   for (const path of ["core.md", "references/landing.md"]) {
-    assert.match(text(path), /for the old claim and fix each hit before the pull request/);
+    assert.match(
+      text(path),
+      /for the old claim, and fix each hit or say why it stays, before the pull request/,
+    );
   }
+  assert.match(
+    writes,
+    /in one transaction, a mixed batch included, so any mismatch rolls back all of it/,
+  );
+  assert.match(
+    text("modifiers/cross-session-relay.md"),
+    /Verify the source selection and that its scope still stands/,
+  );
+  for (const path of ["core.md", "references/landing.md"]) {
+    assert.match(text(path), /The user's choosing an offer option that includes landing/);
+  }
+  for (const kept of [
+    /If a check fails or cannot run, or you cannot show the item is yours, keep it/,
+    /Before creating a branch or worktree, read the target repository's default branch/,
+    /merge the fetched base into published or shared ones/,
+    /Before editing or removing a checkout or branch, check yourself who owns it/,
+    /Never print, commit or paste secrets, keys or credentials/,
+    /inside the extension's checkout or copy/,
+    /never post it another way on your own initiative/,
+  ]) {
+    assert.match(text("core.md"), kept);
+  }
+  assert.match(text("modifiers/tool-batching.md"), /unchanged ones already in context/);
+  assert.match(text("modifiers/design-audiences.md"), /expected or recoverable condition/);
   assert.match(text("core.md"), /line in the plan's `## Ledger`, starting "Approved, not built:"/);
 });

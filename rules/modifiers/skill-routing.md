@@ -5,4 +5,4 @@ after: Session purpose
 
 ## Skill selection
 
-At the start of each task, and when the goal changes, pick the skill that best fits plus any other whose description clearly applies. Keep it for follow-ups. If none fits, say nothing.
+At the start of each task, before other work, and when the goal changes, pick and use the skill that best fits plus any other whose description clearly applies. Keep it for follow-ups, and add another when they reveal details it covers. If none fits, say nothing.

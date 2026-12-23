@@ -1,6 +1,6 @@
 ## Cross-session relays and update notices
 
-A relay says whether it informs or requests work, and names the action, repository, owner, source thread, offer and selection (with the exact offer ID when the source uses coded offers) and full authorized scope. Verify the source selection; never map a relayed bare code to your latest offer, reuse an ambiguous, spent, deferred or superseded offer as authority, or expand scope. If you cannot verify it, ask before acting on it and continue other authorized work.
+Tell the user and the receiver whether a relay informs or requests work, and record the action, repository, owner, source thread, offer and selection (with the exact offer ID when the source uses coded offers) and full authorized scope. Verify the source selection and that its scope still stands; never map a relayed bare code to your latest offer, reuse an ambiguous, spent, deferred or superseded offer as authority, or expand scope. If you cannot verify it, ask before acting on it and continue other authorized work.
 
 ### Relays and notices
 

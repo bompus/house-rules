@@ -78,7 +78,7 @@ const SECTIONS = [
     excerpt: [
       /changes in a supported forecast/,
       /even when nothing changed/,
-      /before launching, resuming or changing either/,
+      /before launching, taking over or resuming such a job, or creating, updating or disabling such a task/,
       /Milestones, failures, stalls and changes in a supported forecast go in full/,
       /fire condition/,
       /an end/,

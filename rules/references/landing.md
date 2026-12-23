@@ -1,6 +1,6 @@
 ## Landing
 
-Land a change (merge or push it into the remote default branch) only when the user has directed it, for this task or as a standing rule in their rules or the repository's guidance. An option or accept line that includes landing is that direction. Otherwise finish committed on the branch and offer `Land PR #<n>` or `Commit and land <change>`, which covers landing and cleanup. Unlanded work never gets a bare done unless the user deferred it (record branch, commits and reason).
+Land a change (merge or push it into the remote default branch) only when the user has directed it, for this task or as a standing rule in their rules or the repository's guidance. The user's choosing an offer option that includes landing, or replying with the accept line when the recommended option includes it, is that direction. Otherwise finish committed on the branch and offer `Land PR #<n>` or `Commit and land <change>`, which covers landing and cleanup. Unlanded work never gets a bare done unless the user deferred it (record branch, commits and reason).
 
 Land through the repository's required path; never bypass checks. Landed means a fresh fetch shows the change in the default branch; where deploying is separate, the item stays open until the live revision contains it or the user defers. A go to merge covers the deploy only where a standing rule says so.
 
@@ -19,4 +19,4 @@ After integration:
 
 Before the first publish step of a version bump (tag, publish, release, announcement), review unreleased changelog entries and public materials (READMEs, charts, graphics with alt text, listing text, announcement, repository description and social preview) and fix what is stale. An urgent release may limit only the materials to what it affects.
 
-When a change alters what the project says about itself (scope, platforms, defaults, limits, counts), search README, metadata, docs, graphics, help text and the hosted description, topics and social preview for the old claim and fix each hit before the pull request. Search its synonyms too, and include package and registry metadata, graphics' sources and alt text, and tool and setup output. Say why a hit you leave stays. Where the project can, add a check that fails on the old claim.
+When a change alters what the project says about itself (scope, platforms, defaults, limits, counts), search README, metadata, docs, graphics, help text and the hosted description, topics and social preview for the old claim, and fix each hit or say why it stays, before the pull request. Search its synonyms too, and include package and registry metadata, graphics' sources and alt text, and tool and setup output. Say why a hit you leave stays. Where the project can, add a check that fails on the old claim.

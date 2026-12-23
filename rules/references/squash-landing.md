@@ -10,7 +10,7 @@ During integration, never switch, reset or remove the session's own checkout: no
 
 After the merge, fetch, then move the session's own checkout off the landed branch:
 
-- When the tree is clean and the content is in the base (the pull request merged and its remote head is deleted, or the diff after a squash is empty), run `git switch <base>` once the local base is current; never merge, reset or stash. When another worktree has the base checked out, run `git switch --detach <remote>/<base>` and create a branch before any further commits.
+- When the tree is clean and the content is in the base (the pull request merged and its remote head is deleted, or the diff after a squash is empty), run `git switch <base>` once the local base is current; never merge, reset or stash. When another worktree has the base checked out, run `git switch --detach <remote>/<base>` and create or switch to a branch before any further commits.
 - When an app manages the checkout, leave it for the app to retire and report it. It is not a blocker.
 - When the tree is dirty, leave the checkout where it is and record the merged commit, the path and the blocker. The landing stands.
 
