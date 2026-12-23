@@ -4,6 +4,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Added
+
+- Optional Claude Code hook, `scripts/reference-reminder.mjs`: the first time a session edits code, delegates work or opens a pull request, it names the reference to read. It never blocks.
+
 ### Changed
 
 - The npm page has search keywords and the same description as the GitHub page.

@@ -343,6 +343,10 @@ The `multi-agent` modifier exports its complete agent-work procedure when enable
 including review follow-ups and cleanup qualification. It remains independent
 of selected skills; enabling reference output does not enable the modifier.
 
+Agents often start work without opening these files. In a checkout, the optional Claude Code hook
+`scripts/reference-reminder.mjs` names the right one the first time a session edits code, delegates work or
+opens a pull request. Its header shows how to register it.
+
 To see how large each part of the output is, run `house-rules --config <path> --sizes`
 (`bun compose.mjs --config <path> --sizes` in a checkout). It writes nothing and prints one
 tab-separated line per part, in output order: bytes, kind and name (the name is everything after the
