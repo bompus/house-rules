@@ -5,7 +5,6 @@
 //   - package.json, install.sh, install.ps1 (minimum Bun and Node.js versions)
 //   - rules/modifiers/*.md and skills/*/SKILL.md (exact catalog tables in docs/modifiers.md and docs/skills.md)
 //   - rules/core.md frontmatter references (Core reference sections in docs/configuration.md)
-//   - evals/end-of-reply/README.md (historical 2026-10-11 replay counts in README.md)
 // Usage: bun scripts/check-docs.mjs [--docs-only]
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -152,7 +151,6 @@ export function loadExpectedDocs(rootDir) {
   const installSh = readFileSync(join(rootDir, "install.sh"), "utf8");
   const installPs1 = readFileSync(join(rootDir, "install.ps1"), "utf8");
   const coreMd = readFileSync(join(rootDir, "rules", "core.md"), "utf8");
-  const evalReadme = readFileSync(join(rootDir, "evals", "end-of-reply", "README.md"), "utf8");
 
   const freshSkills = Array.isArray(starter.skills?.include) ? starter.skills.include.length : -1;
   const freshModifiers = Array.isArray(starter.modifiers) ? starter.modifiers.length : -1;
@@ -231,63 +229,6 @@ export function loadExpectedDocs(rootDir) {
     })
     .sort();
 
-  const resultsSection = extractSection(evalReadme, "Results with `--baseline`");
-  if (resultsSection === null) {
-    throw new Error("evals/end-of-reply/README.md is missing ## Results with `--baseline`");
-  }
-  const evalDate = requireMatch(resultsSection, /Run on (\d{4}-\d{2}-\d{2})/, "eval replay date");
-  const evalRev = requireMatch(resultsSection, /against `([0-9a-f]+)`/, "eval replay revision");
-  const evalClaude = requireMatch(
-    resultsSection,
-    /Claude Code ([\d.]+)/,
-    "eval replay Claude Code version",
-  );
-  const evalScenarios = requireMatch(
-    resultsSection,
-    /all (\d+) scenarios/,
-    "eval replay scenario count",
-  );
-  const evalRunsToken = requireMatch(
-    resultsSection,
-    /all \d+ scenarios,\s+([a-z0-9]+)\s+runs per scenario/i,
-    "eval replay runs per scenario",
-  ).toLowerCase();
-  const evalRunsCount = COUNT_WORDS.indexOf(evalRunsToken);
-  const evalRunsNum = evalRunsCount !== -1 ? evalRunsCount : Number(evalRunsToken);
-  const evalTotal = requireMatch(resultsSection, /count of (\d+)/, "eval replay total replies");
-  if (!Number.isInteger(evalRunsNum) || evalRunsNum <= 0) {
-    throw new Error(`Could not parse numeric eval replay runs per scenario: ${evalRunsToken}`);
-  }
-  if (Number(evalScenarios) * evalRunsNum !== Number(evalTotal)) {
-    throw new Error(
-      `eval replay total (${evalTotal}) disagrees with ${evalScenarios} scenarios * ${evalRunsNum} runs`,
-    );
-  }
-
-  /** @param {string} model */
-  const parseScoreRow = (model) => {
-    const m = resultsSection.match(
-      new RegExp(
-        `^\\|\\s*${escapeRe(model)}\\s*\\|\\s*(\\d+)/(\\d+)\\s*\\|\\s*(\\d+)/(\\d+)\\s*\\|\\s*(\\d+)/(\\d+)\\s*\\|$`,
-        "m",
-      ),
-    );
-    if (!m?.[1] || !m[2] || !m[3] || !m[4] || !m[5] || !m[6]) {
-      throw new Error(`Could not parse ${model} row in evals/end-of-reply/README.md`);
-    }
-    if (m[2] !== evalTotal || m[4] !== evalTotal || m[6] !== evalTotal) {
-      throw new Error(
-        `${model} row denominators (${m[2]}, ${m[4]}, ${m[6]}) do not match count of ${evalTotal}`,
-      );
-    }
-    return {
-      rules: m[1],
-      oneSentence: m[3],
-      noRules: m[5],
-      total: m[2],
-    };
-  };
-
   return {
     freshSkills,
     freshSkillsWord: countWord(freshSkills),
@@ -309,17 +250,6 @@ export function loadExpectedDocs(rootDir) {
     modifiers,
     skills,
     coreRefLabels,
-    evalReplay: {
-      date: evalDate,
-      rev: evalRev,
-      claude: evalClaude,
-      scenarios: evalScenarios,
-      runsWord: countWord(evalRunsNum),
-      runsCount: evalRunsNum,
-      total: evalTotal,
-      opus: parseScoreRow("Opus 5.5"),
-      sonnet: parseScoreRow("Sonnet 5.5"),
-    },
   };
 }
 
@@ -522,35 +452,6 @@ export function checkDocNumbers({ rootDir, texts = {} }) {
         errors.push(`docs/configuration.md core references stale: ${extraRefs.join(", ")}`);
       }
     }
-  }
-
-  // --- Historical end-of-reply eval replay numbers ---
-  const evalSection = extractSection(readme, "Checking the rules against your models");
-  if (evalSection === null) {
-    errors.push("README.md: missing ## Checking the rules against your models section");
-  } else {
-    const r = exp.evalReplay;
-    const capRunsWord = r.runsWord.charAt(0).toUpperCase() + r.runsWord.slice(1);
-    expectPhrase(
-      "README.md eval replay metadata",
-      evalSection,
-      `A ${r.date} replay covered its ${r.scenarios} scenarios, ${r.runsWord} runs each, on Claude Code ${r.claude} only, at revision \`${r.rev}\``,
-    );
-    expectPhrase(
-      "README.md eval replay sample-size caveat",
-      evalSection,
-      `${capRunsWord} runs per scenario is a small sample`,
-    );
-    expectPhrase(
-      "README.md eval replay rules scores",
-      evalSection,
-      `The rules scored ${r.opus.rules} of ${r.total} replies with Opus 5.5 and ${r.sonnet.rules} of ${r.total} with Sonnet 5.5.`,
-    );
-    expectPhrase(
-      "README.md eval replay control scores",
-      evalSection,
-      `A one-sentence instruction scored ${r.opus.oneSentence} and ${r.sonnet.oneSentence}, and no rules scored ${r.opus.noRules} and ${r.sonnet.noRules}.`,
-    );
   }
 
   return errors;
