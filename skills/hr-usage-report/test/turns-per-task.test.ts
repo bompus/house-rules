@@ -3,17 +3,15 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  claudeTasks,
   humanPrompt,
   isMetadataEntry,
-  isSubagentTranscript,
   looksLikePrompt,
+  readTranscripts,
   splitAt,
-  subagentTranscripts,
   summarizeTasks,
-  unattributedPrompts,
   type Task,
 } from "../scripts/turns-per-task.ts";
+import { isSubagentTranscript, jsonLines } from "../scripts/usage-by-model.ts";
 
 const line = (e: unknown) => JSON.stringify(e);
 
@@ -333,8 +331,8 @@ describe("humanPrompt", () => {
   });
 });
 
-describe("claudeTasks", () => {
-  const tasks = claudeTasks([fixture()], 0);
+describe("readTranscripts", () => {
+  const tasks = readTranscripts([fixture()], 0).tasks;
   const find = (origin: string) => tasks.find((t) => t.origin === origin) as Task;
 
   test("counts a prompt replayed into a second file once, keeping the fuller copy", () => {
@@ -379,17 +377,17 @@ describe("claudeTasks", () => {
   });
 
   test("counts prompt-shaped entries that carry no prompt id", () => {
-    expect(unattributedPrompts([fixture()], 0)).toBe(1);
-    expect(unattributedPrompts([fixture()], Date.parse("2026-10-16T09:00:03Z"))).toBe(0);
+    expect(readTranscripts([fixture()], 0).unattributed).toBe(1);
+    expect(readTranscripts([fixture()], Date.parse("2026-10-16T09:00:03Z")).unattributed).toBe(0);
   });
 
   test("reports separate subagent transcripts instead of merging them", () => {
     // Three assistant lines, two distinct responses: a streamed response counts once.
-    expect(subagentTranscripts([fixture()], 0)).toEqual({ files: 1, responses: 2 });
+    expect(readTranscripts([fixture()], 0).subagents).toEqual({ files: 1, responses: 2 });
   });
 
   test("drops prompts before the window", () => {
-    expect(claudeTasks([fixture()], Date.parse("2026-10-16T00:00:00Z"))).toHaveLength(1);
+    expect(readTranscripts([fixture()], Date.parse("2026-10-16T00:00:00Z")).tasks).toHaveLength(1);
   });
 });
 
@@ -406,7 +404,7 @@ describe("isSubagentTranscript", () => {
 
 describe("splitAt", () => {
   test("splits on the given instant, not the date", () => {
-    const tasks = claudeTasks([fixture()], 0);
+    const tasks = readTranscripts([fixture()], 0).tasks;
     const cut = Date.parse("2026-10-16T08:00:00Z");
     const { before, after } = splitAt(tasks, cut);
     expect(before).toHaveLength(1);
@@ -417,7 +415,7 @@ describe("splitAt", () => {
 
 describe("summarizeTasks", () => {
   test("averages output per turn over responses, not task means", () => {
-    const s = summarizeTasks(claudeTasks([fixture()], 0));
+    const s = summarizeTasks(readTranscripts([fixture()], 0).tasks);
     expect(s.tasks).toBe(2);
     expect(s.turnsPerTask.mean).toBe(1.5);
     expect(s.turnsPerTask.median).toBe(2);
@@ -435,5 +433,23 @@ describe("summarizeTasks", () => {
     expect(s.turnsPerTask.median).toBe(0);
     expect(s.outputPerTurn.median).toBe(0);
     expect(s.outputPerTask.p95).toBe(0);
+  });
+});
+
+test("a transcript deleted while the report reads is skipped, and any other failure is not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "usage-gone-"));
+  expect([...jsonLines(join(dir, "gone.jsonl"))]).toEqual([]);
+  expect(() => [...jsonLines(dir)]).toThrow();
+});
+
+test("a null line in a transcript is skipped", () => {
+  const dir = mkdtempSync(join(tmpdir(), "usage-null-"));
+  mkdirSync(join(dir, "s", "subagents"), { recursive: true });
+  writeFileSync(join(dir, "a.jsonl"), "null\n");
+  writeFileSync(join(dir, "s", "subagents", "agent-a.jsonl"), "null\n");
+  expect(readTranscripts([dir], 0)).toEqual({
+    tasks: [],
+    unattributed: 0,
+    subagents: { files: 1, responses: 0 },
   });
 });

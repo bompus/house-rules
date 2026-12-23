@@ -60,35 +60,53 @@ export function requestCost(price: PriceEntry, r: Tokens): number {
   );
 }
 
-function* jsonlFiles(dir: string, since: number): Generator<string> {
-  if (!existsSync(dir)) {
-    return;
+/** The result, or undefined when the file or directory is gone: transcripts are deleted while this reads. */
+function unlessGone<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return undefined;
+    }
+    throw error;
   }
-  for (const name of readdirSync(dir)) {
+}
+
+/** Every `.jsonl` file under a directory changed at or after `since` (ms). */
+export function* jsonlFiles(dir: string, since: number): Generator<string> {
+  for (const name of unlessGone(() => readdirSync(dir)) ?? []) {
     const path = join(dir, name);
-    const st = statSync(path);
-    if (st.isDirectory()) {
+    const st = unlessGone(() => statSync(path));
+    if (st?.isDirectory()) {
       yield* jsonlFiles(path, since);
-    } else if (name.endsWith(".jsonl") && st.mtimeMs >= since) {
+    } else if (name.endsWith(".jsonl") && st && st.mtimeMs >= since) {
       yield path;
     }
   }
 }
 
-function lines(path: string): unknown[] {
-  const out: unknown[] = [];
-  for (const line of readFileSync(path, "utf8").split("\n")) {
-    if (!line.includes("usage")) {
+/** The parsed lines of a transcript, only those containing `text` when it is given. */
+export function* jsonLines(path: string, text = ""): Generator<unknown> {
+  for (const line of (unlessGone(() => readFileSync(path, "utf8")) ?? "").split("\n")) {
+    if (!line.trim() || !line.includes(text)) {
       continue;
     }
+    let entry: unknown;
     try {
-      out.push(JSON.parse(line));
+      entry = JSON.parse(line);
     } catch {
       // A partially written last line is skipped.
+      continue;
     }
+    yield entry;
   }
-  return out;
 }
+
+/**
+ * Whether a transcript file is one of a session's separate subagent transcripts. Windows joins
+ * these with backslashes, so test the path's segments instead of a "/subagents/" substring.
+ */
+export const isSubagentTranscript = (path: string) => path.split(/[\\/]/).includes("subagents");
 
 type ClaudeUsage = {
   input_tokens?: number;
@@ -153,8 +171,8 @@ export function claudeRequests(roots: string | string[], since: number): Request
     Array.from(jsonlFiles(root, since)),
   );
   for (const file of files) {
-    const fileRole = file.includes("/subagents/") ? "subagent" : "main";
-    for (const raw of lines(file)) {
+    const fileRole = isSubagentTranscript(file) ? "subagent" : "main";
+    for (const raw of jsonLines(file, "usage")) {
       const e = raw as ClaudeEntry;
       const m: ClaudeMessage | undefined = e.message;
       const t = Date.parse(e.timestamp ?? "");

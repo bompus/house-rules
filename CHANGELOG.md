@@ -28,6 +28,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Removed
 
 - **Breaking if you call it:** the handback record checker, `checkBoundary` in `scripts/continuity-boundary.mjs`, with the `--session` and `--turn` flags of `hr-what-next`'s `check-open-work.mjs` that fed it. The end-of-reply hooks do not use it and work as before.
+- `hr-usage-report` reads each Claude transcript once for turns per task, not up to three times. Both of its scripts skip a transcript deleted while they read, and stop with an error on one they may not read.
 
 ## 0.33.0 - 2026-12-23
 

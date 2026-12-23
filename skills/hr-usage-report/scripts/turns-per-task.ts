@@ -7,10 +7,14 @@
 //                         [--claude-projects <dir,dir>] [--json]
 //
 // Read-only and local. Method and report shape: ../SKILL.md.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
-import { claudeProjectRoots } from "./usage-by-model.ts";
+import {
+  claudeProjectRoots,
+  isSubagentTranscript,
+  jsonLines,
+  jsonlFiles,
+} from "./usage-by-model.ts";
 
 export type Task = {
   /** Prompt time, ms since epoch. */
@@ -170,123 +174,12 @@ const isAsk = (e: Entry) => looksLikePrompt(e) && !isMetadataEntry(e);
 /** A prompt counts once its entry also carries the prompt id. */
 export const humanPrompt = (e: Entry) => Boolean(e.promptId) && isAsk(e);
 
-/**
- * Whether a transcript file is one of a session's separate subagent transcripts. Windows joins
- * these with backslashes, so test the path's segments instead of a "/subagents/" substring.
- */
-export const isSubagentTranscript = (path: string) => path.split(/[\\/]/).includes("subagents");
-
 const inWindow = (e: Entry, since: number) => {
   const t = e.timestamp ? Date.parse(e.timestamp) : NaN;
   return Number.isFinite(t) && t >= since;
 };
 
-/**
- * Prompt-shaped entries with no prompt id. Claude Code writes the id on every version seen so
- * far; a release that stopped would otherwise make tasks vanish from a comparison silently.
- */
-export function unattributedPrompts(roots: string[], since: number): number {
-  let count = 0;
-  for (const root of roots) {
-    for (const path of transcriptFiles(root, since)) {
-      let text: string;
-      try {
-        text = readFileSync(path, "utf8");
-      } catch {
-        continue;
-      }
-      for (const line of text.split("\n")) {
-        if (!line.trim()) {
-          continue;
-        }
-        try {
-          const e = JSON.parse(line) as Entry;
-          if (e.type === "user" && !e.isSidechain && !e.promptId && isAsk(e)) {
-            count += inWindow(e, since) ? 1 : 0;
-          }
-        } catch {
-          continue;
-        }
-      }
-    }
-  }
-  return count;
-}
-
-/**
- * Responses in separate subagent transcripts (`<session>/subagents/agent-*.jsonl`). Each carries
- * its own prompt, so its turns belong to that agent's task, not to the parent task it served.
- */
-export function subagentTranscripts(
-  roots: string[],
-  since: number,
-): { files: number; responses: number } {
-  let files = 0;
-  let responses = 0;
-  for (const root of roots) {
-    for (const path of transcriptFiles(root, since)) {
-      if (!isSubagentTranscript(path)) {
-        continue;
-      }
-      files += 1;
-      let text: string;
-      try {
-        text = readFileSync(path, "utf8");
-      } catch {
-        continue;
-      }
-      const counted = new Set<string>();
-      for (const line of text.split("\n")) {
-        if (!line.trim()) {
-          continue;
-        }
-        try {
-          const e = JSON.parse(line) as Entry;
-          const m = e.message;
-          if (
-            e.type === "assistant" &&
-            m?.usage &&
-            m.model !== "<synthetic>" &&
-            inWindow(e, since)
-          ) {
-            // A streamed response is written once per content block; count it once.
-            const key = `${m.id ?? ""}|${e.requestId ?? ""}`;
-            if (!counted.has(key)) {
-              counted.add(key);
-              responses += 1;
-            }
-          }
-        } catch {
-          continue;
-        }
-      }
-    }
-  }
-  return { files, responses };
-}
-
-function* transcriptFiles(dir: string, since: number): Generator<string> {
-  let names: string[];
-  try {
-    names = readdirSync(dir);
-  } catch {
-    return;
-  }
-  for (const name of names) {
-    const path = join(dir, name);
-    let st;
-    try {
-      st = statSync(path);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) {
-      yield* transcriptFiles(path, since);
-    } else if (name.endsWith(".jsonl") && st.mtimeMs >= since) {
-      yield path;
-    }
-  }
-}
+const responseKey = (e: Entry) => `${e.message?.id ?? ""}|${e.requestId ?? ""}`;
 
 const dayOf = (iso: string | undefined) => (iso ? iso.slice(0, 10) : "");
 
@@ -299,20 +192,30 @@ type Seen = {
   tools: Set<string>;
 };
 
-/** Tasks from the given Claude Code `projects` roots, prompts at or after `since` (ms). */
-export function claudeTasks(roots: string[], since: number): Task[] {
+export type Transcripts = {
+  tasks: Task[];
+  /**
+   * Prompt-shaped entries with no prompt id. Claude Code writes the id on every version seen so
+   * far; a release that stopped would otherwise make tasks vanish from a comparison silently.
+   */
+  unattributed: number;
+  /**
+   * Separate subagent transcripts (`<session>/subagents/agent-*.jsonl`). Each carries its own
+   * prompt, so its turns belong to that agent's task, not to the parent task it served.
+   */
+  subagents: { files: number; responses: number };
+};
+
+/** One pass over the given Claude Code `projects` roots, prompts at or after `since` (ms). */
+export function readTranscripts(roots: string[], since: number): Transcripts {
+  let unattributed = 0;
+  const subagents = { files: 0, responses: 0 };
   const byPrompt = new Map<string, Task>();
   for (const root of roots) {
-    for (const path of transcriptFiles(root, since)) {
-      if (isSubagentTranscript(path)) {
-        continue;
-      }
-      let text: string;
-      try {
-        text = readFileSync(path, "utf8");
-      } catch {
-        continue;
-      }
+    for (const path of jsonlFiles(root, since)) {
+      const subagent = isSubagentTranscript(path);
+      subagents.files += subagent ? 1 : 0;
+      const counted = new Set<string>();
       let cur:
         | (Omit<Task, "model" | "turns" | "output" | "cacheRead" | "cacheWrite"> & {
             seen: Map<string, Seen>;
@@ -358,19 +261,24 @@ export function claudeTasks(roots: string[], since: number): Task[] {
           byPrompt.set(task.promptId, task);
         }
       };
-      for (const line of text.split("\n")) {
-        if (!line.trim()) {
-          continue;
+      for (const entry of jsonLines(path)) {
+        // A line can be any JSON value, and `null` has no fields to read.
+        const e = (entry ?? {}) as Entry;
+        const asked = e.type === "user" && !e.isSidechain && isAsk(e);
+        if (asked && !e.promptId && inWindow(e, since)) {
+          unattributed += 1;
         }
-        let e: Entry;
-        try {
-          e = JSON.parse(line) as Entry;
-        } catch {
+        if (subagent) {
+          const used = e.type === "assistant" && e.message?.usage;
+          if (used && e.message?.model !== "<synthetic>" && inWindow(e, since)) {
+            // A streamed response is written once per content block; count it once.
+            counted.add(responseKey(e));
+          }
           continue;
         }
         // Any human-looking prompt ends the current task, even one without a prompt id: its
         // replies must not be counted as extra turns of the ask before it.
-        if (e.type === "user" && !e.isSidechain && isAsk(e)) {
+        if (asked) {
           finish();
           cur = humanPrompt(e)
             ? {
@@ -393,7 +301,7 @@ export function claudeTasks(roots: string[], since: number): Task[] {
         }
         // One response streams as several lines that share a message id; keep the line
         // carrying the final output count and union the tool calls seen across them.
-        const key = `${m.id ?? ""}|${e.requestId ?? ""}`;
+        const key = responseKey(e);
         const output = m.usage.output_tokens ?? 0;
         const seen = cur.seen.get(key);
         if (!seen) {
@@ -417,9 +325,11 @@ export function claudeTasks(roots: string[], since: number): Task[] {
         }
       }
       finish();
+      subagents.responses += counted.size;
     }
   }
-  return [...byPrompt.values()].sort((a, b) => a.t - b.t);
+  const tasks = [...byPrompt.values()].sort((a, b) => a.t - b.t);
+  return { tasks, unattributed, subagents };
 }
 
 /**
@@ -537,9 +447,7 @@ async function main(args: string[]) {
     }
   }
 
-  const tasks = claudeTasks(roots, since);
-  const unattributed = unattributedPrompts(roots, since);
-  const subagents = subagentTranscripts(roots, since);
+  const { tasks, unattributed, subagents } = readTranscripts(roots, since);
   const split = Number.isFinite(cut) ? splitAt(tasks, cut) : null;
   const groups = by
     ? [...new Set(tasks.map((t) => t[by]))]
