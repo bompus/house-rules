@@ -77,9 +77,16 @@ Give every match exactly one verdict:
 
 ## Fixing what is real
 
-Before the first fix, load `hr-better-colors` for a color change,
-`hr-better-typography` for a font change and `hr-better-layout` for a spacing
-or structure change, where installed.
+In both modes, before you make or propose a replacement, load the skill that
+covers it, where installed:
+
+- `hr-better-colors`: colors, gradients, colored shadows, contrast
+- `hr-better-typography`: fonts, type size, letter spacing
+- `hr-better-layout`: spacing and structure
+- `hr-better-accessibility`: icons, accessible names, focus
+- `hr-better-writing`: copy
+
+Then:
 
 - Fix the cause, not the line. Five violet hexes usually mean one missing
   accent token; define the product's palette and type once and point the
