@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
+- The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
 
 ## 0.34.0 - 2026-12-24
 

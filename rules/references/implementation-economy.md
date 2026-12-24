@@ -21,6 +21,14 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   failure, the evidence it can occur, and the maintenance cost. Omit speculative
   additions; ask for a decision only when the proposal expands the authorized
   scope.
+- When a feature needs repeated configuration, a second way to do what already
+  exists, or special cases, first improve the config, hook, plugin or library it
+  builds on, as a change of its own, then move the existing callers over. The need
+  must be real: already there or part of this feature, not a guess about later
+  ones. Leave hardening of existing logic out of that change; it still waits until
+  the feature has landed. Measure before and after: lines of callers against lines
+  of system code, repeated blocks, and unchanged output. Drop a change that does
+  not come out simpler.
 - When the user's requested approach is materially harder or more fragile than one
   you know, say so once before starting, in a sentence naming the alternative and why,
   then do what the user chooses. Skip this for routine requests, for a choice the user
