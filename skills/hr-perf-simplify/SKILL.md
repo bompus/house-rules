@@ -47,7 +47,8 @@ harnesses and do not re-test already-settled dead ends.
   (responsiveness vs raw wall time), throughput, build/compile/startup time and
   realistic-scale behavior (not tiny fixtures alone).
 - **Footprint:** steady and peak process memory (RSS vs heap vs file-backed
-  cache), on-disk or index size and wire/transfer size.
+  cache), total CPU time per operation, on-disk or index size and wire/transfer
+  size.
 - **Web delivery (when the repo ships browser assets):** initial and total
   compressed/uncompressed bundle size, chunk count, critical-path waterfall and
   Lighthouse / Core Web Vitals (LCP, FCP, INP, CLS, TBT).
@@ -163,9 +164,15 @@ with its reason.
 ## 3. Verify findings and build the ceiling table
 
 Check every candidate finding against the live source before planning edits;
-drop unverified or speculative claims. Then combine the tracks: check which
-layers each redesign would make unnecessary, and which removals would close a
-performance gap.
+drop unverified or speculative claims. Before presenting a redesign or a claimed
+gain of 10x or more, recompute its baseline, workload share and multiple from the
+raw measurements, and check history for why the current code is that way. Label a
+multiple that no prototype has measured as a projection. When delegation is
+authorized and available, give this recheck to a fresh agent with the raw data
+and source, not your report's reasoning; otherwise do it yourself.
+
+Then combine the tracks: check which layers each redesign would make
+unnecessary, and which removals would close a performance gap.
 
 Build one **factor-by-factor ceiling table** covering every tracked factor.
 Never call a codebase "at the ceiling" when only the current format, transport
@@ -196,12 +203,13 @@ because it is a rewrite: present it with its cost, its risk and the cheapest
 experiment that would prove or kill it.
 
 - **Zero-tradeoff wins:** pure waste or cliff removal, behavior-preserving
-  simplifications with verified caller compatibility, better parallelism or
-  batching, lazy loading of unused code and verified config fixes that improve
-  metrics without hurting another factor.
-- **Tradeoff-bearing options:** changes that trade speed against disk, RAM,
-  bundle size, caching granularity, build time, code complexity, compatibility
-  or format/API stability.
+  simplifications with verified caller compatibility, batching,
+  parallelism whose total CPU time and memory stay within `hr-benchmarking`'s
+  run-to-run variation, lazy loading of unused code and verified config fixes
+  that improve metrics without hurting another factor.
+- **Tradeoff-bearing options:** changes that trade speed against CPU time,
+  added processes or machines, disk, RAM, bundle size, caching granularity,
+  build time, code complexity, compatibility or format/API stability.
 
 When an optimization hypothesis has an uncertain payoff or trade-off (such as
 compression levels, dictionary sizing, chunking thresholds or compiler flags),
@@ -260,8 +268,14 @@ Skip this section in report-only runs. When implementation is authorized:
    paging, several segments, deletions), time every shape at two data sizes, and
    widen the set of shapes before calling a wave clean: one change held or
    improved all 29 timed shapes and made an untimed one 45% slower.
+   Keep the tests, golden outputs and benchmark inputs that judge a change fixed
+   while making it. Changing one so it checks less needs the evidence in
+   `hr-test-audit`'s audit-mode step 2. For test files, also run
+   `bun <hr-test-audit's directory>/scripts/floor-guard.ts --base <baseline>`;
+   it does not inspect golden outputs or benchmark inputs, so review those in the
+   diff yourself.
 5. **Zero-regression rule:** if an edit improves one factor while regressing
-   another (latency, memory, disk/bundle size, build time or Lighthouse),
+   another (latency, CPU time, memory, disk/bundle size, build time or Lighthouse),
    recover the regression or revert the edit unless the user explicitly
    approved that trade-off.
 
