@@ -108,7 +108,7 @@ Source: https://github.com/mattpocock/skills (compared at revision `d81f3a1`)
 - `skills/hr-codebase-design/`: adapted from `skills/engineering/codebase-design/`
   at revision `a496f5513d4a4cf889bc48e189e579f4b0bdf6aa`.
 - `skills/hr-domain-modeling/`: adapted from `skills/engineering/domain-modeling/`
-  at revision `72188b29f453b07d5759c56e303e1542cb1cea92`.
+  at revision `688f28b1fffc493a91d0d92f4a41ec1a8a853194`.
 - `skills/hr-grilling/`: adapted from `skills/productivity/grilling/` at revision
   `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`.
 

@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
+
 ## 0.34.0 - 2026-12-24
 
 ### Added

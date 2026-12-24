@@ -4,7 +4,7 @@ description: "Build and sharpen a project's domain model. Use when resolving or 
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
-  upstream_ref: 72188b29f453b07d5759c56e303e1542cb1cea92
+  upstream_ref: 688f28b1fffc493a91d0d92f4a41ec1a8a853194
   upstream_path: skills/engineering/domain-modeling/
   local_patches: "Description limits terminology triggers to resolving or changing the model"
   house_rules_patches: "Portable provenance; hr- skill names; reuse a project's existing glossary and decision-record locations"
@@ -57,6 +57,10 @@ When the user uses a term that conflicts with the existing language in `CONTEXT.
 ### Sharpen fuzzy language
 
 When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
+
+### Qualify generic nouns
+
+When a generic noun (action, event, status, type) would mean two things in one context, name it after the concept that owns it: "Message Action", not "Action". When the two meanings are in different contexts, leave the noun bare, because the context already tells them apart.
 
 ### Discuss concrete scenarios
 
