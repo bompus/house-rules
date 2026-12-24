@@ -1,6 +1,6 @@
 {
   "name": "@bompus/house-rules",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "One set of rules and skills for all your AI coding agents, shared across repositories",
   "keywords": [
     "agent-skills",
