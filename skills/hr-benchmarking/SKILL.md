@@ -484,6 +484,31 @@ setup and retry costs visible. Before collecting results, define a per-case
 contribution threshold. If a case exceeds it, report results both with and
 without that case.
 
+When cases have right answers (labels, known defects, expected matches), do these
+before calling one arm better or worse:
+
+- Read every case the arms disagree on, and every one an arm got wrong. When a
+  label looks doubtful, have two judges that neither made the labels nor are
+  under test relabel the disputed cases, shuffled among some undisputed ones.
+  Hide the scores, the old labels and which cases are disputed. Correct a label
+  both reject, drop a case they cannot settle, and report the score before and
+  after.
+- Give each arm its own cut-off or confidence threshold, chosen on cases other
+  than the ones it is scored on. A cut-off tuned on the current model favors it.
+- Run the arms under the production request shape. When one does much worse, also
+  try one question per request, since batching can hurt one model and not
+  another. A gap only under batching is a real result for that request shape:
+  report both shapes.
+- Count a failed, timed-out or empty run as wrong for quality. Report time and
+  cost for completed runs beside totals that include what failed runs used, never
+  enter a missing figure as zero, and show the failure count per arm. Never drop
+  a case because one arm failed it.
+- Check that each case shows the arm what the task claims: the right diff, base
+  commit, prompt version and choices.
+
+A gap that disappears once labels, cut-offs or case inputs are corrected came from
+the test, not the model.
+
 For bug-review evaluations, freeze the supported input contract and label
 procedure before calls. A passing reference suite does not certify a clean
 control. Adjudicate additional findings against that contract. A confirmed extra
