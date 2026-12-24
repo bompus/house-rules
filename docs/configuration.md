@@ -146,8 +146,8 @@ Pick with these in mind; none of them is free.
 - **Clickable choices.**
   - A message that steers the thread can cancel its pending card; on T3 Code a
     steering send did so within seconds, while a queued send left the card pending
-    ([issue 26841](https://github.com/pingdotgg/t3code/issues/26841), closed on
-    2026-12-24 with a fix for Claude threads; an agent that takes a steer only by
+    ([issue 26841](https://github.com/pingdotgg/t3code/issues/26841), closed
+    with a fix for Claude threads; an agent that takes a steer only by
     restarting its turn can still lose the card). Queue messages
     to a thread with a pending question where the host allows it; the
     `cross-session-relay` rule says so.
