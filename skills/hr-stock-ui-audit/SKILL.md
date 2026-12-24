@@ -77,6 +77,10 @@ Give every match exactly one verdict:
 
 ## Fixing what is real
 
+Before the first fix, load `hr-better-colors` for a color change,
+`hr-better-typography` for a font change and `hr-better-layout` for a spacing
+or structure change, where installed.
+
 - Fix the cause, not the line. Five violet hexes usually mean one missing
   accent token; define the product's palette and type once and point the
   components at it.

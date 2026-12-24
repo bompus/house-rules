@@ -92,6 +92,20 @@ host's skill selection only; other hosts need their own runs.
 
 Split off a skill when it handles a distinct task the user or another workflow needs to select independently. Define its trigger and invocation policy for the supported hosts. Keep shared reference in a plain file when several workflows need it.
 
+## Naming companion skills
+
+An agent that has loaded one fitting skill tends to stop looking, so a skill
+that leaves part of its output to another skill's rules must name that skill.
+For each thing the skill has the agent produce or change, search the catalog's
+descriptions for a skill that covers it. Name each match in the step that comes
+before that work, with what it covers and "where installed". Put the step where
+every mode reaches it: a mode that "replaces the steps above" drops it. Name
+only skills whose rules apply on every run or under a condition you state.
+
+When you add or rename a skill, search the catalog for skills whose output it
+covers, and update them in the same change. Where a set of skills belongs
+together, add a test that the skill using the set names every member.
+
 ## Router skills
 
 A router names related skills and when to use them. State whether it suggests a skill to the user or invokes it under the active host's policy. Referencing a file and implicitly selecting a skill are separate operations; follow the host's rules for each.

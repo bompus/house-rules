@@ -12,6 +12,22 @@ also specifies refinement rounds. Refinement defaults to four options. Before
 a differently sized refinement round, agree which selected designs to retain
 and how many variations to show. The user's chosen method takes precedence.
 
+## Load the companion skills
+
+This skill runs the comparison; other skills hold the rules for what you draw.
+Before drawing or changing anything, in every mode below, load each of these
+that is installed, plus any skill the project has for its own design or brand:
+
+- `hr-better-layout`: grouping, spacing, breakpoints, clipping
+- `hr-better-typography`: type scale, wrapping, truncation
+- `hr-better-colors`: palette, tokens, measured contrast
+- `hr-better-accessibility`: keyboard, focus, names, zoom
+- `hr-better-writing`: labels, errors, empty states
+
+Check every option against them before showing it. If you find one unloaded
+after drawing has started, load it then and check the current options against
+it before the next round. Say which were not installed.
+
 ## Establish the comparison
 
 Read the brief and current design. Identify the intended users, primary task,
@@ -97,9 +113,10 @@ tradeoff needs another round instead of inventing cosmetic differences.
 
 Use this loop only when the user asks to keep improving the visuals of an
 existing design, such as a page, chart or banner, over several rounds. It
-works the same with any model or provider. It replaces the sections above: no
-choice is needed between rounds. When the user names no goal, the brief is
-"make the visuals look better"; ask for nothing more.
+works the same with any model or provider. It replaces the sections above,
+except § Load the companion skills: no choice is needed between rounds. When
+the user names no goal, the brief is "make the visuals look better"; ask for
+nothing more.
 
 1. Work on a separate branch. Save screenshots of the original at desktop and
    phone widths, or at the sizes the design is really shown, and use the same

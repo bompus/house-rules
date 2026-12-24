@@ -6,6 +6,9 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, in every mode, and `hr-stock-ui-audit` loads the matching ones before it fixes anything.
+- The `skill-routing` modifier tells agents to load every skill that covers part of the work, even when the first skill they load names no other.
+- `hr-writing-for-agents` explains how a skill names the other skills its output depends on.
 - `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
 - The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
 
