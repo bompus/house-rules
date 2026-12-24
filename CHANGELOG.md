@@ -4,6 +4,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Added
+
+- The documentation has an overview, a first-steps page and a troubleshooting page.
+
 ### Changed
 
 - `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, in every mode, and `hr-stock-ui-audit` loads the matching ones before it makes or proposes a replacement.

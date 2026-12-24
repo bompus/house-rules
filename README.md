@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#quick-start">Install</a>&nbsp;·
+  <a href="docs/first-steps.md">First steps</a>&nbsp;·
   <a href="#evaluate-it-with-your-agent">Evaluate it with your agent</a>&nbsp;·
   <a href="docs/modifiers.md">Choose optional rules</a>&nbsp;·
   <a href="docs/skills.md">Browse skills</a>&nbsp;·
@@ -76,6 +77,10 @@ files, so connect the result yourself. For Claude Code, add this line to
 Other hosts take a copy of that file and the `house-rules-references/` directory
 beside it. To use the skills, point your agent's skills directory at
 `~/.config/house-rules/composed-skills` or copy its contents into yours.
+
+Then take the [first steps](docs/first-steps.md): check that your agent reads the
+rules, and add one of your own. If something fails, see
+[Troubleshooting](docs/troubleshooting.md).
 
 <a id="npm-distribution"></a><a id="manual-steps"></a><a id="upgrading-skill-names"></a>
 The [installation guide](docs/install.md) covers other hosts, paths, reading the
@@ -159,6 +164,11 @@ only, at revision `efd4d7b`; `rules/core.md` has changed since. The rules scored
 instruction scored 18 and 16, and no rules scored 17 and 16.
 Two runs per scenario is a small sample, so read the counts, not a percentage.
 No other agent was measured. The eval's README has the breakdown and limits.
+
+## Documentation
+
+[The documentation overview](docs/README.md) lists every page: installing, first
+steps, optional rules, skills, configuration and troubleshooting.
 
 ## Development
 
