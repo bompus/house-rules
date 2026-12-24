@@ -305,6 +305,7 @@ const MOVED = {
     "Before messaging another agent session that may be",
     "On T3 Code a steer cancels a pending",
     "On its Claude threads a steer, including an",
+    "T3 Code closed that issue on 2026-12-24 with a",
     "T3's Follow-up behavior setting (Queue or Steer) decides",
     "Where the card blocks the run, the queued",
     "When you cannot tell which kind of host",

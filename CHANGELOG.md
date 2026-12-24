@@ -12,7 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- The npm page has search keywords and the same description as the GitHub page.
+- The npm page has search keywords and opens with the same description as the GitHub page.
 - When you ask for a set of replacements or ideas to be evaluated, `hr-benchmarking` brings each one with a measured gain back to you as a choice instead of rejecting it on its own.
 - `hr-rust` explains how to use Bun's Rust crates in your own project, with speeds measured outside Bun: zstd is as fast as the C library or up to 3 times as fast, and CRC-32 is slower than `crc32fast`.
 - `hr-perf-simplify` counts CPU time as a cost, rechecks claimed gains of 10x or more from the raw measurements, and keeps the tests that judge a change fixed.
@@ -23,18 +23,16 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - **Check this if you use `land-when-done`:** it now says plainly that a pull request merges once its required checks pass and its review findings are answered. Before, its last line could be read as waiting for your word.
 - `hr-writing-pr` asks before closing a pull request that a new one replaces, as `hr-pr-followup` already did.
 - `hr-maintainability-review` and `hr-plain-prose` give the same test for a code comment, and `hr-plain-prose` leaves dashes in interface text to `hr-better-typography`.
+- The T3 Code guidance on steering a waiting thread says which cases T3 Code has fixed.
 - `hr-read-reddit` says that Reddit's feeds and the archive can now both fail, and what to do then.
 - The review panel client accepts a `--timeout-min` below one minute, and names the argument it refuses.
-
-### Removed
-
-- **Breaking if you call it:** the handback record checker, `checkBoundary` in `scripts/continuity-boundary.mjs`, with the `--session` and `--turn` flags of `hr-what-next`'s `check-open-work.mjs` that fed it. The end-of-reply hooks do not use it and work as before.
 - `hr-usage-report` reads each Claude transcript once for turns per task, not up to three times. Both of its scripts skip a transcript deleted while they read, and stop with an error on one they may not read.
 - `hr-what-next` applies a ledger consolidation in one write, so a run that stops early leaves the plan unchanged. Its summary no longer has a `failed` count.
 
 ### Removed
 
 - **Action needed if you list it:** `hr-ponytail` is gone; the core "reuse first, simplest solution" rule already covers it. Remove it from `skills.include` or composing stops with an unknown skill error. Its two extra checks, extending an existing file first and deleting a one-caller layer to see if it is needed, are in the implementation economy reference. `hr-ponytail-review` stays, and the original skill is at `DietrichGebert/ponytail`.
+- **Breaking if you call it:** the handback record checker, `checkBoundary` in `scripts/continuity-boundary.mjs`, with the `--session` and `--turn` flags of `hr-what-next`'s `check-open-work.mjs` that fed it. The end-of-reply hooks do not use it and work as before.
 
 ## 0.33.0 - 2026-12-23
 
