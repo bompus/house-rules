@@ -40,8 +40,14 @@ The installer does this for you.
 
 ### `no section "..." to target`
 
-Your rule names a section that doesn't exist. Write its heading exactly as in the rules file;
-`bun compose.mjs config catalog` lists the sections.
+Your rule names a section that doesn't exist. Use one of the headings that already are in your rules file, written exactly
+the same way. This lists them, also while your rule is broken:
+
+```bash
+grep '^## ' ~/.config/house-rules/rules.md
+```
+
+In PowerShell, use `Select-String '^## ' ~/.config/house-rules/rules.md`.
 
 ### `unknown frontmatter key`
 
