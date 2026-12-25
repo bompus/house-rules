@@ -46,8 +46,9 @@
 # "merged" (exit 1), rerun verify-landed.sh with the printed commit, not this script.
 #
 # --merge lands with a merge commit instead of a squash. Use it only for a PR whose second parent
-# must stay in history, such as an `-s ours` merge that records an upstream reconcile; a squash
-# would drop that parent. Every other PR is squashed.
+# must stay in history: an `-s ours` merge that records an upstream reconcile, or a stacked PR merged
+# into an integration branch, whose commits the next PR in the stack builds on; a squash would drop
+# that parent. Every other PR is squashed.
 #
 # The pull request names its repository: `owner/repo#<n>`, its URL, or `<n> --repo owner/repo`. A
 # bare number is refused, because gh would resolve it against whatever repository the current

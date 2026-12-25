@@ -197,7 +197,8 @@ Three scripts in `scripts/` implement the landing steps § Landing describes. Th
 reset, switch or delete a checkout.
 
 - `merge-pr.sh <owner/repo#n | PR URL | n --repo owner/repo> [--merge] [--remote <name>] [--explain] [--wait [--timeout <minutes>]]`
-  squash-merges (or merge-commits) an open pull request. It refuses a bare number, which gh would
+  squash-merges an open pull request, or merge-commits it with `--merge` (an upstream reconcile, or a
+  stacked pull request going into an integration branch). It refuses a bare number, which gh would
   resolve against the current directory's repository. The named repository is the only one it
   uses: every gh call carries it, and it never asks gh which repository the current directory
   belongs to, since a fork checkout's upstream remote makes gh answer with the upstream. It
