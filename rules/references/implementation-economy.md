@@ -156,7 +156,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   access on trusted manifests or tables) unless a concrete, proven defect or
   untrusted-input boundary requires the guard.
 - A pull request that affects performance (one that claims a speed, memory or
-  size gain, or changes a hot path) shows in its description:
+  size gain, or changes a hot path) shows the points below in its description.
+  Open it without waiting for them and add them before it lands; pull requests
+  measured as one batch may share one set of figures:
   - before and after figures for each kind of input the change touches,
     including the inputs its fast path does not cover. An average hides the case
     that got slower;

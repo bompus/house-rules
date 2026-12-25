@@ -5,6 +5,7 @@
 - Before creating a branch or worktree, read the target repository's default branch (your fork if landing there, upstream if targeting upstream; it need not be `main`, and a tool's branch name is not evidence), fetch, and base on its tip. If repository guidance names another base, follow it and say so.
 - Before creating an issue or pull request, search the open and closed issues and pull requests of the target repository for the same change; reuse a match or coordinate with its owner, and link related work. If you cannot search, say so.
 - Pull requests are ready for review, not drafts unless the user asks for one, with one concern each. Keep credentials, deletion, permissions and untrusted-input changes apart from low-risk work. Land the requested feature before hardening existing logic.
+- Open each pull request as soon as its own focused tests and the review below pass; never hold a finished one until an earlier one is timed, fully tested or merged. Changes that build on each other open as a stack, each based on the branch before it.
 - Before opening a pull request, submitting upstream or pushing to a default branch, review the change once with `hr-code-review` (upstream: always that, on the final diff, so an edit after it needs another) or the host's reviewer, and fix or answer each finding. The only direct-push exemption is a range the repository's enforced check proves touches user-listed paths or keys alone in every commit.
 - Run checks bare or to a log read after exit, never piped into `head`, `tail` or `grep`. Zero tests run, or all selected ones skipped, is a failure even on exit 0.
 - Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared ones. Never rewrite history others may rely on.
@@ -27,6 +28,14 @@ Split mixed concerns upfront, and keep independent subsystems apart from low-ris
 For example, land a requested UI or feature pull request before independent security, permissions or cache-hardening improvements to pre-existing logic—fixing bugs or security regressions its own diff introduces and proposing that hardening as a separate follow-up pull request rather than blocking the feature on prerequisite hardening pull requests. When the requested work itself includes external-API, credential or scheduled-job changes, keep those in their own pull request (landing a real dependency slice first when the consumer requires it) rather than bundling mixed concerns and splitting only after multi-round review churn.
 
 Take each independently complete, verified task as far as § Landing allows when it finishes. Keep inseparable changes together until verified as one task.
+
+### Several pull requests at once
+
+- A pull request that stands alone lands when its own required checks and review pass. It does not wait for the others.
+- Pull requests that must land together, such as a stack, form a group. Before the group reaches the default branch, run the full test suite once on a branch that holds all of it. Checks the repository requires on each pull request, and its review gate, still run on each.
+- Measure changes that affect performance once per batch, before the batch lands. Give a pull request its own timing only when it changes work done for every item (each file, row or request).
+- Run waiting work side by side within the host's limits: reviews, reading, tests, and building the next change. A timing that needs a quiet machine follows its isolation rules, and holds up only its own batch and work that would disturb it.
+- A stack may be merged from the bottom up into an integration branch. Take them in order: move the pull request's base to the integration branch once the ones below it are merged there, then merge it with a merge commit, so its head, its diff and its review stay valid. Delete a merged branch only after the next pull request's base has moved off it. The integration branch then lands on the default branch by the repository's usual method, a squash where that is the rule.
 
 ### Local review
 

@@ -224,12 +224,13 @@ When the purpose is finished and owned changes have landed, offer the unmoved pa
 - Before creating a branch or worktree, read the target repository's default branch (your fork if landing there, upstream if targeting upstream; it need not be `main`, and a tool's branch name is not evidence), fetch, and base on its tip. If repository guidance names another base, follow it and say so.
 - Before creating an issue or pull request, search the open and closed issues and pull requests of the target repository for the same change; reuse a match or coordinate with its owner, and link related work. If you cannot search, say so.
 - Pull requests are ready for review, not drafts unless the user asks for one, with one concern each. Keep credentials, deletion, permissions and untrusted-input changes apart from low-risk work. Land the requested feature before hardening existing logic.
+- Open each pull request as soon as its own focused tests and the review below pass; never hold a finished one until an earlier one is timed, fully tested or merged. Changes that build on each other open as a stack, each based on the branch before it.
 - Before opening a pull request, submitting upstream or pushing to a default branch, review the change once with `hr-code-review` (upstream: always that, on the final diff, so an edit after it needs another) or the host's reviewer, and fix or answer each finding. The only direct-push exemption is a range the repository's enforced check proves touches user-listed paths or keys alone in every commit.
 - Run checks bare or to a log read after exit, never piped into `head`, `tail` or `grep`. Zero tests run, or all selected ones skipped, is a failure even on exit 0.
 - Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared ones. Never rewrite history others may rely on.
 - Before filing a bug, reduce it with `hr-diagnosing-bugs`' `references/reporting.md`.
 
-Take each independently complete, verified task as far as § Landing allows when it finishes. For splitting, review stops, exemptions and pull-request writing, read [the repository-work procedure](references/repository-work.md).
+Take each independently complete, verified task as far as § Landing allows when it finishes. For splitting, several pull requests at once, review stops, exemptions and pull-request writing, read [the repository-work procedure](references/repository-work.md).
 
 ## Landing
 
