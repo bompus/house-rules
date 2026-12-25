@@ -6,4 +6,4 @@ reference: ../references/documentation-pages.md
 
 ## Documentation pages
 
-Before creating, splitting or restructuring a page in a project's `docs/` that readers use (plans, research and decision records are not such pages), or adding or changing a table, chart or measured figure in one, read [the documentation page standard](../references/documentation-pages.md).
+Before creating or restructuring a page that readers use in `docs/`, or adding or changing a table, chart or measured figure in one, read [the documentation page standard](../references/documentation-pages.md).

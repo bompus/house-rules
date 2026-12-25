@@ -1,7 +1,8 @@
 ## Documentation pages
 
-This standard covers the pages in a project's `docs/` that readers use. The README has its own, the
-`public-readme` modifier. A repository's own guidance wins where it differs.
+This standard covers the pages in a project's `docs/` that readers use. Plans, research and decision
+records kept there are not such pages, and the README has its own standard, the `public-readme`
+modifier. A repository's own guidance wins where it differs.
 
 **Pages.** `docs/README.md` is the overview: it lists every page, grouped by what the reader wants
 to do, in reading order. The groups are, in this order: start here, use it, set it up further,
