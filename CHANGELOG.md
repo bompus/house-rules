@@ -8,6 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - The documentation has an overview, a first-steps page and a troubleshooting page.
 - The documentation is also a website: [docs.bompus.com/house-rules](https://docs.bompus.com/house-rules/).
+- Opt-in `documentation-pages` modifier with a standard for the pages in `docs/`: which pages, one topic each, and how to write tables, charts and figures.
 
 ### Changed
 
