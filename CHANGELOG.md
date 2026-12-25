@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Added
 
 - The documentation has an overview, a first-steps page and a troubleshooting page.
+- The documentation is also a website: [docs.bompus.com/house-rules](https://docs.bompus.com/house-rules/).
 
 ### Changed
 

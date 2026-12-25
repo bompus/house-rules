@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://docs.bompus.com/house-rules/">Documentation</a>&nbsp;·
   <a href="#quick-start">Install</a>&nbsp;·
   <a href="docs/first-steps.md">First steps</a>&nbsp;·
   <a href="#evaluate-it-with-your-agent">Evaluate it with your agent</a>&nbsp;·
@@ -167,7 +168,7 @@ No other agent was measured. The eval's README has the breakdown and limits.
 
 ## Documentation
 
-[The documentation overview](docs/README.md) lists every page: installing, first
+Read it on [docs.bompus.com](https://docs.bompus.com/house-rules/), with search, or here: the [overview](docs/README.md) lists every page: installing, first
 steps, optional rules, skills, configuration and troubleshooting.
 
 ## Development
