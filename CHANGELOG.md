@@ -18,7 +18,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The `skill-routing` modifier tells agents to load every skill that covers part of the work, even when the first skill they load names no other.
 - `hr-writing-for-agents` explains how a skill names the other skills its output depends on.
 - `hr-benchmarking` checks the test before the verdict: it rereads disputed cases, has doubtful labels judged blind, gives each model its own cut-off and counts failed runs.
-- `hr-rust` covers write paths: finding the step that runs on one thread, locks and Rayon, flushing without a copy and sending batches from JavaScript.
+- `hr-rust` covers write paths: finding the step that runs on one thread, handing it flat data, locks and Rayon, flushing without a copy and sending batches from JavaScript.
 - `hr-benchmarking` explains how to find the step to speed up, and how to tell a slow run caused by other programs from one caused by your code.
 - `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
 - Agents open each pull request as soon as its own tests and review pass, instead of holding it until an earlier one is timed, tested or merged. Dependent changes open as a stack, the full test suite runs once per group, and performance is measured once per batch.
