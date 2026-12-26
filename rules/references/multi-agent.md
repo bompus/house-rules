@@ -9,11 +9,13 @@ worker had finished (a timeout does not stop it). Take its elapsed time from the
 host's durations or timestamps, not from its report. When wall-clock time matters,
 give a budget and restate the elapsed time in each follow-up, or say that an
 earlier correct result beats a later one; budgets are advisory, hard timeouts
-are not. Reuse workers for related follow-ups: once you have confirmed a
-review's findings, send them to the worker that wrote the code, in one message
-with the cause of each and a test to add, and read the result. Do independent
-work while they run instead of polling, and keep workers from delegating further unless asked;
-a fork is no exception.
+are not.
+
+Reuse workers for related follow-ups: once you have confirmed a review's
+findings, send them to the worker that wrote the code, in one message with the
+cause of each and a test to add, and read the result. Do independent work while
+they run instead of polling, and keep workers from delegating further unless
+asked; a fork is no exception.
 
 Brief a fresh worker by default: its brief is its only context, so state the
 goal, the files and what is ruled out, and that it never offers or asks the user
