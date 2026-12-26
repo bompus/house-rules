@@ -33,6 +33,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - A review panel can skip models that are out of quota with `panel-plan.mjs --unavailable <alias>`, and a panel that allows fewer seats is planned with the seats it can fill instead of being blocked.
 - The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
 - `hr-writing-pr` gives a pull request without a template one layout: what changes, then `## Verification`, then `## Known limits` when needed.
+- The multi-agent reference tells agents to cancel a T3 delegate that failed on a usage limit and is no longer needed, because T3 can restart it when the limit resets.
 
 ### Fixed
 

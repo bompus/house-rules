@@ -198,15 +198,18 @@ scope explicitly.
 `task_status(taskId)` is the end of the task. Its `workState` is `working`,
 `waiting_for_children` or `result_available`; a completed turn with live nested
 work is not a finished task. `summary` is the final result, including a provider
-error on failure. `hasPendingChildRuns` reports later queued or running turns in
-the backing thread. Completion also wakes the parent, so end the turn instead of
-polling. `t3_thread_wait` reports run status only and waiting does not acknowledge
-the result. On servers with pingdotgg/t3code #15622, `t3_thread_wait` and
-`delegate_task` `mode=wait` stop observing after 30 seconds by default and at most
-45 (the tool description states the limit); a timed-out wait returns the handles
-and the child keeps running, so finish any independent work first, then end the turn
-when the result names a `next` step and otherwise call the same wait again, and read `task_status` before treating
-the task as over.
+error on failure; after a usage limit the child can still start again (see "A
+child that failed on a usage limit" below). `hasPendingChildRuns` reports later
+queued or running turns in the backing thread. Completion also wakes the parent,
+so end the turn instead of polling. `t3_thread_wait` reports run status only and
+waiting does not acknowledge the result.
+
+On servers with pingdotgg/t3code #15622, `t3_thread_wait` and `delegate_task`
+`mode=wait` stop observing after 30 seconds by default and at most 45 (the tool
+description states the limit); a timed-out wait returns the handles and the
+child keeps running, so finish any independent work first, then end the turn
+when the result names a `next` step and otherwise call the same wait again, and
+read `task_status` before treating the task as over.
 
 On servers with pingdotgg/t3code #22709, completion is checked again when a
 child's background work or nested delegates settle. A run ending before that
@@ -239,7 +242,7 @@ for progress.
   is not by itself a blockage: read the pending requests first (see
   `pendingRequestCount` below) and handle a question by deciding it or asking the
   user, then answering it in the child, instead of interrupting; fix the brief.
-  Cancel with `task_cancel` only when the child waits
+  At this check, cancel with `task_cancel` only when the child waits
   on an approval nobody will see, or the stall check under "Is it stuck?"
   (pending requests, then the newest activity) confirms nothing is moving
   (reserve `t3_thread_interrupt` for top-level threads, never a delegated child
@@ -304,6 +307,16 @@ cards stop showing a stale status. Older servers left the held run queued.
 With pingdotgg/t3code #22653, Stop also clears stuck parent task cards even
 when the child is busy or its bound run has already finished. Cancelling can
 stop work still running in the child; read its current activity first.
+
+#### A child that failed on a usage limit
+
+It may not be over. When T3's `autoResumeLimitedThreads` setting is on (it is off
+by default), T3 sends the child "Continue where you left off." once the limit
+resets, which can be days later. The child then works on the code as it is by
+that time and uses the new quota, while its parent was only told that it failed.
+When you replace such a child or no longer need its result, `task_cancel` it,
+although it already shows as failed: that stops the restart, and the call still
+returns `failed`. Archiving its thread stops it too.
 
 #### A child that finished but still shows running
 
