@@ -19,7 +19,7 @@
       "efforts": ["low", "medium", "high", "xhigh"],
       "timeDefinition": "wall clock summed over both repositories on Linux cloud machines, not the laptop most other rows ran on, so it does not compare with them",
       "limitations": "Counts planted bugs, not review quality on real changes; repeated attempts are not independent replications; the board ran these rows with a newer Claude Code and another judge than its 5.5 rows, so a gap against them is not the model alone; the board also lists a max rung that this entry leaves out",
-      "rationaleTail": "Low, medium and high are within run-to-run noise of each other here, so start at low"
+      "rationaleTail": "A lower effort supports a balanced starting point, not equivalence"
     },
     {
       "id": "sonnet-5-6-bug-hunt",
@@ -32,7 +32,7 @@
       "efforts": ["high", "xhigh"],
       "timeDefinition": "wall clock summed over both repositories on Linux cloud machines, not the laptop most other rows ran on, so it does not compare with them",
       "limitations": "Counts planted bugs, not review quality on real changes; repeated attempts are not independent replications; the board ran these rows with a newer Claude Code and another judge than its 5.5 rows, so a gap against them is not the model alone; the board also lists low, medium and max rungs that this entry leaves out",
-      "rationaleTail": "Suggest it only where the user allows that model and effort; Opus 5.6 at low finds more on the same board"
+      "rationaleTail": "Suggest it only where the user allows that model and effort"
     },
     {
       "id": "opus-5-5-bug-hunt",
