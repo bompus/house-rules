@@ -1,7 +1,32 @@
 # Resource efficiency
 
 Disclosed reference for [`hr-perf-simplify`](../SKILL.md) Section 1 and Track 1. Read the
-section of each resource the codebase uses, before proposing a fix for it.
+section of each resource the codebase uses, before proposing a fix for it, and
+[Repeated scans](#repeated-scans) when time grows faster than the input.
+
+## Repeated scans
+
+1. **Look for a scan inside a loop over the same data.** Code that goes through a
+   whole collection once for each of its items, to find the declaration around a
+   line or the record with a name, takes four times as long when the input
+   doubles. Each scan looks cheap, and a profile often blames the parser or the
+   caller. Search for every place that asks such a question; there can be dozens.
+2. **Build one index for each file or batch, and share it.** Key it by what the
+   callers ask for, such as line and name, and update it when the data changes.
+3. **Look for the small forms too:** splitting a text into lines for each question,
+   counting a line number from the start of the text for each match, compiling a
+   pattern for each name. Keep the line starts while the file is processed, split
+   it into lines only when something reads them, and compile a fixed pattern once.
+   For a name, search the plain text and match a fixed pattern beside it. In one
+   code indexer, replacing about 120 scans by line or name, together with these
+   smaller forms, cut the total for 430 large-file cases from 3,545 s to 1,149 s.
+4. **Test growth, not seconds.** Time one shape of input at several sizes, such as
+   100 KB to 1.6 MB, and compare the ratios. Include shapes that ordinary projects
+   lack: everything on one line, and thousands of identical lines.
+5. **Prove that the answers did not change.** Test each new lookup against the scan
+   it replaces, including which match wins when several fit, and compare the full
+   output on real projects. Keep the plain scan for inputs so small that building
+   the index costs more than it saves, and measure where that is.
 
 ## Memory
 

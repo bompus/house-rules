@@ -116,8 +116,11 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    serialization of unread fields, heavy startup imports), I/O and network
    waterfalls, whole-buffer materialization instead of streaming, missing early
    pruning or filter pushdown, lock or event-loop contention, fixed thread pools
-   on tiny batches and scale cliffs at production cardinality. Search memory,
-   disk, transfer, communication and builds each by its section in
+   on tiny batches and scale cliffs at production cardinality. When time
+   grows faster than the input, or a loop goes through a whole collection or text
+   for each item, read
+   [Repeated scans](references/resource-efficiency.md#repeated-scans). Search
+   memory, disk, transfer, communication and builds each by its section in
    [Resource efficiency](references/resource-efficiency.md), also when another
    factor limits elapsed time: the waste found there often pays for speed too.
    For every factor with a wide
