@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
 - `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.
 - `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
 - `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, in every mode, and `hr-stock-ui-audit` loads the matching ones before it makes or proposes a replacement.
@@ -37,7 +38,6 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The npm page has search keywords and opens with the same description as the GitHub page.
 - When you ask for a set of replacements or ideas to be evaluated, `hr-benchmarking` brings each one with a measured gain back to you as a choice instead of rejecting it on its own.
 - `hr-rust` explains how to use Bun's Rust crates in your own project, with speeds measured outside Bun: zstd is as fast as the C library or up to 3 times as fast, and CRC-32 is slower than `crc32fast`.
-- `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
 - `hr-perf-simplify` counts CPU time as a cost, rechecks claimed gains of 10x or more from the raw measurements, and keeps the tests that judge a change fixed.
 - `hr-extract-shared-steps` explains how to find copied functions with jscpd and which copies to leave alone.
 - `hr-code-review` explains how a Claude Code reviewer subagent can skip your global rules, and which rules it then needs in its own definition.
