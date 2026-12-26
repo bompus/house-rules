@@ -239,8 +239,8 @@ get. A new feature gets one entry, and later work on it before its release chang
 that entry. A fault that was introduced and fixed in between gets none. Before the
 first release the changelog lists what the project does, under `### Added`; a
 version number that nobody could install, download or run is not a release. Where
-people already use builds without a release, such as a default-branch installer or
-a private deployment pinned to a commit, keep breaking changes, upgrade steps and
+people already use a prerelease or an unreleased build, such as from a
+default-branch installer or a private deployment pinned to a commit, keep breaking changes, upgrade steps and
 required actions for them.
 
 ## Do not overcorrect
