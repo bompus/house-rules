@@ -203,14 +203,16 @@ function combineRoles(layers) {
 }
 
 /**
+ * `skips` is how many roles may stay empty; an earlier role is filled before a later one.
  * @param {EligibleRole[]} roles
  * @param {number} index
  * @param {Set<string>} taken
  * @param {Seat[]} chosen
  * @param {boolean} distinct
+ * @param {number} skips
  * @returns {Seat[] | null}
  */
-function assign(roles, index, taken, chosen, distinct) {
+function assign(roles, index, taken, chosen, distinct, skips) {
   const role = roles.at(index);
   if (role === undefined) {
     return chosen;
@@ -225,12 +227,13 @@ function assign(roles, index, taken, chosen, distinct) {
       new Set([...taken, ...option.families]),
       [...chosen, { role: role.id, ...option }],
       distinct,
+      skips,
     );
     if (next) {
       return next;
     }
   }
-  return null;
+  return skips > 0 ? assign(roles, index + 1, taken, chosen, distinct, skips - 1) : null;
 }
 
 /** @param {Binding} binding */
@@ -243,13 +246,26 @@ const meteredLabel = (binding) =>
  * Returns { ok, seats, reduced, rejected, blockers, roundLimit, policy }; never launches a seat.
  * @param {{
  *   user: unknown, project?: unknown, task?: unknown, bindings: unknown,
- *   authorFamilies?: string[], approvals?: { project?: boolean, metered?: string[] },
+ *   authorFamilies?: string[], unavailable?: string[], approvals?: { project?: boolean, metered?: string[] },
  * }} request
  */
 export function resolvePanel(request) {
-  const { user, project, task, bindings, authorFamilies = [], approvals = {} } = request;
+  const {
+    user,
+    project,
+    task,
+    bindings,
+    authorFamilies = [],
+    unavailable = [],
+    approvals = {},
+  } = request;
   validatePanelPreferences(user);
   validatePanelBindings(bindings);
+  for (const name of unavailable) {
+    if (!Object.hasOwn(bindings.aliases, name)) {
+      throw new Error(`unavailable alias "${name}" has no binding`);
+    }
+  }
   /** @type {{ role?: string, message: string }[]} */
   const blockers = [];
   const layers = [user];
@@ -289,6 +305,8 @@ export function resolvePanel(request) {
         rejected.push({ role: role.id, alias: name, reason });
       if (binding === undefined) {
         reject("no binding for this alias");
+      } else if (unavailable.includes(name)) {
+        reject("reported unavailable for this run");
       } else if (strictFamilies && binding.families === undefined) {
         reject("model family is unknown");
       } else if (
@@ -323,10 +341,17 @@ export function resolvePanel(request) {
     if (roles.length === 0) {
       blockers.push({ message: "no role has an eligible route" });
     } else {
-      seats = assign(roles, 0, new Set(), [], policy.distinctFamilies);
+      const mostSkips = policy.allowReducedPanel ? roles.length - 1 : 0;
+      seats = null;
+      for (let skips = 0; seats === null && skips <= mostSkips; skips++) {
+        seats = assign(roles, 0, new Set(), [], policy.distinctFamilies, skips);
+      }
       if (seats === null) {
         seats = [];
         blockers.push({ message: "no assignment gives every seat a distinct model family" });
+      } else {
+        const filled = new Set(seats.map((seat) => seat.role));
+        reduced.push(...roles.filter((role) => !filled.has(role.id)).map((role) => role.id));
       }
     }
   }
@@ -350,7 +375,7 @@ export function formatPanelPlan(plan) {
     lines.push(`  ${seat.role}: ${seat.alias} (${families}${cost})`);
   }
   for (const role of plan.reduced) {
-    lines.push(`  ${role}: dropped, no eligible route`);
+    lines.push(`  ${role}: dropped, no eligible route or family left`);
   }
   for (const blocker of plan.blockers) {
     lines.push(`  blocker: ${blocker.message}`);

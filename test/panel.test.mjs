@@ -141,6 +141,41 @@ test("distinct families are found by trying later candidates", () => {
   assert.equal(clash.ok, false);
 });
 
+test("an unavailable alias is skipped, and an unknown one is refused by name", () => {
+  const plan = resolve({ authorFamilies: ["meta"], unavailable: ["review-primary"] });
+  assert.deepEqual(
+    plan.seats.map((seat) => seat.alias),
+    ["review-alternative", "challenge-primary"],
+  );
+  assert.deepEqual(plan.rejected, [
+    { role: "correctness", alias: "review-primary", reason: "reported unavailable for this run" },
+  ]);
+  assert.throws(
+    () => resolve({ unavailable: ["reveiw-primary"] }),
+    /unavailable alias "reveiw-primary" has no binding/,
+  );
+});
+
+test("too few families empties the fewest roles, later ones first, only when allowed", () => {
+  const candidates = ["review-primary", "review-alternative", "challenge-primary"];
+  const shared = (/** @type {boolean} */ allowReducedPanel) => ({
+    ...preferences,
+    roles: ["one", "two", "three"].map((id) => ({ id, candidates })),
+    policy: { ...preferences.policy, distinctFamilies: true, allowReducedPanel },
+  });
+  const plan = resolve({ user: shared(true) });
+  assert.equal(plan.ok, true);
+  assert.deepEqual(
+    plan.seats.map((seat) => [seat.role, seat.alias]),
+    [
+      ["one", "review-alternative"],
+      ["two", "challenge-primary"],
+    ],
+  );
+  assert.deepEqual(plan.reduced, ["three"]);
+  assert.equal(resolve({ user: shared(false) }).ok, false);
+});
+
 test("metered routes need explicit approval and fallback none keeps one candidate", () => {
   const metered = {
     ...bindings,

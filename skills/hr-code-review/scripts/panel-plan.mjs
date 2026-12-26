@@ -38,6 +38,7 @@ function main(argv) {
       "approve-project": { type: "string" },
       task: { type: "string" },
       "author-family": { type: "string", multiple: true },
+      unavailable: { type: "string", multiple: true },
       "approve-metered": { type: "string", multiple: true },
       json: { type: "boolean" },
     },
@@ -64,6 +65,7 @@ function main(argv) {
     task: values.task === undefined ? undefined : readJson(values.task, "task preferences").value,
     bindings: readJson(values.bindings, "bindings").value,
     authorFamilies: values["author-family"] ?? [],
+    unavailable: values.unavailable ?? [],
     approvals: {
       project: project !== undefined && values["approve-project"] === project.revision,
       metered: values["approve-metered"] ?? [],

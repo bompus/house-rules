@@ -43,6 +43,11 @@ evidence.
 
 ## Seats
 
+- Order candidates by evidence for the kind of question asked. A ranking by
+  defects found in code reviews does not show which model judges a decision or a
+  diagnosis well; when it is the only evidence, say so in the report.
+- Check quota before planning, and pass each seat that has none to
+  `panel-plan.mjs` as `--unavailable <alias>`, so the next family takes its place.
 - Exclude the family of the model that wrote what the panel judges, and the
   family of the session running the panel when the question is its own
   reasoning.
