@@ -176,6 +176,24 @@ test("too few families empties the fewest roles, later ones first, only when all
   assert.equal(resolve({ user: shared(false) }).ok, false);
 });
 
+test("a reduced panel keeps earlier roles and the most seats when candidate lists differ", () => {
+  const seats = (/** @type {string[][]} */ lists) => {
+    const roles = ["one", "two", "three"].map((id, i) => ({ id, candidates: lists[i] ?? [] }));
+    const policy = { ...preferences.policy, distinctFamilies: true, allowReducedPanel: true };
+    return resolve({ user: { ...preferences, roles, policy } }).seats.map((seat) => [
+      seat.role,
+      seat.alias,
+    ]);
+  };
+  const [openai, devin] = ["review-alternative", "challenge-primary"];
+  const expected = [
+    ["one", devin],
+    ["two", openai],
+  ];
+  assert.deepEqual(seats([[openai, devin], [openai], [devin]]), expected);
+  assert.deepEqual(seats([[openai, devin], [openai], [openai]]), expected);
+});
+
 test("metered routes need explicit approval and fallback none keeps one candidate", () => {
   const metered = {
     ...bindings,
@@ -323,6 +341,20 @@ test("the command prints the plan, honours the project approval revision and exi
   const ok = run("--author-family", "anthropic");
   assert.equal(ok.status, 0);
   assert.equal(JSON.parse(ok.stdout).seats.length, 2);
+  const out = run(
+    ...["--author-family", "anthropic"],
+    ...["--unavailable", "review-alternative", "--unavailable", "challenge-primary"],
+  );
+  assert.equal(out.status, 1);
+  assert.deepEqual(
+    JSON.parse(out.stdout)
+      .rejected.filter((/** @type {{ reason: string }} */ item) =>
+        item.reason.includes("unavailable"),
+      )
+      .map((/** @type {{ alias: string }} */ item) => item.alias),
+    ["review-alternative", "challenge-primary"],
+  );
+  assert.equal(run("--author-family", "anthropic", "--unavailable", "typo").status, 2);
   const project = write("project.json", {
     ...preferences,
     roles: [{ id: "correctness", candidates: ["review-primary"] }],

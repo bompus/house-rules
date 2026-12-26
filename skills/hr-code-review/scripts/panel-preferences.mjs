@@ -203,16 +203,14 @@ function combineRoles(layers) {
 }
 
 /**
- * `skips` is how many roles may stay empty; an earlier role is filled before a later one.
  * @param {EligibleRole[]} roles
  * @param {number} index
  * @param {Set<string>} taken
  * @param {Seat[]} chosen
  * @param {boolean} distinct
- * @param {number} skips
  * @returns {Seat[] | null}
  */
-function assign(roles, index, taken, chosen, distinct, skips) {
+function assign(roles, index, taken, chosen, distinct) {
   const role = roles.at(index);
   if (role === undefined) {
     return chosen;
@@ -227,13 +225,30 @@ function assign(roles, index, taken, chosen, distinct, skips) {
       new Set([...taken, ...option.families]),
       [...chosen, { role: role.id, ...option }],
       distinct,
-      skips,
     );
     if (next) {
       return next;
     }
   }
-  return skips > 0 ? assign(roles, index + 1, taken, chosen, distinct, skips - 1) : null;
+  return null;
+}
+
+/**
+ * Every choice of `size` roles in their order, the ones that keep earlier roles first.
+ * @param {EligibleRole[]} roles
+ * @param {number} size
+ * @returns {Generator<EligibleRole[]>}
+ */
+function* choices(roles, size) {
+  if (size === 0) {
+    yield [];
+    return;
+  }
+  for (const [index, role] of roles.entries()) {
+    for (const rest of choices(roles.slice(index + 1), size - 1)) {
+      yield [role, ...rest];
+    }
+  }
 }
 
 /** @param {Binding} binding */
@@ -341,10 +356,12 @@ export function resolvePanel(request) {
     if (roles.length === 0) {
       blockers.push({ message: "no role has an eligible route" });
     } else {
-      const mostSkips = policy.allowReducedPanel ? roles.length - 1 : 0;
+      const fewest = policy.allowReducedPanel ? 1 : roles.length;
       seats = null;
-      for (let skips = 0; seats === null && skips <= mostSkips; skips++) {
-        seats = assign(roles, 0, new Set(), [], policy.distinctFamilies, skips);
+      for (let size = roles.length; seats === null && size >= fewest; size--) {
+        for (const kept of choices(roles, size)) {
+          seats ??= assign(kept, 0, new Set(), [], policy.distinctFamilies);
+        }
       }
       if (seats === null) {
         seats = [];

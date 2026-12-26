@@ -60,6 +60,7 @@ on every route a subscription includes.
    reduced panel is allowed. Distinct families are found by trying later
    candidates. If no combination fills every role, a reduced panel, where allowed,
    leaves the fewest roles empty, later ones first; otherwise the plan is blocked.
+   An `--unavailable` alias that has no binding is invalid input.
 
 To keep a panel full whichever vendor is excluded or out of quota, give every
 role the same list, best candidate first, and set `distinctFamilies`: each role
