@@ -277,6 +277,13 @@ const MOVED = {
     "Chain the steps with `&&`, add `|| exit",
     "A check started from a git hook inherits git's",
     "Unset the ones that point at a repository before",
+    "### When work goes slowly",
+    "Before adding workers or machines, find what everything",
+    "Usually it is a step that runs one at a time",
+    "Then, in this order: - **Drop repeated work.**",
+    "Try a change on two or three samples before",
+    "A partial run that looks complete costs a whole",
+    "More workers than that only lengthen the queue.",
   ],
   "Coordination and isolation": [
     "### Processes",
