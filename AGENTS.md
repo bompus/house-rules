@@ -7,8 +7,11 @@ in CONTRIBUTING.md's Setup section; run all of them before landing.
 
 The maintainer lands pull requests; contributors' commits keep their author (see CONTRIBUTING.md).
 
-When you land for the maintainer, open a pull request
-for the record, then land it with
+When you land for the maintainer, open a pull request for the record. Once its checks pass and the review of its exact
+head is clean, fast-forward `main` to that head and delete the branch, with the maintainer's landing script where there
+is one. When that script refuses, fix the cause; do not push around it.
+
+The script here is
 `HR_PUSH_LANDED=bompus/house-rules bash skills/hr-pr-followup/scripts/merge-pr.sh bompus/house-rules#<n>`.
 After the pull request review gate and the `check` gate pass, it fast-forwards `main` to the
 reviewed head with a push, deletes the branch and verifies the landing. When a
