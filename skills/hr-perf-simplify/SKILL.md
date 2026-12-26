@@ -146,6 +146,13 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    isolated copy only when authorized) rather than deleting a feature on speed
    alone. Note obvious heavy or duplicate runtime dependencies and suggest
    `hr-dependency-audit` when a deep dependency audit is warranted.
+
+   Before proposing to remove or weaken a check, trace where its input comes
+   from, and read the repository's threat model and latest security audit when
+   they exist. Keep a check that untrusted input can reach, or replace it with a
+   cheaper one that refuses the same inputs. A wave that changes such a check
+   gets a security review of its diff before it lands.
+
 3. **Developer experience and agent experience:** evaluate choices for users
    first, then agents, then developers. Check zero-config defaults, per-file test
    startup overhead, single-command

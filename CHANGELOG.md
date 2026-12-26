@@ -18,6 +18,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-benchmarking` makes the runner refuse versions that were not built alike, such as one that silently linked another library.
 - Agents have steps for work that goes slowly: find what everything waits for, drop repeated work, wait for events instead of fixed times, and check and land finished changes in groups. Confirmed review findings go back to the worker that wrote the code.
 - `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
+- `hr-perf-simplify` traces where a check's input comes from before it proposes to remove the check, and keeps the ones that untrusted input can reach.
 - `hr-perf-simplify` explains how to find and replace lookups that go through a whole file or list for every item, which make large inputs slow.
 - `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.
 - `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
