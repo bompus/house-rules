@@ -29,6 +29,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The review panel recommendations list Claude Opus 5.6 and Sonnet 5.6, and mark the 5.5 versions as replaced.
 - A review panel can skip models that are out of quota with `panel-plan.mjs --unavailable <alias>`, and a panel that allows fewer seats is planned with the seats it can fill instead of being blocked.
 - The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
+- `hr-writing-pr` gives a pull request without a template one layout: what changes, then `## Verification`, then `## Known limits` when needed.
 
 ## 0.34.0 - 2026-12-24
 

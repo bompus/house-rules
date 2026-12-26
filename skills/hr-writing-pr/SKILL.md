@@ -65,6 +65,8 @@ Open the body with one sentence that states the benefit, before any problem deta
 - **Feature:** observable capability, a small usage example, and supported limits.
 - **Refactor:** motivation, the structural change, and evidence that required behavior is preserved.
 
+In a repository without a PR template, use this layout: the opening text without a heading, then `## Verification` with what you ran and what it showed, then `## Known limits` when the rules below ask for one. Use these names and not "Checks", "Testing" or "How it was checked", so that a reader finds the evidence in the same place in every pull request. A one-line change may give its check in the opening text. Read the template file yourself: `gh pr create --body` and `--body-file` skip it.
+
 Explain implementation details only when they clarify a decision or help assess correctness. Include compatibility, dependency, migration, or documentation implications when the diff creates them. When the change has a hard-to-reverse surface (host-level effects such as `sudo install-deps`, migrations, destructive actions), say so in one sentence; never a fixed risk section, and nothing on purely additive changes.
 
 For pull requests that touch risky code (credentials, deletion, permissions or untrusted input) or parse untrusted or boundary inputs, include a `Known limits` section in the pull request body before the first review (write `None` if there are none), listing each decided tradeoff or accepted bound in one line; settle it before the final push, and never use it to waive a security hole, data loss, a mandatory repository rule, or an undecided open finding. For other changes, omit `Known limits` unless keeping an accepted tradeoff that a later review round would otherwise re-raise.
