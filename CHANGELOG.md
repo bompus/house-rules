@@ -23,6 +23,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-benchmarking` explains how to find the step to speed up, and how to tell a slow run caused by other programs from one caused by your code.
 - `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
 - Agents open each pull request as soon as its own tests and review pass, instead of holding it until an earlier one is timed, tested or merged. Dependent changes open as a stack, the full test suite runs once per group, and performance is measured once per batch.
+- The review panel recommendations list Claude Opus 5.6 and Sonnet 5.6, and mark the 5.5 versions as replaced.
 - A review panel can skip models that are out of quota with `panel-plan.mjs --unavailable <alias>`, and a panel that allows fewer seats is planned with the seats it can fill instead of being blocked.
 - The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
 
