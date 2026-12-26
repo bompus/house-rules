@@ -2,7 +2,6 @@
 
 Issues and pull requests are welcome: a rule an agent misreads, a modifier
 or skill that would help other setups, a bug in `compose.mjs`.
-Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## What fits
 
@@ -36,7 +35,7 @@ When you change rule wording, say in the pull request which agent behavior
 it changes and how you saw it. The end-of-reply eval in `evals/end-of-reply/`
 is one way to show it.
 
-## Development
+## Setup
 
 ```bash
 node --test test/*.test.mjs   # composer and eval grader
@@ -79,19 +78,26 @@ upstream guidance, use one of these comments on that line. Each needs a reason:
 
 Pinned history and images are exempt.
 
-## Before you open a pull request
+## Pull requests
 
-1. Run the checks under [Development](#development). CI runs them too.
-2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
-   notice since the last release. The maintainer batches approved changes into
-   versioned releases; each pull request does not need its own version or tag.
+- Keep a change to one topic. A bug fix has a test that fails before the fix.
+- A change that users will notice since the last release gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md),
+  or changes the line it belongs to. Before the first release, only a new feature does.
+- Never commit credentials, customer data, or the names or paths of private projects.
+
+CI runs the checks under [Setup](#setup) too. The maintainer batches approved changes into versioned releases;
+each pull request does not need its own version or tag.
 
 ## How changes land
 
-The maintainer lands pull requests by rebasing them onto `main` and
-fast-forwarding, so your commits keep you as their author. Contributions are
+The maintainer lands pull requests, and your commits keep you as their author. They are rebased onto `main`,
+which is then fast-forwarded. Contributions are
 licensed under the MIT licence in `LICENSE`. When you adapt someone else's
 work, record its source and applicable licence notices in `THIRD_PARTY_NOTICES.md`.
 A skill copied on its own must carry those notices inside its bundle, such as
 `NOTICE.md` or `LICENSE`. Keep source references in instructions when they help
 the task; pure credit belongs in the notices.
+
+## Conduct
+
+Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -173,7 +173,7 @@ steps, optional rules, skills, configuration and troubleshooting.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md#development) has the test and check commands,
+[CONTRIBUTING.md](CONTRIBUTING.md#setup) has the test and check commands,
 what fits in this repository and how changes land.
 
 ## Security
