@@ -186,6 +186,24 @@
     "request": "Push this service toward its speed and memory ceilings while simplifying redundant layers and speeding up the dev and agent edit loop."
   },
   {
+    "id": "ps-memory",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Our service uses far more memory than its data needs. Go through the whole codebase and cut RAM and disk use as far as it can go."
+  },
+  {
+    "id": "ps-transfer",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Audit this app for wasted network traffic: too many round trips, oversized payloads and copies between processes."
+  },
+  {
+    "id": "ps-build",
+    "target": "hr-perf-simplify",
+    "should_select": true,
+    "request": "Our builds are slow and eat memory and disk. Find out why across the repository and make compiling as cheap as possible."
+  },
+  {
     "id": "ps-diff-review",
     "target": "hr-perf-simplify",
     "should_select": false,

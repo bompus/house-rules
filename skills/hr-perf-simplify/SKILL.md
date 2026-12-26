@@ -1,29 +1,27 @@
 ---
 name: hr-perf-simplify
-description: "Audit and iterate a codebase toward hardware and algorithmic performance ceilings while cutting over-engineering, tuning web delivery (bundles, Lighthouse) and toolchain configs, and improving dev/agent workflows. Not for diff reviews, standalone benchmarks or structure-only audits."
+description: "Audit and iterate a codebase toward its real ceilings for speed, memory, disk, data transfer, communication and build cost while cutting over-engineering, tuning web delivery (bundles, Lighthouse) and improving dev/agent workflows. Not for diff reviews, standalone benchmarks or structure-only audits."
 ---
 
 # Performance ceilings and simplification
 
-Push a codebase toward its real hardware and algorithmic performance ceilings
-across every tracked factor while cutting over-engineering and improving
+Push a codebase toward its real hardware and algorithmic ceilings for time,
+memory, disk, data transfer, communication and build cost alike, while cutting
+over-engineering and improving
 developer experience and agent experience. Keep every gain proven by
 measurements and equivalence checks; never trade away correctness, safety or
 clarity without explicit approval.
 
 **Aim for orders of magnitude.** On every tracked factor, look first for a 100x
 or larger gain and for whole subsystems, formats, services or dependencies to
-remove, then 10x, and only then incremental tuning. Work from the ceiling down:
-ask what the least possible work for this result is and which design would do
-only that, rather than how to speed up the current steps. These sizes direct the
-search and are never a result to claim: report measured gains, and when the math
-rules out 100x on a factor, show the math and pursue the largest gain it allows.
+remove, then 10x, and only then incremental tuning. Ask what the least possible
+work for this result is and which design would do only that. These sizes direct
+the search and are never a result to claim: report measured gains, and when the
+math rules out 100x, pursue the largest gain it allows.
 
-Respect the user's authorization boundary and core reply rules. When asked to
-look, audit or find opportunities, keep the repository read-only and report the
-verified findings and ceiling table (ending with an offer only when core rules
-call for one; delegated workers return choices to their parent and never offer
-to the user). Implement changes only when authorized.
+When asked to look, audit or find opportunities, keep the repository read-only
+and report the verified findings and ceiling table. Implement changes only when
+authorized. Core reply rules decide whether the report ends with an offer.
 
 Delegate specialist rules rather than restating them here, respecting each
 skill's availability, authorization and invocation policy (suggest explicit-only
@@ -44,21 +42,33 @@ harnesses and do not re-test already-settled dead ends.
 
 - **Speed and scaling:** hot-path latency (median and tail across distinct
   query or request shapes, cold vs warm), main-thread or event-loop stalls
-  (responsiveness vs raw wall time), throughput, build/compile/startup time and
-  realistic-scale behavior (not tiny fixtures alone).
-- **Footprint:** steady and peak process memory (RSS vs heap vs file-backed
-  cache), total CPU time per operation, on-disk or index size and wire/transfer
-  size.
+  (responsiveness vs raw wall time), throughput, startup time, total CPU time per
+  operation and realistic-scale behavior (not tiny fixtures alone).
+- **Memory and disk:** steady and peak process memory (RSS vs heap vs
+  file-backed cache), stored size, peak disk use and bytes written.
+- **Transfer and communication:** compressed bytes, round trips, connections and
+  copies between processes or languages, for each result.
+- **Builds:** time, CPU time and peak memory of a clean, an unchanged and a
+  one-file build, and the size and reuse of outputs and caches.
 - **Web delivery (when the repo ships browser assets):** initial and total
   compressed/uncompressed bundle size, chunk count, critical-path waterfall and
   Lighthouse / Core Web Vitals (LCP, FCP, INP, CLS, TBT).
 - **Complexity and ergonomics:** size and structure of hot subsystems,
-  build/test edit-loop time and CLI, API or documentation friction.
+  test edit-loop time and CLI, API or documentation friction.
+
+Measure through the background work that the workload starts, at two or more data
+sizes and on every runtime you support: a peak or a cost often comes after the
+last result. State what ends the measurement (an empty queue, or a fixed time) and
+what was still pending.
 
 Profile where time, memory and bytes actually go (phase timings, per-file or
 per-chunk byte breakdown, CPU/allocation profile or browser trace) and identify
-the dominant limiting resource (CPU, memory bandwidth, disk IOPS/fsync, network
-RTT, lock or event-loop contention) before hypothesizing fixes.
+what limits elapsed time (CPU, memory bandwidth, disk IOPS/fsync, network
+RTT, lock or event-loop contention) before hypothesizing fixes. A time profile
+does not account for the other factors: for each one that applies, read its
+section in [Resource efficiency](references/resource-efficiency.md), say which
+part of the program owns the bytes, calls or build steps, and name what stays
+unexplained.
 
 Then estimate each factor's **ceiling**, the best any design could reach, from
 the least work the result requires: bytes that must be read, compared, stored
@@ -83,16 +93,15 @@ measurements in an isolated scratch copy so the working tree, `dist/`, caches
 and lockfiles stay clean.
 
 Done when every applicable factor has a baseline figure (or an explicit note
-explaining why it could not be measured) and an estimated gap, and the dominant
-limiting resource is named. Mark qualitative factors `N/A`, and mark a gap or
+explaining why it could not be measured), an estimated gap and its largest owners,
+and what limits elapsed time is named. Mark qualitative factors `N/A`, and mark a gap or
 resource `unknown` with the missing profile or evidence identified.
 
 ## 2. Run parallel read-only audit tracks
 
 When the host supports subagents and delegation is authorized, fan out
 independent read-only audit tracks in parallel against the same pinned
-revision. Otherwise run each applicable track sequentially in read-only mode
-before editing anything.
+revision. Otherwise run each applicable track in turn before editing anything.
 
 Give every track the same brief context: the pinned revision, scope, Section 1's
 baseline profile, byte breakdown, limiting resource and ranked gaps, the
@@ -101,24 +110,24 @@ read-only boundary (no edits, no user offers), and one required finding shape
 impact, and zero-tradeoff vs tradeoff classification). This keeps every track
 focused on measured hot paths and surfaces cross-track conflicts cleanly.
 
-1. **Algorithmic cliffs and hardware ceilings (10x-100x+):** hunt
-   order-of-magnitude bottlenecks before micro-optimizing—`O(N)` or `O(N^2)`
-   scans, unindexed lookups, default-on unused work (per-request diagnostics,
-   query `explain`, tracing built before level checks, eager serialization of
-   unread fields, heavy startup imports), I/O and network waterfalls (N+1
-   queries, unbatched per-row commits/fsyncs, serial independent `await`s,
-   full-state IPC instead of deltas), data-layout and allocation churn (buffer
-   copies, boxing/GC pressure, missing zero-copy paths), whole-buffer
-   materialization instead of streaming, missing early pruning or filter
-   pushdown, lock or event-loop contention, fixed thread pools on tiny batches
-   and scale cliffs at production cardinality. For every factor with a wide
+1. **Algorithmic cliffs and resource waste:** hunt the largest multiples before
+   micro-optimizing—`O(N)` or `O(N^2)` scans, unindexed lookups, default-on
+   unused work (per-request diagnostics, tracing built before level checks, eager
+   serialization of unread fields, heavy startup imports), I/O and network
+   waterfalls, whole-buffer materialization instead of streaming, missing early
+   pruning or filter pushdown, lock or event-loop contention, fixed thread pools
+   on tiny batches and scale cliffs at production cardinality. Search memory,
+   disk, transfer, communication and builds each by its section in
+   [Resource efficiency](references/resource-efficiency.md), also when another
+   factor limits elapsed time: the waste found there often pays for speed too.
+   For every factor with a wide
    gap, also propose at least one **redesign** that would close most of
    it, even when it replaces the current format, algorithm, storage layout,
    process model or protocol: do the work once ahead of time, index it, update
    only what changed, skip it, move it next to the data, or answer from a far
    smaller representation. Rank candidates by measured
-   workload share and plausible end-to-end gain, distinguishing a 100x faster
-   component from a 100x faster total workload.
+   share of the factor's total and plausible end-to-end gain, distinguishing a 100x
+   better component from a 100x better total.
 2. **Simplification and anti-overengineering:** hunt dead code, pass-through
    wrappers, competing copies of one job, speculative flags, modes or caches,
    redundant defensive checks on trusted internal data and complexity-adding
@@ -135,8 +144,8 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    alone. Note obvious heavy or duplicate runtime dependencies and suggest
    `hr-dependency-audit` when a deep dependency audit is warranted.
 3. **Developer experience and agent experience:** evaluate choices for users
-   first, then agents, then developers. Check zero-config defaults, fast
-   dev/edit-test build profiles, per-file test startup overhead, single-command
+   first, then agents, then developers. Check zero-config defaults, per-file test
+   startup overhead, single-command
    verification, stale-build or artifact-stamp guards, clean types and exports,
    fail-closed boundary validation, non-interactive CLI flags,
    machine-parseable and bounded/filterable output, actionable errors naming
@@ -144,16 +153,13 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    guidance. Drop cosmetic naming or prose nits; keep only findings with
    concrete edit-loop time, failure-rate or agent-context cost.
 4. **Delivery, bundling and toolchain currency:** inspect installed toolchain
-   versions, configs and manifests across the repo's actual stack. When the
-   project ships browser/web assets or uses JS/TS build tooling (Vite/Vite+,
-   Rolldown, Oxc, TypeScript, CSS or asset bundlers), read
-   [Web delivery and toolchain currency](references/web-delivery-and-tooling.md)
-   before auditing lazy loading, splitting/inlining, bundle/Lighthouse metrics
-   and bundler/compiler performance options. For non-web stacks (Rust, Go,
-   Python, SQL, native services), audit compiler/linker profiles, runtime
-   flags, allocator/compression defaults and current stable toolchain releases
-   against official docs and release notes—never from stale memory. Skip web
-   delivery on non-web repos and state why.
+   versions, configs and manifests. When the project ships browser/web assets or
+   uses JS/TS build tooling, first read
+   [Web delivery and toolchain currency](references/web-delivery-and-tooling.md).
+   For other stacks, audit compiler/linker profiles, runtime flags,
+   allocator/compression defaults and current stable toolchain releases against
+   official docs and release notes—never from stale memory. Skip web delivery on
+   non-web repos and state why.
 
 Done when every applicable track has file-and-line findings or an explicit
 clean result, every factor with a wide gap has a candidate that would
@@ -207,9 +213,9 @@ experiment that would prove or kill it.
   parallelism whose total CPU time and memory stay within `hr-benchmarking`'s
   run-to-run variation, lazy loading of unused code and verified config fixes
   that improve metrics without hurting another factor.
-- **Tradeoff-bearing options:** changes that trade speed against CPU time,
-  added processes or machines, disk, RAM, bundle size, caching granularity,
-  build time, code complexity, compatibility or format/API stability.
+- **Tradeoff-bearing options:** changes that improve one factor at the cost of
+  another, whichever it is, or that cost added processes or machines, code
+  complexity, compatibility or format/API stability.
 
 When an optimization hypothesis has an uncertain payoff or trade-off (such as
 compression levels, dictionary sizing, chunking thresholds or compiler flags),
@@ -258,26 +264,31 @@ Skip this section in report-only runs. When implementation is authorized:
    cheaply with targeted runs or deterministic work counters (allocations,
    queries, emitted bytes, bundle bytes), then run the repository's tests,
    output-equivalence or golden checks and full repeated `hr-benchmarking`
-   before/after measurements at each wave milestone across _all_ tracked
-   factors—comparing against both the prior wave and the original pinned
-   baseline so cumulative drift stays visible. Prove equivalence two ways: old
+   measurements at each wave milestone across _all_ tracked factors, against both
+   the prior wave and the original baseline so cumulative drift stays visible. Prove equivalence two ways: old
    build against new over thousands of generated inputs, and each fast path
    against the full path in the same build. The second finds bugs both builds
-   share. In a search engine it showed that asking for an exact count changed
-   which results ranked first. Vary options and data shape (filters, counts,
-   paging, several segments, deletions), time every shape at two data sizes, and
-   widen the set of shapes before calling a wave clean: one change held or
-   improved all 29 timed shapes and made an untimed one 45% slower.
+   share. Include inputs that end exactly at, one below and one above each buffer,
+   page and batch limit. Vary options and data shape, measure every shape at two
+   data sizes, and widen the set of shapes before calling a wave clean: one change
+   held or improved all 29 timed shapes and made an untimed one 45% slower. A
+   better figure counts only when it answers the same question, with the same
+   ranking, completeness and durability; check that for a competitor's figure too.
    Keep the tests, golden outputs and benchmark inputs that judge a change fixed
    while making it. Changing one so it checks less needs the evidence in
    `hr-test-audit`'s audit-mode step 2. For test files, also run
-   `bun <hr-test-audit's directory>/scripts/floor-guard.ts --base <baseline>`;
-   it does not inspect golden outputs or benchmark inputs, so review those in the
-   diff yourself.
-5. **Zero-regression rule:** if an edit improves one factor while regressing
-   another (latency, CPU time, memory, disk/bundle size, build time or Lighthouse),
-   recover the regression or revert the edit unless the user explicitly
-   approved that trade-off.
+   `bun <hr-test-audit's directory>/scripts/floor-guard.ts --base <baseline>`, and
+   review golden outputs and benchmark inputs in the diff yourself.
+5. **When factors conflict, look for the design that needs no trade.** An edit
+   that improves one factor and makes another worse beyond noise is not finished.
+   Find what causes the regression, test a design without that cause, recover the
+   loss on the same factor and workload, and measure again. Prefer a candidate
+   that matches another on every factor and beats it on one, but keep the choices
+   the user asked for visible, as `hr-benchmarking` requires. Aim for one good
+   default: do not add a mode or setting to avoid the choice. If a worthwhile
+   trade-off remains, show the measured alternatives beside the original baseline
+   and ask. Revert any regression the user has not explicitly approved before
+   landing.
 
 Done when every authorized wave passes tests, equivalence checks and all-factor
 milestone verification with no unapproved regression.
@@ -326,10 +337,9 @@ Lead with the largest gains and removals, landed or proposed, and say plainly
 which factors still have a wide gap and what would close each. Include all of
 the following in the final report:
 
-- **Before/after table and chart:** numeric baseline vs after metrics across
-  all tracked factors, plus a visual chart per `hr-benchmarking` whenever at
-  least one tracked factor moved outside noise and the host can display visuals
-  (following `hr-benchmarking`'s chart and fallback rules).
+- **Before/after table and chart:** every tracked factor before and after, plus
+  a chart by `hr-benchmarking`'s chart and fallback rules when one moved outside
+  noise.
 - **Simplifications and ergonomics:** deleted layers, modes, obsolete
   scaffolding or lines of code, developer and agent experience fixes and
   verified toolchain/config updates (naming exact versions checked).
@@ -341,6 +351,5 @@ the following in the final report:
   `unknown` where appropriate).
 - **Verification and limits:** exact commands, test/equivalence checks,
   unmeasured factors and any skipped non-applicable tracks.
-- **Next step:** follow core reply rules—continue already-authorized work, or
-  present an offer covering the next wave, remaining tradeoff-bearing levers,
-  optional multi-model panel escalation or stopping cleanly when goals are met.
+- **Next step:** continue already-authorized work, or offer the next wave,
+  remaining trade-offs, a panel or stopping, as core reply rules say.
