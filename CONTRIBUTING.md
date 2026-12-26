@@ -83,8 +83,8 @@ Pinned history and images are exempt.
 
 1. Run the checks under [Development](#development). CI runs them too.
 2. Add a `CHANGELOG.md` entry under `Unreleased` for any change users will
-   notice. The maintainer batches approved changes into versioned releases;
-   each pull request does not need its own version or tag.
+   notice since the last release. The maintainer batches approved changes into
+   versioned releases; each pull request does not need its own version or tag.
 
 ## How changes land
 

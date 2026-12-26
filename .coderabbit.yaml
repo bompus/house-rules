@@ -42,8 +42,8 @@ reviews:
         mode: warning
         instructions: >-
           FAIL if the diff changes `rules/core.md`, a file under
-          `rules/modifiers/` or a `skills/*/SKILL.md` and does not add a matching
-          entry under `Unreleased` in `CHANGELOG.md`. For a release commit, accept
+          `rules/modifiers/` or a `skills/*/SKILL.md` and does not add or change the
+          matching entry under `Unreleased` in `CHANGELOG.md`. For a release commit, accept
           the matching entry moved into its dated version section. Completed
           changes may stay under `Unreleased` until a release batch is ready;
           do not require a version or tag per

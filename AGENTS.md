@@ -31,8 +31,8 @@ there, close the pull request with a comment naming the landing commit.
 
 ## Releases
 
-A change users will notice gets a short, plain-language, user-facing one-line
-`CHANGELOG.md` entry under `Unreleased` (grouped by `### Added`, `### Changed`,
+A change users will notice since the last release gets a short, plain-language,
+user-facing one-line `CHANGELOG.md` entry under `Unreleased` (grouped by `### Added`, `### Changed`,
 `### Fixed` or `### Removed`) in the same commit. Omit internal implementation
 dumps, file or function inventories, transient benchmark prose and
 multi-sentence paragraphs, while keeping breaking changes, upgrade steps and
