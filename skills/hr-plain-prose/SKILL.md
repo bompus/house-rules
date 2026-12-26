@@ -239,10 +239,11 @@ get. A new feature gets one entry, and later work on it before its release chang
 that entry. A fault that was introduced and fixed in between gets none. A fork
 without releases of its own compares with the newest upstream release it contains.
 Before the first release the changelog lists what the project does, under `### Added`; a
-version number that nobody could install, download or run is not a release. Where
-people already use a prerelease or an unreleased build, such as from a
-default-branch installer or a private deployment pinned to a commit, keep breaking changes, upgrade steps and
-required actions for them.
+version number that nobody could install, download or run is not a release. Builds
+that only the project's own maintainers use do not count: tell them directly. Where
+other people already use a prerelease or an unreleased build, such as from a
+default-branch installer, keep breaking changes, upgrade steps and required actions
+for them.
 
 ## Do not overcorrect
 
