@@ -34,6 +34,10 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
 - `hr-writing-pr` gives a pull request without a template one layout: what changes, then `## Verification`, then `## Known limits` when needed.
 
+### Fixed
+
+- `hr-rust` lists the right C++ files for each of Bun's compression, image and text crates, and says which ones cannot be linked outside Bun without extra work.
+
 ## 0.34.0 - 2026-12-24
 
 ### Added
