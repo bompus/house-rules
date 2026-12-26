@@ -21,7 +21,7 @@ const SECTIONS = [
       /Keep credentials, deletion, permissions and untrusted-input changes apart/,
       /Land the requested feature before hardening existing logic/,
       /never hold it until an earlier one is timed, fully tested or merged/,
-      /For finishing, splitting, several pull requests, slow work, review stops, exemptions and PR writing, read/,
+      /For finishing, splitting, several PRs, slow work, review stops, exemptions and PR writing, read/,
       /review the change once with `hr-code-review`/,
       /never piped into `head`, `tail` or `grep`/,
       /Never rewrite history others may rely on/,
