@@ -12,6 +12,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.
+- `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
 - `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, in every mode, and `hr-stock-ui-audit` loads the matching ones before it makes or proposes a replacement.
 - The `skill-routing` modifier tells agents to load every skill that covers part of the work, even when the first skill they load names no other.
 - `hr-writing-for-agents` explains how a skill names the other skills its output depends on.
