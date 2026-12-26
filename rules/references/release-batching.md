@@ -93,7 +93,13 @@ Changelog headings (`### Added`, `### Changed`, `### Fixed`, `### Removed`),
 omitting internal implementation dumps, file or function inventories, transient
 benchmark prose and multi-sentence paragraphs. Merge entries that describe
 iterations of one concern into one entry that states the final behavior; how a
-change evolved stays in git. Keep actionable breaking changes, upgrade steps
+change evolved stays in git. Compare each package with its last
+stable release on every channel that users get it from, found from tags, releases
+and the package registry and not from the changelog's own headings. Remove entries
+for faults that were introduced and fixed since then, and fold later work on a new
+feature into its `### Added` entry. Before the first release list what the project
+does. Keep breaking changes, upgrade steps and required actions for anyone who
+already uses a prerelease or an unreleased build. Keep actionable breaking changes, upgrade steps
 and required user actions clear and intact without burying them in
 implementation detail. An urgent release does not narrow this audit.
 

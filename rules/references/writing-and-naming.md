@@ -17,6 +17,15 @@ benchmark prose and multi-sentence paragraphs; how a change evolved stays in
 git. Keep breaking changes, upgrade steps and required user actions clear and
 intact without burying them in implementation detail.
 
+An entry says what is different from the last stable release that users could
+get. A new feature gets one entry, and later work on it before its release changes
+that entry. A fault that was introduced and fixed in between gets none. Before the
+first release the changelog lists what the project does, under `### Added`; a
+version number that nobody could install, download or run is not a release. Where
+people already use builds without a release, such as a default-branch installer or
+a private deployment pinned to a commit, keep breaking changes, upgrade steps and
+required actions for them.
+
 In every reply, status note and question, write for a reader who has not seen
 your working notes. Name a thing by what it is or does, not by a label you
 coined, a file or section name, or a term from a tool, repository or rule set.
