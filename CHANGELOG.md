@@ -13,6 +13,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - Changelog entries compare with the last stable release that users could get. A fork without releases compares with the newest upstream release it contains. Before the first release, the changelog lists what the project does and keeps upgrade steps only for people outside the project who already use it.
+- `hr-rust` explains how groups of records can share their word lists, how to find memory that threads keep, when a borrowed field is copied after all, and how to write JSON into one buffer in Bun.
+- `hr-benchmarking` says what to do when `perf record -g` fails for a normal user.
 - `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
 - `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.
 - `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
