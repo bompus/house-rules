@@ -129,9 +129,11 @@ different engine, driver or pool, read
   number. A filter on the view's text id can scan the whole table: turn ids into
   numbers in a subquery first. A build that reads the old format through a view
   can be slower until the file is converted (M: 1,127 to 1,780 ms).
-- **Drop an index that is the leading part of another**, and index only the rows
-  you look for (`WHERE status = 'pending'`). Look for `INDEXED BY` first, and
-  compare result order after (M: files 7% to 8% smaller on four projects).
+- **Drop an index that is the leading part of another**, if it is not `UNIQUE`
+  (it enforces a rule), the longer index covers every row (no `WHERE`), and the
+  shared columns have the same collation and sort directions (D). Index only the
+  rows you look for (`WHERE status = 'pending'`). Look for `INDEXED BY` first,
+  and compare result order after (M: files 7% to 8% smaller on four projects).
 - **Estimate before compressing short rows.** Most of such a file can be keys and
   indexes, not text (M: zstd with a trained dictionary would save about 4% of a
   1.4 GB file; estimated from its columns, not built).
