@@ -36,6 +36,16 @@ Take each independently complete, verified task as far as § Landing allows when
 - Run waiting work side by side within the host's limits: reviews, reading, tests, and building the next change. A timing that needs a quiet machine follows its isolation rules, and holds up only its own batch and work that would disturb it.
 - A stack may be merged from the bottom up into an integration branch. Point the lowest pull request at the integration branch. Then, for each in order, first move the next one's base to the integration branch and right after that merge this one with a merge commit (`merge-pr.sh --merge` in `hr-pr-followup` refuses any other order). The next one's diff shows this one's changes only until that merge; its head and its review stay valid. The integration branch then lands on the default branch by the repository's usual method, a squash where that is the rule.
 
+### When work goes slowly
+
+Before adding workers or machines, find what everything waits for: read the last day's logs for how long each stage ran, how often, and what stood idle meanwhile. Usually it is a step that runs one at a time, such as a build machine, a full check, a timing or the lead's own reading. Then, in this order:
+
+- **Drop repeated work.** Skip a stage whose inputs have not changed, by a hash of them, and carry over evidence that was accepted for the same inputs. Try a change on two or three samples before the whole set.
+- **Wait for events.** Replace a fixed pause in a test, a capture or a retry with the condition it stands for.
+- **Make a stage fail visibly.** A job checks that it made all it was asked for before it reports success, and can start again from the stage that failed. A partial run that looks complete costs a whole extra round.
+- **Empty the queue in groups.** Check, time and land finished changes together, as § Several pull requests at once says.
+- **Run the rest side by side**, up to what the lead can read. More workers than that only lengthen the queue.
+
 ### Local review
 
 Before submitting a pull request upstream, review the final diff with `hr-code-review`, resolve actionable findings and run relevant checks; tests, benchmarks and a parent-PR review do not replace `hr-code-review`.

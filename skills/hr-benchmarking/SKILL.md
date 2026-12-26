@@ -56,6 +56,12 @@ record their hashes and the executed artifact's identity. Agreement across
 runtimes alone does not verify the intended artifact. Keep these fixed across
 repeated arms; reject mixed versions when resuming a checkpoint.
 
+Build every arm with the same command, and have the runner refuse arms that were
+not built alike. A build that quietly falls back to another library, feature or
+profile gives an arm that runs and is wrong: put what was linked into the
+program, and compare that before the first run. Where the change must not alter
+the output, compare the outputs before you read the times.
+
 For controlled comparisons, match model, effort and settings across arms except
 for explicitly declared experimental variables (such as comparing two candidate
 models). If a model or route becomes unavailable mid-comparison, retain the
