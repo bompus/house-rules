@@ -312,6 +312,34 @@ Use a separate diagnostic run; instrumentation changes the work it observes.
 | Which system calls fail or wait?            | Linux [strace](https://github.com/strace/strace/blob/master/doc/strace.1.in): syscall results, errors and ordering.                                                                                                                                   | Interception changes execution; summaries are not ordinary throughput. Traces may contain sensitive paths or payloads.                    |
 | Which native allocations churn?             | Linux [heaptrack](https://github.com/KDE/heaptrack): allocation counts, temporary allocations and allocation stacks.                                                                                                                                  | Symbols improve attribution. Pool allocators need annotations; native allocation traces do not identify individual GC-managed JS objects. |
 
+### Find the step to speed up
+
+An on-CPU profile adds up processor time over all threads, so a step that keeps one thread
+busy while the others wait looks small in it. Before choosing what to optimize:
+
+1. **Add up wall time for each step** with a few timers in a diagnostic build, and
+   print the sums once at the end. They show where time goes, and never back a claim. Compare their total with the whole operation.
+2. **Take parts away from the outside, one arm for each:** the whole client, the
+   client with its request text ready, a plain socket, the library without a server.
+   The difference between two arms is the cost of the part.
+3. **Put an idle gap in place of a removed part.** In a request loop, one side sleeps
+   while the other works, so a part can cost more than its own time. In one run,
+   37 ms of client work made the whole 60 ms longer.
+
+Then change the longest step that runs on one thread, and measure the whole
+operation without the timers, with a runner from this file.
+
+### A run that is slow now and then
+
+Before you call a slow run an outlier or a defect, record the scheduler's counters
+around the measured part. On Linux, `/proc/thread-self/schedstat` gives the calling
+thread's time on a processor and its time waiting for one, in nanoseconds. For work on
+several threads, read `/proc/self/task/*/schedstat`. `getrusage(RUSAGE_SELF)`, which
+`process.resourceUsage()` uses, gives the forced context switches of the whole process.
+Equal processor time with more waiting or more forced switches points to too few
+processors: other programs, or more busy threads of your own than there are cores. To
+tell which, repeat the run alone and beside a known load, in turns.
+
 ### Native and JavaScript CPU profiles
 
 Keep native symbols in the diagnostic build. For a Rust release build, use
