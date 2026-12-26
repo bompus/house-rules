@@ -229,7 +229,7 @@ When the purpose is finished and owned changes have landed, offer the unmoved pa
 - Fetch before updating a branch. Rebase only owned unpublished commits; merge the fetched base into published or shared ones. Never rewrite history others may rely on.
 - Before filing a bug, reduce it with `hr-diagnosing-bugs`' `references/reporting.md`.
 
-For finishing, splitting, several pull requests, review stops, exemptions and PR writing, read [the repository-work procedure](references/repository-work.md).
+For finishing, splitting, several pull requests, slow work, review stops, exemptions and PR writing, read [the repository-work procedure](references/repository-work.md).
 
 ## Landing
 
