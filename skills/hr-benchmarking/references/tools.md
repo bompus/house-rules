@@ -102,6 +102,30 @@ the rest by a busy machine: up to 2 times in the median, against 6 to 22% for th
 at the low percentile. Compare them with a quiet run before a claim rests on them. Arms
 share one heap and one compiler here, so confirm a surprising result in a process of its own.
 
+### Longer arms in alternating blocks
+
+For commands and other work of milliseconds to minutes. Other work still counts against the
+declared limits here, because it can slow one arm more than another.
+
+1. Put all arms in one unit: one admission check before it, one observer for the whole of it
+   and, where the host has reservations, one of those. Split it by workload when it would hold
+   the reservation too long. Record when each block starts and ends, and check the limits on
+   each block's own interval too: a mean over the unit hides a burst that hit one arm.
+2. Do not give Hyperfine all the commands in one call with several runs: it finishes every run
+   of the first command before it starts the second. Call it once per block, with one command,
+   a small `--runs` and its own `--export-json` file.
+3. Rotate and reverse the order from pass to pass, so that no arm keeps its place: with an A/A
+   arm, A1 B A2, then B A2 A1, then A2 A1 B. A block counts as one run of its arm, so the
+   skill's default is three passes. Give a short command several executions per block, and a
+   long one a single execution.
+4. Start every block from the declared warm or cold state, the same way for each arm:
+   `--warmup` for a warm run, `--prepare` for a cold one. Otherwise a block profits from the
+   cache or files the one before it left.
+5. Take the median of each block as its one figure. Divide it by the baseline's block of the
+   same pass, since load that changes between passes moves both. Apply the variation criterion
+   to these ratios, with the ratios of A2 to A1 as the noise. Report each arm's median and
+   range over its blocks beside them.
+
 ## Process attribution
 
 Prefer `pidstat -u -r -d -p ALL 1 20` for the standard Linux process view.

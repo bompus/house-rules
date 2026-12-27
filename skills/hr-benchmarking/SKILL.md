@@ -100,7 +100,7 @@ A reused service needs equivalent state across arms, not an arbitrary restart.
 
 A benchmark's length costs the host and everyone waiting. These are the places that cost most and how to
 cut them without leaving the rules that follow (three runs by default, alternation, the A/A arm, the pilot
-rule and, where arms do not take turns in one process, a fresh admission check before each arm).
+rule and, unless arms take turns in one process, a fresh admission check before each unit).
 
 - Rerun what changed. Carry a result forward only when every saved-evidence rule below holds; those
   rules, not this list, decide whether a number can stand.
@@ -112,18 +112,23 @@ rule and, where arms do not take turns in one process, a fresh admission check b
 - The shortest run that clears the criterion. Shorten a run only as far as a pilot shows repeated runs
   still agree, judged by the spread of those runs: a runner's own error figure can be that of the mean,
   not the median. Keep the runner's minimum iteration counts and check the timer's resolution first.
-- One arm per unit. Put an arm's workloads and runtimes in one unit, so the fresh admission check each
-  arm needs is paid once per arm and a refusal discards one arm. Judge the competing-work limit on each
+- One arm per unit where the arms cannot take turns. Put an arm's workloads and runtimes in one unit, so
+  the fresh admission check is paid once per arm and a refusal discards one arm. Judge the competing-work limit on each
   timed workload's own interval as well as on the unit, since a unit mean can hide a burst that hit one
   workload. Do not skip or reuse a check to save time.
 - Retry a refused admission in seconds, not minutes. A controller that holds no lock, observer or other
   resource between attempts can look again after a few seconds, keeping every refusal, up to a declared
   attempt cap and the stop below; a fixed wait of a minute or more after each refusal can be most of a
   run's elapsed time on a busy host.
-- Let small operations take turns. When every arm is an in-process operation of microseconds, run the arms
-  in turn in one process, in short blocks a runner times, instead of one arm per unit behind a quiet
-  machine: [arms taking turns](references/tools.md#arms-taking-turns-in-one-process). Commands, servers,
-  databases and memory-heavy work keep one arm per unit and the admission checks.
+- Let the arms take turns wherever they can. Other work on the machine then hits them alike, while two
+  long runs one after the other compare two different moments.
+  - In-process operations of microseconds: in turn in one process, in short blocks a runner times. They
+    need no quiet machine and no admission check: [arms taking turns](references/tools.md#arms-taking-turns-in-one-process).
+  - Commands and other longer work: short alternating blocks of all arms in one unit, with one admission check
+    and, where the host has reservations, one of those. The competing-work limits still apply:
+    [longer arms in alternating blocks](references/tools.md#longer-arms-in-alternating-blocks).
+  - Servers, databases, index runs and memory-heavy work that cannot alternate in short blocks: one arm per
+    unit, as above.
 - Declare the expected duration and a wall-clock stop. When the first phase's measured rate puts the plan
   past the stop, tell the user and get their choice between a smaller plan and more time; do not drop a
   decision-critical comparison to fit.
@@ -205,6 +210,14 @@ is, so for them other work need not stop, and the A/A arm shows whether the run 
 while a measurement runs; when none does, nothing in this skill delays ordinary
 work.
 
+A host may offer two separate things. A benchmark reservation (a lock or a queue)
+keeps measurements from running at the same time. Checks, test suites, builds,
+merges and landings never take one, unless their own duration is the question: they
+measure nothing and hold up those who do. A quiet machine also holds ordinary work
+back. Ask for it only when the arms cannot take turns, or when turns left the
+question open. Arms in alternating blocks run beside ordinary work and are judged by
+the declared limits.
+
 Prefer removing competing work to raising priority. Record effective CPU and
 I/O scheduling policies and memory protections; keep them equal across arms.
 Use normal scheduling and all available CPUs for ordinary measurements. Omit
@@ -232,12 +245,17 @@ the experiment separately justifies using it to reject a run.
 Before collecting results, set the criteria for rejecting a run (when arms take turns in one process, only
 swapping and memory-limit or OOM events): competing
 load, swapping and memory-limit or OOM events, each with its metric and
-threshold. Check the machine against them before each arm and watch them
+threshold. Check the machine against them before each unit and watch them
 throughout the measured interval. A run that fails them, or whose inputs change, is rejected even when the benchmark caused the
 failure. A rejection invalidates that measurement; it does not by itself show
 an implementation defect. Keep rejected runs outside the accepted sample and
 report them; a later passing run neither erases a rejection nor loosens the
 criteria.
+
+So a run during which other work went over the declared limits is no evidence for a
+small difference. Repeat it. If you cannot, it stays rejected, and you may add only an
+indicative remark that one arm looked faster, naming the disturbance, when the arms
+took turns and the gap is far larger than the spread between the runs.
 
 Declare required observers, their measurement interval, coverage criteria, and
 CPU, resident-memory and I/O budgets separately from foreign-load and pressure

@@ -16,6 +16,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` explains how groups of records can share their word lists, how to find memory that threads keep, when a borrowed field is copied after all, and how to write JSON into one buffer in Bun.
 - `hr-benchmarking` says what to do when `perf record -g` fails for a normal user.
 - `hr-benchmarking` makes the runner refuse versions that were not built alike, such as one that silently linked another library.
+- `hr-benchmarking` lets longer work, such as commands, take turns in short blocks too, says what a disturbed run can still show, and keeps tests, builds and merges from reserving the machine.
 - Agents have steps for work that goes slowly: find what everything waits for, drop repeated work, wait for events instead of fixed times, and check and land finished changes in groups. Confirmed review findings go back to the worker that wrote the code.
 - `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
 - `hr-perf-simplify` traces where a check's input comes from before it proposes to remove the check, and keeps the ones that untrusted input can reach.
