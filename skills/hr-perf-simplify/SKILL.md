@@ -278,7 +278,10 @@ Skip this section in report-only runs. When implementation is authorized:
    the prior wave and the original baseline so cumulative drift stays visible. Prove equivalence two ways: old
    build against new over thousands of generated inputs, and each fast path
    against the full path in the same build. The second finds bugs both builds
-   share. Include inputs that end exactly at, one below and one above each buffer,
+   share. Before relying on either comparison, put a temporary fault in one side of
+   it and show that it reports the fault, then remove the fault. If it misses the
+   fault, widen the inputs or fix the comparison; equivalence stays unproven until
+   it reports one. Include inputs that end exactly at, one below and one above each buffer,
    page and batch limit. Vary options and data shape, measure every shape at two
    data sizes, and widen the set of shapes before calling a wave clean: one change
    held or improved all 29 timed shapes and made an untimed one 45% slower. A

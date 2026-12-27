@@ -20,6 +20,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-benchmarking` lets longer work, such as commands, take turns in short blocks too, says what a disturbed run can still show, and keeps tests, builds and merges from reserving the machine.
 - Agents have steps for work that goes slowly: find what everything waits for, drop repeated work, wait for events instead of fixed times, and check and land finished changes in groups. Confirmed review findings go back to the worker that wrote the code.
 - `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
+- `hr-perf-simplify` tests each output comparison with a temporary fault before it trusts the comparison to show that results did not change.
 - `hr-perf-simplify` traces where a check's input comes from before it proposes to remove the check, and keeps the ones that untrusted input can reach.
 - The implementation economy reference has agents compare every change that can add cost, features included, with the default branch before it lands. They repair a loss first and ask you when one remains.
 - The implementation economy reference says that a security fix must not slow ordinary use: agents measure it, check whether the safeguard is needed for the project's real uses, look for a design without the cost, and ask you when a cost remains.
