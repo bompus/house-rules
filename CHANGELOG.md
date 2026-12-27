@@ -22,7 +22,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
 - `hr-perf-simplify` tests each output comparison with a temporary fault before it trusts the comparison to show that results did not change.
 - `hr-perf-simplify` traces where a check's input comes from before it proposes to remove the check, and keeps the ones that untrusted input can reach.
-- The implementation economy reference has agents compare every change that can add cost, features included, with the default branch before it lands. They repair a loss first and ask you when one remains.
+- The implementation economy reference has agents compare every change that can add cost, features included, with the default branch before it lands. They repair a loss first and ask you when one remains, also in an early stage. A feature costs next to nothing for those who do not use it, and each pull request of a stack is counted before the next one builds on it.
 - The implementation economy reference says that a security fix must not slow ordinary use: agents measure it, check whether the safeguard is needed for the project's real uses, look for a design without the cost, and ask you when a cost remains.
 - `hr-perf-simplify` explains how to find and replace lookups that go through a whole file or list for every item, which make large inputs slow.
 - `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.

@@ -165,18 +165,29 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   path, work per request, a build or bundle, a stored format or a dependency.
   Text, tests and small fixes that cannot add cost do not count. Compare one that
   counts with the default branch. Open it at once; only its landing waits, for its
-  own figures. A stack is measured once, on its top, and its pull requests share
-  the figures, as do pull requests measured as one batch.
-  - Start with the cheapest figure that would show a loss. Exact counts (bytes,
-    queries, allocations, bundle size) need no quiet machine and can run as a
-    check. Where a count cannot show the loss, and for a claimed gain in speed or
-    memory, measure time or peak memory as `hr-benchmarking` describes.
+  own figures.
+  - A feature that not every use needs costs the others next to nothing: one
+    check, then the path from before the feature. Write that into the design, and
+    count the work of ordinary uses without the feature to prove it. This
+    includes what they carry along, such as larger structures, empty lists and
+    more fields to read.
+  - Start with the cheapest figure that would show a loss. Counts (bytes,
+    queries, allocations, processor instructions, bundle size) need no quiet
+    machine and can run as a check. Where a count cannot show the loss, and for a
+    claimed gain in speed or memory, measure time or peak memory as
+    `hr-benchmarking` describes.
+  - In a stack or a feature built in stages, count at every pull request or stage,
+    before the next one builds on it. Several small losses add up, and each alone
+    is lost in the spread of a timed run. Time and peak memory are measured once,
+    on the top, and the pull requests share those figures, as do pull requests
+    measured as one batch.
   - Repair a loss first; `hr-perf-simplify` says how to look for a design without
     it. A loss is a figure worse than the default branch by more than the spread
-    of the runs. A count has no spread, so any worsening is a loss unless it stays
-    within a limit the user has accepted. Do not land a loss that remains on your
-    own: show the user the figure and what it buys, not only in the pull request,
-    and wait for their choice.
+    of the runs. An exact count has no spread, so any worsening is a loss unless it
+    stays within a limit the user has accepted. Never accept a loss that remains on
+    your own, neither in an early stage nor at landing: show the user the figure
+    and what it buys, not only in the pull request, and wait for their choice. In
+    an early stage, go on with work that does not depend on it.
   - When a repository the user maintains lacks a short list of figures to watch,
     or a command that prints old against new, add what is missing with its first
     change of this kind, and propose limits for the counts. Do not start a
