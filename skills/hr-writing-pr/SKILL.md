@@ -87,8 +87,9 @@ When that skill is unavailable, identify the baseline and candidate, workload,
 repetitions and variability, and show before/after metrics with percent or times
 benefit. Keep material limitations beside the results. A pull request that
 affects performance also shows what the implementation-economy rules list:
-figures per kind of input, each case that got slower and why, proof that results
-did not change, two input sizes for a scaling claim, and failed experiments.
+figures per kind of input, each loss the user accepted and what it buys, proof
+that results did not change where they should not, two input sizes for a scaling
+claim, and failed experiments.
 
 For reproduction examples, apply the direct-command and material-condition
 guidance in the installed `hr-diagnosing-bugs` skill's `references/reporting.md`.

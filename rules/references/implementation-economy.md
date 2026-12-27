@@ -157,21 +157,39 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   simple form (returning an inner promise directly, or direct array and property
   access on trusted manifests or tables) unless a concrete, proven defect or
   untrusted-input boundary requires the guard.
-- A pull request that affects performance (one that claims a speed, memory or
-  size gain, or changes a hot path) shows the points below in its description.
-  Open it without waiting for them and add them before it lands; pull requests
-  measured as one batch may share one set of figures:
-  - before and after figures for each kind of input the change touches,
-    including the inputs its fast path does not cover. An average hides the case
-    that got slower;
-  - every measured case that got worse, with the reason it is worth it. Without
-    one, recover the loss or drop the change;
-  - proof that results did not change: old and new outputs compared over many
-    inputs, and each fast path compared with the general path on the same
-    input, including filters, exact counts, paging and ties. When a comparison
-    turns up a bug, add a test that fails without the fix;
-  - for a claim about scaling, figures from at least two input sizes;
-  - the experiments that did not pay off, so nobody repeats them.
+- A pull request affects performance when it claims a speed, memory or size
+  gain, or when it can add cost, as a feature can: it changes, for example, a hot
+  path, work per request, a build or bundle, a stored format or a dependency.
+  Text, tests and small fixes that cannot add cost do not count. Compare one that
+  counts with the default branch. Open it at once; only its landing waits, for its
+  own figures. A stack is measured once, on its top, and its pull requests share
+  the figures, as do pull requests measured as one batch.
+  - Start with the cheapest figure that would show a loss. Exact counts (bytes,
+    queries, allocations, bundle size) need no quiet machine and can run as a
+    check. Where a count cannot show the loss, and for a claimed gain in speed or
+    memory, measure time or peak memory as `hr-benchmarking` describes.
+  - Repair a loss first; `hr-perf-simplify` says how to look for a design without
+    it. A loss is a figure worse than the default branch by more than the spread
+    of the runs. A count has no spread, so any worsening is a loss unless it stays
+    within a limit the user has accepted. Do not land a loss that remains on your
+    own: show the user the figure and what it buys, not only in the pull request,
+    and wait for their choice.
+  - When a repository the user maintains lacks a short list of figures to watch,
+    or a command that prints old against new, add what is missing with its first
+    change of this kind, and propose limits for the counts. Do not start a
+    campaign over all repositories.
+  - The description shows:
+    - before and after figures for each kind of input the change touches,
+      including the inputs its fast path does not cover. An average hides the
+      case that got slower;
+    - every loss that remains, what it buys and that the user accepted it;
+    - for behavior that should stay the same, proof that it did: old and new
+      outputs compared over many inputs, and each fast path compared with the
+      general path on the same input, including filters, exact counts, paging and
+      ties. When a comparison turns up a bug, add a test that fails without the
+      fix;
+    - for a claim about scaling, figures from at least two input sizes;
+    - the experiments that did not pay off, so nobody repeats them.
 - A fix, check or limit that closes a security hole must not slow ordinary use.
   Measure ordinary inputs before and after, not only the attack. Add the ordinary
   case to the project's benchmark, or to a work-counting test, when it has one.

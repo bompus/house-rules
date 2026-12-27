@@ -54,8 +54,9 @@ queues, or outbound network or subprocess calls, check four things:
 - **Worst case.** Check the largest account, payload or deep page (high `OFFSET`
   against keyset pagination), not only small fixtures.
 
-For a performance claim or a hot-path change, look for before and after figures
-per kind of input, any case that got slower, and a comparison of each fast path's
+For a performance claim or a change that can add cost, look for before and after
+figures per kind of input, any figure that got worse and the user's acceptance of
+it, and a comparison of each fast path's
 results with the general path's. A fast path that ranks, counts or filters
 differently is a defect however fast it is.
 
