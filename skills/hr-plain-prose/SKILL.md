@@ -224,6 +224,12 @@ who never saw the session, and say what the code does now and why. Where an old
 behavior must be kept, name the actual constraint instead of writing "preserve
 the existing behavior".
 
+For a measurement, name the
+test or report that produces it instead of the number, except where the number says
+which recorded data a test uses. In an error message, state the rule instead of
+pointing at a ticket or plan file that will be deleted. In TypeScript, document an
+exported declaration with JSDoc: editors do not show a line comment above it.
+
 ## Changelogs
 
 Write `CHANGELOG.md` entries as short, plain-language, user-facing one-line
@@ -236,7 +242,7 @@ burying them in implementation detail.
 
 An entry says what is different from the last stable release that users could
 get. A new feature gets one entry, and later work on it before its release changes
-that entry. A fault that was introduced and fixed in between gets none. A fork
+that entry, or removes it when the feature is gone. A fault that was introduced and fixed in between gets none. A fork
 without releases of its own compares with the newest upstream release it contains.
 Before the first release the changelog lists what the project does, under `### Added`; a
 version number that nobody could install, download or run is not a release. Builds

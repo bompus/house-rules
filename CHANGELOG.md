@@ -8,6 +8,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - `hr-benchmarking` compares speed only at the same memory speed, repeats runs slowed by heat, tells mapped file pages from a program's own memory, and stops counting held-out cases that were used to choose a setting.
 - `hr-rust` says how to compare a new stable Rust version with the old one.
+- The references cover safe `bunfig.toml` install settings, checking for outdated dependencies without changing anything, access logs before deleting a served file, and Bash array keys that `shfmt` changes.
+- `hr-plain-prose` keeps measurements and links to temporary files out of comments and error messages.
 
 ## 0.35.0 - 2026-12-27
 

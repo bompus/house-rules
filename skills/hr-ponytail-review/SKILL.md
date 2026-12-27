@@ -66,6 +66,9 @@ differs, with the reason. Skip options when the remedy is singular.
 When there are no actionable findings, say so for the reviewed scope. A clean
 complexity review does not establish correctness or authorize shipping.
 
+When a correctness review covers the same diff, apply its findings first: they can
+change the code that a simplification would touch.
+
 ## Boundaries
 
 This is not a full correctness, security or performance audit. Nevertheless,

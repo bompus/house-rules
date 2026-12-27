@@ -24,6 +24,12 @@ Check `bun <command> --help` on the installed Bun, and its version, before relyi
 command or flag. `bun fmt` and `bun check` run a `fmt` or `check` script from `package.json` when there is one;
 pass `--no-script` to run Bun's own tool.
 
+In `bunfig.toml` under `[install]`, `exact = true` writes exact versions, `auto = "disable"`
+keeps `bun <script>` from installing a missing import while it runs, and
+`minimumReleaseAge`, in seconds (`259200` is three days), holds back a new release
+while a compromised one is usually withdrawn. Exclude from that wait only what must follow the installed
+Bun, such as `@types/bun`. Commit the lockfile with the version change.
+
 `spawnSync` returns when every process holding its stdout or stderr pipe has
 exited, not when the command has. A background child (`server &`) that inherits
 either pipe blocks the call until it ends, so redirect both

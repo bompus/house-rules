@@ -27,7 +27,7 @@ trigger. A lesson stays staged until evidence supports it; a one-off correction
 stays in task history. Review raw candidates before treating them as lessons.
 
 Promote an accepted lesson into the strongest adequate mechanism in this order:
-a type, lint rule, test or check script, shared helper, runtime check, then prose.
+a type, lint rule, test or check script, shared helper, start-up check, runtime check, then prose.
 Use owning rules or guidance only when none of those mechanisms can express it.
 Record `check:` with the check that would fail on recurrence, or `none` and the
 reason no check can catch it.

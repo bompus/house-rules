@@ -99,7 +99,7 @@ Compare each package with its last
 stable release on every channel that users get it from, found from tags, releases
 and the package registry and not from the changelog's own headings. Remove entries
 for faults that were introduced and fixed since then, and fold later work on a new
-feature into its `### Added` entry. A fork without releases of its own compares
+feature into its `### Added` entry, or remove that entry when the feature is gone. A fork without releases of its own compares
 with the newest upstream release it contains. Before the first release list what the
 project does. Keep breaking changes, upgrade steps and required actions for people
 outside the project who already use a prerelease or an unreleased build.

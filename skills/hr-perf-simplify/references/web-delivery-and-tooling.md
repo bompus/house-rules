@@ -73,14 +73,18 @@ every tool in the project's pipeline:
   advanced chunking (`codeSplitting` / `manualChunks` equivalents supported by
   the installed version), CSS/JS minifier choices, native module-runner or
   build-pipeline speedups, `optimizeDeps` / `build.target` alignment with real
-  browser support, asset inline thresholds (`assetsInlineLimit`) and native
+  browser support (it converts newer syntax, not newer functions), asset inline thresholds (`assetsInlineLimit`) and native
   Oxlint/Oxfmt integration where the repo uses them.
 - **TypeScript and type checkers:** check `tsconfig.json` and build scripts for
   `incremental`, project references / composite builds, `skipLibCheck`,
   `isolatedModules` / `isolatedDeclarations`, `verbatimModuleSyntax`, modern
   `moduleResolution` (`bundler` / `nodenext`), `erasableSyntaxOnly` where
   applicable and whether a native checker (`tsgo` / `tsrs`) or bundler-only
-  transpile path fits the repo's supported toolchain.
+  transpile path fits the repo's supported toolchain. An `include` such as
+  `**/*.json` loads every generated file under it, so exclude
+  caches and build output that hold no types the project needs; one such config read 800 MB and ran out of memory. Oxlint's type-aware
+  rules do not check `<script>` blocks in `.vue` files, so an unawaited promise there
+  goes unreported.
 - **Runtime, test and CI tooling:** check test startup overhead, worker
   parallelism, build/typecheck/lint caching, and whether newer stable releases
   add native performance flags or retire slower plugins or transforms.

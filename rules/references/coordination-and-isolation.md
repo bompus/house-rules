@@ -10,6 +10,9 @@
 
 Other sessions' servers and your own agent can match a pattern, and a parent lookup can return the system's service manager. Before stopping a port owner found with `ss` or `lsof`, confirm that its PID matches the one you recorded when starting it and that its working directory (such as `/proc/<pid>/cwd` on Linux) matches your own checkout, worktree or task-owned scratch directory. When a checkout or build slows down, check your own leftover processes' age, CPU, memory and parent before stopping them.
 
+Before running anything that changes a remote machine, confirm its host name there:
+a repository, an SSH alias and the machine can have different names.
+
 A detached long run must outlive the call that launched it: a bare `nohup … &` can still die when
 the call's session or process group is reaped, so detach it into its own session
 (`setsid`, or a detached systemd unit — `systemd-run --user -p

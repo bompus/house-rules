@@ -46,7 +46,8 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   push or a sent message.
 - The second time the same mistake or instruction comes up, encode it in
   structure before prose: a type, then a lint rule, then a test or check
-  script, then a shared helper, then a runtime check. Write a rule only when
+  script, then a shared helper, then a check when the program starts, then one
+  while it runs. Write a rule only when
   none of these would fail or block the mistake if it happened again.
 
 ### Defensive code and edge cases
@@ -303,7 +304,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   the actual live deployment topology or state and any recorded deployment
   inventory first. Never assume an entry is unused solely from in-repo
   references or a sibling or experimental directory; ask when live deployment
-  state cannot be verified.
+  state cannot be verified. For a file that a web server serves, also search at
+  least two weeks of access logs and the known embeds and webhooks: other sites
+  can call it without a trace in the repository.
 - Check current official documentation when behavior depends on a version, and
   stay compatible with the versions in use; no blind upgrades. Before landing,
   applying or installing an upgrade of a dependency, toolchain, app, provider
@@ -313,6 +316,13 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   additions, changes the user must make, and new features, rules or options
   worth adopting or researching. Scale the report to the change: a patch bump
   with no behavior change can be one line.
+- To see what is behind without changing anything, run the repository's own
+  dependency check, else the package manager's: `bun outdated`, `npm outdated`,
+  `pnpm outdated` or `cargo update --dry-run --verbose` (it writes a
+  `Cargo.lock` where there is none). npm and pnpm exit 1 when something
+  is outdated, which is a result. A check that could not run or a failed lookup is
+  unknown, not up to date. Keep the runtime, the version the manifest asks for, the
+  one in the lockfile and the installed copy apart: they can all differ.
 
 ### Web code
 

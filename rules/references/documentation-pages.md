@@ -17,7 +17,8 @@ with its old headings linking to the new places. A small project keeps all of th
 
 **A page.** One `#` title, then one sentence that says what the page is for. Put the common case
 first and the exceptions after it. A step shows its command and what the reader should see. Write
-plain Markdown with relative links, so that GitHub, an editor and a site generator all show it.
+plain Markdown with relative links, so that GitHub, an editor and a site generator all show it. A site
+also serves each page as Markdown, for coding agents.
 
 **Tables.** Use one to compare or look up; explain in text.
 

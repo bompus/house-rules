@@ -14,7 +14,7 @@ Each lesson is one file with a status of `candidate`, `staged`, `accepted`,
 `rejected` or `retired`, and the fields condition, recommendation, reason,
 evidence and obsolete-when. Promote an accepted lesson into the strongest
 mechanism that can hold it: a type, lint rule, test or check script, shared
-helper or runtime check, and only then prose in the owning rules or guidance.
+helper, start-up check or runtime check, and only then prose in the owning rules or guidance.
 Record `check:` with the check that would fail on a recurrence, or `none` and
 why. The lessons folder is a staging area, not the final home for anything
 load-bearing. When the `hr-agent-guidance-audit` skill is installed, its
