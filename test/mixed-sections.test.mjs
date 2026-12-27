@@ -238,6 +238,7 @@ const MOVED = {
     "In a stack each branch is based on",
     "Before the group reaches the default branch, run",
     "Checks the repository requires on each pull request,",
+    "In a stack, count the work of each",
     "[The implementation-economy procedure](implementation-economy.md) says which changes those are",
     "A timing that needs a quiet machine follows",
     "Point the lowest pull request at the integration branch.",
