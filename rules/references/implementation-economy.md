@@ -48,6 +48,8 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
 
 ### Defensive code and edge cases
 
+- For a fix, check or limit that closes a security hole, also read the rule on
+  its cost under "Performance, queries and data".
 - Assume code you call, callers inside the program, and internal storage
   written only by your own code meet their contracts; add no defensive handling
   for impossible violations. Where an invariant break would corrupt state,
@@ -171,8 +173,12 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   - for a claim about scaling, figures from at least two input sizes;
   - the experiments that did not pay off, so nobody repeats them.
 - A fix, check or limit that closes a security hole must not slow ordinary use.
-  Measure ordinary inputs before and after, not only the attack. When a measured
-  cost remains, settle these in order before it lands:
+  Measure ordinary inputs before and after, not only the attack. Add the ordinary
+  case to the project's benchmark, or to a work-counting test, when it has one.
+  Until the fix is released, keep the attack input, its timing and the rejected
+  designs private, also where the pull request rule above asks for them: publish
+  only the figures for ordinary inputs. When a measured cost remains, settle
+  these in order before it lands:
   - Is the safeguard needed here? Name who controls the input, how the project's
     real users deploy it, and what the attack gains. When no supported use can
     reach it, leave the safeguard out and record why.
@@ -182,10 +188,6 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     and take the fastest that refuses the same inputs.
   - If a cost still remains, show the user the figures and the risk, and let them
     choose. Do not drop a needed safeguard, or land a slowdown, on your own.
-  - Until the fix is released, publish only the figures for ordinary inputs; keep
-    the attack input, its timing and the rejected designs private.
-  - Add the ordinary case to the project's benchmark, or to a work-counting test,
-    when it has one.
 - When writing or changing database queries, schema or indexes, loops over
   growing or user-controlled data, queues, or outbound network or subprocess
   calls, reduce work before tuning or caching: avoid N+1 queries, avoidable
