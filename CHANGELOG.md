@@ -14,6 +14,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - Changelog entries compare with the last stable release that users could get. A fork without releases compares with the newest upstream release it contains. Before the first release, the changelog lists what the project does and keeps upgrade steps only for people outside the project who already use it.
 - `hr-rust` explains how groups of records can share their word lists, how to find memory that threads keep, when a borrowed field is copied after all, and how to write JSON into one buffer in Bun.
+- `hr-read-reddit` reads a thread with a browser or from a cached copy when Reddit's feeds and the archive both fail.
 - `hr-benchmarking` says what to do when `perf record -g` fails for a normal user.
 - `hr-benchmarking` makes the runner refuse versions that were not built alike, such as one that silently linked another library.
 - `hr-benchmarking` lets longer work, such as commands, take turns in short blocks too, says what a disturbed run can still show, and keeps tests, builds and merges from reserving the machine.

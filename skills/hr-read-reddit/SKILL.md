@@ -1,6 +1,6 @@
 ---
 name: hr-read-reddit
-description: Read Reddit posts and comments from Reddit's public feeds (output can omit comments) and search subreddits, with links kept inline; a thread read falls back to a public archive when the feed fails. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents. Reddit announced it would end RSS support on November 13, 2026, so feeds can fail; search has only a partial web-search fallback.
+description: Read Reddit posts and comments from Reddit's public feeds (output can omit comments) and search subreddits, with links kept inline; a thread read falls back to a public archive, then to a browser or cached copy. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents. Reddit announced it would end RSS support on November 13, 2026, so feeds can fail; search falls back to web search.
 ---
 
 # Read Reddit
@@ -16,8 +16,8 @@ says RSS support would end on November 13, 2026, so a feed request can fail. Try
 below, report any retrieval failure and use the fallbacks below when one fails; do
 not assume a feed is supported. On December 23, 2026 the thread and search feeds
 answered HTTP 404 and the archive behind the thread fallback HTTP 500, so every
-route of the script can be down at once. Then use web search and say that the
-thread itself was not read.
+route of the script can be down at once. Then use the routes in
+[When the script fails](#when-the-script-fails).
 
 Read feeds with:
 
@@ -64,5 +64,20 @@ on stderr; `--archive` goes there directly. Its limits:
    all succeeded; `--archive` has no search, so search failures fall back below.
 4. A thread the archive never captured fails as "not in the archive".
 
-If the feeds are blocked and the thread is not in the archive, fall back to the host's web search tool with
-`site:reddit.com`. Say that the results are partial snippets.
+## When the script fails
+
+When only `search` fails, find threads with web search and read each one you rely on
+with `thread`. When `thread` fails, use the first of these the host has that returns
+what the task needs, and name the route in the answer:
+
+1. **A browser tool.** Open the thread and read the post and comments from the
+   rendered page. Compare the comments you read with the count the post shows, and
+   say how many are missing. Only read. If Reddit blocks the page, asks for a login or
+   shows a bot check, go to the next route instead of working around it.
+2. **A fetch tool that keeps its own copies of pages.** A copy can be days old: give
+   its date, or say that the tool reports none. When the result lacks the post's text,
+   fetch the thread's URL again with `sort=new` as its only query parameter. When it
+   lacks comments, say that they were not read. A "blocked by network security" page is
+   a failure, not the post.
+3. **Web search** with `site:reddit.com`. The results are partial snippets, so say
+   that the thread itself was not read.
