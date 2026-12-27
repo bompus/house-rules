@@ -6,40 +6,34 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Added
 
-- The documentation has an overview, a first-steps page and a troubleshooting page.
-- The documentation is also a website: [docs.bompus.com/house-rules](https://docs.bompus.com/house-rules/).
+- The documentation has an overview, a first-steps page and a troubleshooting page, and is also a website: [docs.bompus.com/house-rules](https://docs.bompus.com/house-rules/).
 - Opt-in `documentation-pages` modifier with a standard for the pages in `docs/`: which pages, one topic each, and how to write tables, charts and figures.
 
 ### Changed
 
-- Changelog entries compare with the last stable release that users could get. A fork without releases compares with the newest upstream release it contains. Before the first release, the changelog lists what the project does and keeps upgrade steps only for people outside the project who already use it.
-- `hr-rust` explains how groups of records can share their word lists, how to find memory that threads keep, when a borrowed field is copied after all, and how to write JSON into one buffer in Bun.
-- `hr-read-reddit` reads a thread with a browser or from a cached copy when Reddit's feeds and the archive both fail.
-- `hr-benchmarking` says what to do when `perf record -g` fails for a normal user.
-- `hr-benchmarking` makes the runner refuse versions that were not built alike, such as one that silently linked another library.
-- `hr-benchmarking` lets longer work, such as commands, take turns in short blocks too, says what a disturbed run can still show, and keeps tests, builds and merges from reserving the machine.
+- Agents open each pull request as soon as its own tests and review pass, instead of holding it until an earlier one is timed, tested or merged. Dependent changes open as a stack, and the full test suite runs once per stack before it lands.
 - Agents have steps for work that goes slowly: find what everything waits for, drop repeated work, wait for events instead of fixed times, and check and land finished changes in groups. Confirmed review findings go back to the worker that wrote the code.
-- `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, and looks for a design without a trade-off before it asks you to choose.
-- `hr-perf-simplify` tests each output comparison with a temporary fault before it trusts the comparison to show that results did not change.
-- `hr-perf-simplify` traces where a check's input comes from before it proposes to remove the check, and keeps the ones that untrusted input can reach.
-- The implementation economy reference has agents compare every change that can add cost, features included, with the default branch before it lands. They repair a loss first and ask you when one remains, also in an early stage. A feature costs next to nothing for those who do not use it, and each pull request of a stack is counted before the next one builds on it.
-- The implementation economy reference says that a security fix must not slow ordinary use: agents measure it, check whether the safeguard is needed for the project's real uses, look for a design without the cost, and ask you when a cost remains.
-- `hr-perf-simplify` explains how to find and replace lookups that go through a whole file or list for every item, which make large inputs slow.
-- `hr-rust` covers programs that analyze many source files: parse each file once, answer from the text first and compile no pattern per name. It also says which mimalloc version is safe in a Node or Bun addon.
-- `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
-- `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, in every mode, and `hr-stock-ui-audit` loads the matching ones before it makes or proposes a replacement.
+- Agents compare every change that can add cost, features included, with the default branch before it lands. They repair a loss first and ask you when one remains. A feature costs next to nothing for those who do not use it.
+- A security fix must not slow ordinary use: agents measure it, check whether real uses need the safeguard, look for a design without the cost, and ask you when a cost remains.
+- When a feature would repeat configuration or add special cases, agents first simplify the config, hook, plugin or library it builds on, and drop that change if the result is not simpler.
+- Changelog entries compare with the last stable release that users could get, or, in a fork without releases, with the newest upstream release it contains. Before the first release, the changelog lists what the project does.
 - The `skill-routing` modifier tells agents to load every skill that covers part of the work, even when the first skill they load names no other.
-- `hr-writing-for-agents` explains how a skill names the other skills its output depends on.
-- `hr-benchmarking` checks the test before the verdict: it rereads disputed cases, has doubtful labels judged blind, gives each model its own cut-off and counts failed runs.
-- `hr-rust` covers write paths: finding the step that runs on one thread, handing it flat data, locks and Rayon, flushing without a copy, sharing a compression dictionary, measuring peak memory and sending batches from JavaScript.
-- `hr-benchmarking` explains how to find the step to speed up, and how to tell a slow run caused by other programs from one caused by your code.
-- `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
-- Agents open each pull request as soon as its own tests and review pass, instead of holding it until an earlier one is timed, tested or merged. Dependent changes open as a stack, the full test suite runs once per group, and performance is measured once per batch.
-- The review panel recommendations list Claude Opus 5.6 and Sonnet 5.6, and mark the 5.5 versions as replaced.
-- A review panel can skip models that are out of quota with `panel-plan.mjs --unavailable <alias>`, and a panel that allows fewer seats is planned with the seats it can fill instead of being blocked.
-- The implementation economy reference tells agents to simplify the config, hook, plugin or library a feature builds on first, when the feature would otherwise repeat configuration, add a second way to do something or add special cases, and to drop that change if the result is not simpler.
-- `hr-writing-pr` gives a pull request without a template one layout: what changes, then `## Verification`, then `## Known limits` when needed.
 - The multi-agent reference tells agents to cancel a T3 delegate that failed on a usage limit and is no longer needed, because T3 can restart it when the limit resets.
+- A review panel can skip models that are out of quota with `panel-plan.mjs --unavailable <alias>`, and a panel that allows fewer seats is planned with the seats it can fill instead of being blocked.
+- The review panel recommendations list Claude Opus 5.6 and Sonnet 5.6, and mark the 5.5 versions as replaced.
+- `hr-benchmarking` lets commands and other longer work take turns in short blocks, says what a disturbed run can still show, refuses versions that were not built alike, and keeps tests, builds and merges from reserving the machine.
+- `hr-benchmarking` checks the test before it calls a model better or worse: it rereads disputed cases, has doubtful labels judged blind, gives each model its own cut-off and counts failed runs.
+- `hr-benchmarking` explains how to find the step to speed up, how to tell a slow run caused by other programs from one caused by your code, and what to do when `perf record -g` fails for a normal user.
+- `hr-perf-simplify` looks for waste in memory, disk, data transfer, communication and builds as thoroughly as in speed, finds lookups that go through a whole file or list for every item, and looks for a design without a trade-off before it asks you to choose.
+- `hr-perf-simplify` tests each output comparison with a temporary fault before it trusts it, and keeps the checks that untrusted input can reach.
+- `hr-rust` covers write paths and memory: finding the step that runs on one thread, handing it flat data, locks and Rayon, flushing and merging without extra copies, and finding memory that threads keep.
+- `hr-rust` covers programs that analyze many source files, and Node and Bun addons: which mimalloc version is safe in one, and how to send batches from JavaScript.
+- `hr-sqlite` has a section on smaller databases: row numbers instead of long text ids, redundant indexes and when compression is not worth it.
+- `hr-design-exploration` loads the layout, typography, color, accessibility and writing skills before it draws, and `hr-stock-ui-audit` loads the matching ones before it makes or proposes a replacement.
+- `hr-writing-for-agents` explains how a skill names the other skills its output depends on.
+- `hr-writing-pr` gives a pull request without a template one layout: what changes, then `## Verification`, then `## Known limits` when needed.
+- `hr-domain-modeling` names a generic noun such as "action" or "status" after the concept that owns it when it would mean two things in one context.
+- `hr-read-reddit` reads a thread with a browser or from a cached copy when Reddit's feeds and the archive both fail.
 
 ### Fixed
 
