@@ -36,6 +36,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
 - Ask the user before a change adds stored state or work on every request: a
   new table, row, setting, marker or scheduled job, or an extra write or remote
   call per request. Each is kept, migrated and paid for on every run afterwards.
+- For a feature or other change that can add cost (a hot path, work per request, a
+  build or bundle, a stored format, a dependency), also read the rule on pull
+  requests that affect performance under "Performance, queries and data".
 - When a change touches more than three places, or an analysis repeats across
   many files or records, write the script that does or proves it. Do
   the first unit by hand and confirm the script reproduces it. A second run of

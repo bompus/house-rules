@@ -271,7 +271,7 @@ const MOVED = {
     "When no test ran, verify the count and",
     "Before the first check in a fresh worktree",
     "For fixes intended for pull requests, try the",
-    "When it affects performance, it shows what [the",
+    "When it affects performance or can add cost, it",
     "Do not run a formatter where the repository",
     "In Claude Code's shell tool, a top-level `set",
     "Chain the steps with `&&`, add `|| exit",

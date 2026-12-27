@@ -86,9 +86,9 @@ Use a small code example when it makes behavior concrete. For visual changes, us
 When that skill is unavailable, identify the baseline and candidate, workload,
 repetitions and variability, and show before/after metrics with percent or times
 benefit. Keep material limitations beside the results. A pull request that
-affects performance also shows what the implementation-economy rules list:
-figures per kind of input, each loss the user accepted and what it buys, proof
-that results did not change where they should not, two input sizes for a scaling
+affects performance or can add cost also shows what the implementation-economy
+rules list: figures per kind of input, each loss the user accepted and what it
+buys, proof that other results did not change, two input sizes for a scaling
 claim, and failed experiments.
 
 For reproduction examples, apply the direct-command and material-condition
