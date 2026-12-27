@@ -79,7 +79,9 @@ copy times the old build under the new build's name.
 When a rival wins or loses a row, read what its query returns. One database's
 substring search looked fastest because it returned any 20 matches, while the
 other engine ranked and counted all 488; doing the same work it took 58 times as
-long. Report equal work, or say in the row's text how the work differs.
+long. Report equal work, or say in the row's text how the work differs. Compare
+result counts at every input size: another database returned 16% fewer matches
+once the data outgrew its working-memory setting.
 
 Read what the harness itself does inside each arm's timed region: parsing a date,
 hashing a body, building a client, converting a result. Move out whatever a real
@@ -234,6 +236,13 @@ all cores; to resolve a difference of a few percent, use one thread per fast
 physical core. Set the affinity before each timed phase. See
 [cores of different speeds](references/tools.md#cores-of-different-speeds).
 Preserve frozen protocols and report constrained results within their tested scope.
+
+Compare speed figures only when they were taken at the same memory speed. Record
+the speed with each run, and after it changes, measure both sides again. Heat can
+slow a processor that is otherwise idle: where the machine records slowdowns from
+heat, read the counters before and after the run, and repeat a run whose slowed
+time, or event count where no time is recorded, passes a limit set beforehand.
+
 Read [scheduling controls](references/tools.md#scheduling-controls) before
 choosing them.
 
@@ -405,7 +414,9 @@ with the frozen reader's. A shared check changed on the base branch can reject
 records that the frozen reader accepted.
 
 Record memory by what it measures. Whole-process peak RSS includes startup,
-inputs and dependencies. Heap snapshots describe retained objects; allocation
+inputs and dependencies. The resident memory of a program that maps files also
+counts the pages of them that it touched: start each arm from the same declared
+cache state, and report anonymous memory (`RssAnon` on Linux) beside the total. Heap snapshots describe retained objects; allocation
 profiles describe allocation activity. Forced-GC probes are separate from
 ordinary latency measurements. Match retention semantics and payloads when
 comparing caches; equal requested capacities need not mean equal memory use.
@@ -500,7 +511,12 @@ from held-out cases and report runs per case. Check each case for a ceiling: a
 case every arm already passes cannot show a pass-rate improvement. Report it
 apart from the cases that could, and report any metric the case does not
 saturate (time, cost, graded quality) on its own. Include a one-line instruction
-control when claiming an improvement from a rule or skill. For a skill
+control when claiming an improvement from a rule or skill. Never use the answers
+of held-out cases to choose a prompt, threshold or other setting; reading them to
+check labels is fine. When held-out results did decide a setting, record which
+cases, and stop counting them as independent evidence for it.
+
+For a skill
 or a file read on demand, confirm from each run's transcript, not from the agent's own report, that the treated arm opened the file
 under test and the control never saw it. A skill nobody opened is a delivery failure,
 not an ineffective skill; report results over all assigned runs first. Keep helper,
@@ -543,6 +559,10 @@ Report provider completion, output-format compliance and independently checked
 artifact acceptance separately. Distinguish observed call time from verification
 and rework time. Keep returned usage units separate from attributable account
 charges; unknown attribution remains unknown.
+
+Before publishing a comparison of runtimes or versions, pair every workload and
+metric across them and give each pair its verdict, the ones the baseline won
+included.
 
 Record every experiment, rejected ones included, with the observed result and
 what was decided. End with adopt, reject or inconclusive, and the evidence for that

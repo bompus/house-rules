@@ -23,6 +23,8 @@ Before writing or choosing a codec, parser, allocator or lint tool, read [what t
 4. **Keep debug symbols out of production releases, and enable line tables only during profiling.** Pass `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none` when profiling with `perf` or flamegraphs so release Cargo profiles stay clean (D).
 5. **Do not assume beta or nightly Rust speeds up hot code.** Check `rustc -vV` for the bundled LLVM version first: once your stable toolchain already ships the latest LLVM backend, beta/nightly mostly adds stdlib stabilizations and compiler-frontend work rather than runtime codegen leaps (D).
 
+- **After a new stable minor version, compare it with the old one where speed matters.** Install the old version beside it (`rustup toolchain install <old> --profile minimal`), build one commit with `cargo +<old>` and `cargo +stable` in the same profile into separate `--target-dir` folders, and run the project's benchmark on both by turns. Compare speed, peak memory, binary size and compile time, and settle a loss before you pin the new version (D).
+
 ## Lints, `unsafe`, and examples
 
 6. **Set lints in `[lints.rust]` and `[lints.clippy]` in `Cargo.toml` to `warn` and enforce `-D warnings` in CI.** Never put `#![deny(warnings)]` in crate source: newer toolchains add warnings that break direct builds of the crate (Cargo only caps lints in dependencies). Run `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, and `cargo test --locked` as the crate gate (D).

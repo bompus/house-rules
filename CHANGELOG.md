@@ -2,6 +2,13 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- `hr-benchmarking` compares speed only at the same memory speed, repeats runs slowed by heat, tells mapped file pages from a program's own memory, and stops counting held-out cases that were used to choose a setting.
+- `hr-rust` says how to compare a new stable Rust version with the old one.
+
 ## 0.35.0 - 2026-12-27
 
 ### Added
