@@ -99,7 +99,8 @@ not green, even where no helper lists it.
 When the repository or user selects these GitHub helper policies, use
 [the CodeRabbit and cubic review gate and one-thread resolver](references/review-helpers.md).
 Its review-status checks cover CodeRabbit and cubic; its thread check covers any
-reviewer and its review-body check any bot. It also refuses while any other check on the head
+reviewer. Its review-body check covers CodeRabbit and the configured private reviewer; read other bots' review
+bodies yourself. It also refuses while any other check on the head
 commit is unfinished or did not pass, and while a check the base branch requires has not
 reported on it. It does not replace the caller's judgment. The same
 reference describes the landing helper scripts (`merge-pr.sh`, `verify-landed.sh`,

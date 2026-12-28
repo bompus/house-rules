@@ -24,8 +24,8 @@ holds no `bunfig.toml` or `.env` instead.
 The gate exits 0 when its selected feedback checks pass, 1 for open feedback,
 and 2 when coverage cannot be verified. It checks unresolved threads, pending
 CodeRabbit or cubic review, skipped review statuses and a missing check when
-the head contains `.coderabbit.yaml`. It also checks bot review bodies with
-outside-diff, nitpick or duplicate findings. A completed CodeRabbit CheckRun
+the head contains `.coderabbit.yaml`. It also checks CodeRabbit review bodies with
+outside-diff, nitpick or duplicate findings, and the private reviewer's summaries. A completed CodeRabbit CheckRun
 must conclude SUCCESS; failed, cancelled, skipped or missing conclusions block
 the gate. A CodeRabbit status also requires SUCCESS and a description starting
 with "Review completed"; that is how the gate tests the general squash rule that an
