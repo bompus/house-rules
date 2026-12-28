@@ -18,6 +18,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Fixed
 
+- In a Codex session, the stop hooks check only a plan the session changed, not another project's plan that it only read.
 - The landing check no longer stops on another reviewer's note that quotes a CodeRabbit section name.
 
 ## 0.35.0 - 2026-12-27

@@ -8,8 +8,9 @@
 // or writes to it (`>`, `>>`, `tee`, `sed -i`). A `cd` earlier in the same command and a bare `plan.md` are
 // followed. Reading a plan does not count. A path that is not a file on disk is skipped. A session that never
 // touched a plan file has nothing to check, and its reply passes. A transcript with no `user` or `assistant`
-// records (a Codex rollout) has no such structure, so the plan paths its tool-call text names count instead,
-// read or written, the latest mention being the plan checked; a path with a space or a comma in it is not found.
+// records is read as a Codex rollout: the same shell statements count in the commands its tool calls send, and so
+// do a patch of the plan and an inline script that writes it. A path that a rollout puts into a command through a
+// JavaScript or shell variable is not found.
 //
 // The shell reading is a best effort, not a shell. It counts a stored command (`C="node …/close-ledger-line.mjs
 // plan.md"`) as naming that plan whether or not it is run, cannot tell which side of `||` or `&&` ran, does not carry a `cd` through the rest of a list that ends in `&`, treats a backtick substitution as plain text, lets a `cd` inside a brace group that feeds a pipe leak to later commands, does not skip the values of `node` or `bun` options (`--eval=…`, `--require x`) before the script, reads `<&` as a background marker, and resolves `..` in a plan path lexically, not through symlinks.
@@ -157,9 +158,10 @@ export function finalReply(list) {
  * comments names a delimiter, and the lines after the statement's end up to it are text. One pass, so a long
  * command costs time in proportion to its size.
  * @param {string} command
+ * @param {Map<string[], string[]>} [documents] receives the here-document bodies of each statement
  * @returns {string[][]}
  */
-export function statements(command) {
+export function statements(command, documents) {
   /** @type {string[][]} */
   const out = [];
   /** @type {string[]} */
@@ -170,7 +172,7 @@ export function statements(command) {
   let parens = 0;
   /** @type {{ depth: number, words: string[], word: string, quote: string }[]} the statement and word a `$(` interrupts, and the quote it sat in */
   const quoted = [];
-  /** @type {{ tag: string, tabs: boolean }[]} */
+  /** @type {{ tag: string, tabs: boolean, owner: string[] }[]} */
   let pending = [];
   const endWord = () => {
     if (started) {
@@ -254,7 +256,7 @@ export function statements(command) {
           /'([^']*)'|"([^"]*)"|\\(.)/g,
           (_, single, double, escaped) => single ?? double ?? escaped,
         );
-        pending.push({ tag, tabs: found[1] === "-" });
+        pending.push({ tag, tabs: found[1] === "-", owner: words });
         i += 1 + found[0].length;
       } else {
         i++;
@@ -269,7 +271,8 @@ export function statements(command) {
     } else if (c === "\n" && pending.length) {
       endStatement();
       out.push([SEPARATOR]);
-      for (const { tag, tabs } of pending) {
+      for (const { tag, tabs, owner } of pending) {
+        const start = i + 1;
         const terminator = (/** @type {string} */ line) =>
           (tabs ? line.replace(/^\t+/, "") : line) === tag;
         let end = command.indexOf("\n", i + 1);
@@ -277,6 +280,7 @@ export function statements(command) {
           i = end;
           end = command.indexOf("\n", i + 1);
         }
+        documents?.set(owner, [...(documents.get(owner) ?? []), command.slice(start, i + 1)]);
         i = end === -1 ? command.length : end;
       }
       pending = [];
@@ -470,8 +474,9 @@ function backgrounded(list, index) {
  * Plan files one shell command writes or hands to a floor script, in statement order.
  * @param {string} command
  * @param {string} startDir
+ * @param {boolean} [scripts] whether a write by an inline script or `apply_patch` counts too
  */
-function commandPlans(command, startDir) {
+function commandPlans(command, startDir, scripts = false) {
   /** @type {string[]} */
   const found = [];
   let dir = startDir;
@@ -479,7 +484,9 @@ function commandPlans(command, startDir) {
   let previous;
   /** @type {{ dir: string, previous: string | undefined }[]} */
   const outer = [];
-  const list = statements(command);
+  /** @type {Map<string[], string[]>} */
+  const documents = new Map();
+  const list = statements(command, documents);
   for (const [index, words] of list.entries()) {
     if (words[0] === SUBSHELL_OPEN) {
       outer.push({ dir, previous });
@@ -507,7 +514,8 @@ function commandPlans(command, startDir) {
       }
       continue;
     }
-    for (const target of writeTargets(words).filter(isPlanWord)) {
+    const written = scripts ? documentWrites(words, documents.get(words) ?? []) : [];
+    for (const target of [...written, ...writeTargets(words).filter(isPlanWord)]) {
       const path = absolute(target, dir);
       if (PLAN_FILE.test(path)) {
         found.push(path);
@@ -556,78 +564,241 @@ export function planPaths(list, base) {
   return paths;
 }
 
-// Characters that end a path token in command text; a path with one of them is not found by the fallback.
-const PATH_END = /[\s"'`\\<>|;&(),={}[\]]/;
-const PLAN_TOKEN = /^(?:~|\$HOME|\$\{HOME\}|)(?:\/[^/]+)*\/plans\/[A-Za-z0-9._-]+\/plan\.md$/;
-const PLAN_TAIL = "/plan.md";
-const MAX_TOKEN = 512;
+// A script whose text before this character ends an expression has a division there, not a regular expression.
+const BEFORE_REGEX = "(,=:[!&|?{};";
+const REGEX_LITERAL = /\/(?:\\.|\[(?:\\.|[^\]\\\n]){0,200}\]|[^/\\\n[]){1,500}\//y;
+const ESCAPES = new Map([
+  ["n", "\n"],
+  ["t", "\t"],
+  ["r", "\r"],
+  ["\n", ""],
+]);
 
 /**
- * The plan paths one string of command text names, in order. It finds each `/plan.md`, takes the token around it
- * (at most MAX_TOKEN characters back to a delimiter) and keeps it when the token is a `plans/<topic>/plan.md`
- * path starting with `~`, `$HOME` or `/` that ends at the file name. It never scans more than MAX_TOKEN
- * characters per occurrence, so a long run of path characters costs time in proportion to its length.
- * @param {string} text
+ * The string literals of JavaScript source, unescaped, each with the code between it and the literal before it.
+ * Comments are left out and regular expressions skipped, so a quote in one opens no literal. A `${…}` stays as text.
+ * @param {string} source
  */
-function planTokens(text) {
-  /** @type {string[]} */
-  const tokens = [];
-  for (let at = text.indexOf(PLAN_TAIL); at !== -1; at = text.indexOf(PLAN_TAIL, at + 1)) {
-    const end = at + PLAN_TAIL.length;
-    // The file name must end the token: the end of the text or a delimiter, so `plan.md~`, `plan.md.bak` and
-    // `plan.md2` are other files.
-    const after = text.charAt(end);
-    if (after !== "" && !PATH_END.test(after)) {
+function stringLiterals(source) {
+  /** @type {{ text: string, before: string }[]} */
+  const found = [];
+  let code = "";
+  let from = 0;
+  let last = "";
+  for (let i = 0; i < source.length; i++) {
+    const quote = source.charAt(i);
+    if (quote === "/") {
+      const next = source.charAt(i + 1);
+      if (next === "/" || next === "*") {
+        const end = source.indexOf(next === "/" ? "\n" : "*/", i + 2);
+        code += source.slice(from, i);
+        i = end === -1 ? source.length : end + (next === "/" ? 0 : 1);
+        from = i + 1;
+        continue;
+      }
+      REGEX_LITERAL.lastIndex = i;
+      if (BEFORE_REGEX.includes(last) && REGEX_LITERAL.test(source)) {
+        i = REGEX_LITERAL.lastIndex - 1;
+      }
+      last = "/";
       continue;
     }
-    let start = at;
-    while (start > 0 && at - start < MAX_TOKEN && !PATH_END.test(text.charAt(start - 1))) {
-      start--;
+    if (quote.trim() !== "") {
+      last = quote;
     }
-    // `}` ends a token (JSON and shell text), but `${HOME}` before the path is part of it.
-    if (text.slice(Math.max(0, start - 7), start) === "${HOME}") {
-      start -= 7;
+    if (quote !== "'" && quote !== '"' && quote !== "`") {
+      continue;
     }
-    const token = text.slice(start, end);
-    if (PLAN_TOKEN.test(token)) {
-      tokens.push(token);
+    const before = code + source.slice(from, i);
+    code = "";
+    let text = "";
+    for (i++; i < source.length && source.charAt(i) !== quote; i++) {
+      if (source.charAt(i) !== "\\") {
+        text += source.charAt(i);
+        continue;
+      }
+      const escaped = source.charAt(++i);
+      text += ESCAPES.get(escaped) ?? escaped;
     }
+    found.push({ text, before });
+    from = i + 1;
   }
-  return tokens;
+  return found;
 }
 
-/** The strings of a Codex rollout's tool-call records: the code or arguments the model sent, not their output. */
-const toolCallText = (/** @type {any} */ entry) =>
-  entry?.type === "response_item" && entry.payload && String(entry.payload.type).endsWith("_call")
-    ? [entry.payload.input, entry.payload.arguments].filter((value) => typeof value === "string")
-    : [];
+const PATCH_START = /^\s*\*\*\* Begin Patch/;
+const PATCH_END = /^\*\*\* End Patch/m;
+// Between two strings: the end of a call or statement, or the start of a tool call.
+const CALL_EDGE = /;|\}\s*(?:\)|,\s*\{)|\btools\.|\b(?:exec_command|apply_patch)\b/;
 
 /**
- * The plan files named in the tool calls of a transcript whose records are not Claude Code's (a Codex rollout),
- * oldest mention first. The records' own structure is not parsed beyond finding the call text, so it cannot tell a
- * plan the session wrote from one it only read: both count.
- * @param {any[]} list
- * @param {string} base the directory relative paths resolve against
+ * What one Codex tool call sends: commands and patches in order, and the directory it names.
+ * @typedef {{ sent: { text: string, patch: boolean }[], workdir?: string }} Call
  */
-export function planPathsInCalls(list, base) {
-  /** @type {Map<string, number>} */
-  const last = new Map();
-  // One counter step per mention, so two plans named in the same call keep the order they appear in.
-  let order = 0;
-  for (const entry of list) {
-    for (const text of toolCallText(entry)) {
-      for (const token of planTokens(text)) {
-        last.set(absolute(token, base), order++);
-      }
+
+/**
+ * The strings a Codex `exec` script holds, grouped by the tool call they belong to. A string is part of a patch
+ * when it is given to `apply_patch`, starts one, or comes before the end of one that an earlier string started.
+ * @param {string} source
+ */
+function scriptCalls(source) {
+  /** @type {Call} */
+  let call = { sent: [] };
+  const calls = [call];
+  let previous = "";
+  let open = false;
+  let given = false;
+  for (const { text, before } of stringLiterals(source)) {
+    if (CALL_EDGE.test(before)) {
+      call = { sent: [] };
+      calls.push(call);
+      given = /\bapply_patch\b/.test(before);
+      open &&= !before.includes("exec_command");
+    }
+    if (/\bworkdir\s*:\s*$/.test(before) || (previous === "workdir" && before.trim() === ":")) {
+      call.workdir = text;
+    } else {
+      open ||= PATCH_START.test(text);
+      call.sent.push({ text, patch: open || given });
+      open &&= !PATCH_END.test(text);
+    }
+    previous = text;
+  }
+  return calls;
+}
+
+/**
+ * One command from an argument list: the script of `bash -lc <script>`, else the arguments quoted for the shell.
+ * @param {unknown[]} argv
+ */
+const commandOf = (argv) =>
+  /^(?:ba|z|da|k)?sh$/.test(basename(String(argv[0]))) && /^-\w*c$/.test(String(argv[1]))
+    ? String(argv[2] ?? "")
+    : argv.map((arg) => `'${String(arg).replaceAll("'", String.raw`'\''`)}'`).join(" ");
+
+/**
+ * The calls one Codex record makes. A function call holds its command or patch in its JSON arguments, a custom tool
+ * call in a script or, for a patch tool, as its plain input.
+ * @param {any} entry
+ * @returns {Call[]}
+ */
+function callsIn(entry) {
+  const call = entry?.type === "response_item" ? entry.payload : undefined;
+  if (typeof call?.input === "string" && String(call.type).endsWith("_call")) {
+    return PATCH_START.test(call.input)
+      ? [{ sent: [{ text: call.input, patch: true }] }]
+      : scriptCalls(call.input);
+  }
+  if (call?.type !== "function_call" || typeof call.arguments !== "string") {
+    return [];
+  }
+  let args;
+  try {
+    args = JSON.parse(call.arguments);
+  } catch {
+    return [];
+  }
+  const sent = [args?.cmd, args?.command, args?.input]
+    .map((value) => (Array.isArray(value) ? commandOf(value) : value))
+    .filter((value) => typeof value === "string")
+    .map((text) => ({ text, patch: PATCH_START.test(text) }));
+  return [{ sent, workdir: typeof args?.workdir === "string" ? args.workdir : undefined }];
+}
+
+/** @param {string} patch */
+const patchedFiles = (patch) =>
+  [...patch.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].map((file) => (file[1] ?? "").trim());
+
+// How an inline script builds a path from the home folder: `Path.home() / "…"`, `join(homedir(), "…")`,
+// `process.env.HOME + "/…"` and `${homedir()}/…`. Each is read as a `~/…` literal.
+const HOME_PATH =
+  /(?:\b(?:pathlib\.)?Path\.home\(\)\s*\/|\b(?:path\.)?join\(\s*(?:os\.)?homedir\(\)\s*,|\bprocess\.env\.HOME\s*\+)\s*(['"`])\/?|\$\{(?:os\.)?homedir\(\)\}\//g;
+// A path in an inline script: a string or a variable, which may be wrapped (`Path(…)`).
+const TARGET = String.raw`(?:(?:(?:pathlib\.)?Path|os\.path\.expanduser|(?:path\.)?resolve)\(\s*)?(?:(?:['"\x60](?<literal>[^'"\x60\n]*)['"\x60])|(?<name>[A-Za-z_]\w*)(?!\w))\s*\)?(?:\.expanduser\(\))?`;
+const WRITE_MODE = String.raw`(?:mode=)?['"](?:[wax]|r\+)`;
+// The right side is a path only when nothing follows it: `Path("…").read_text()` is what the file says.
+const ASSIGNED = new RegExp(
+  String.raw`\b(?<variable>[A-Za-z_]\w*)[ \t]*=(?![=>])[ \t]*(?:${TARGET}(?![ \t]*\)?[ \t]*[\w.([+/%]))?`,
+  "g",
+);
+const WRITES = [
+  String.raw`(?<![\w.])${TARGET}\.(?:write_text|write_bytes|open\(\s*${WRITE_MODE})`,
+  String.raw`\b(?:writeFile|writeFileSync|appendFile|appendFileSync|Bun\.write)\(\s*${TARGET}`,
+  String.raw`\bopen\(\s*${TARGET}\s*,\s*${WRITE_MODE}`,
+  String.raw`\b(?:os\.replace|rename|renameSync|move)\([^()\n]{1,200},\s*${TARGET}\s*\)`,
+  String.raw`\.(?:replace|rename)\(\s*${TARGET}\s*\)`,
+].map((pattern) => new RegExp(pattern, "g"));
+
+const INTERPRETER = /^(?:python[\d.]*|node|nodejs|bun)$/;
+
+/**
+ * The files that a statement's script for Python, Node or Bun writes, or that its `apply_patch` changes. The script
+ * or patch is a here-document or an argument.
+ * @param {string[]} words
+ * @param {string[]} documents
+ */
+function documentWrites(words, documents) {
+  const { name, args } = head(splitRedirections(words).plain);
+  if (basename(name) === "apply_patch") {
+    return [...args, ...documents].flatMap(patchedFiles);
+  }
+  if (!INTERPRETER.test(basename(name))) {
+    return [];
+  }
+  const flag = args.findIndex((word) => /^(?:-[A-Za-z]*[cep]|--eval|--print)$/.test(word));
+  return [args[flag + 1] ?? "", ...documents].slice(flag === -1 ? 1 : 0).flatMap(scriptWrites);
+}
+
+/**
+ * The paths an inline script (`python3 - <<EOF`, `bun -e`) writes, in order. A variable stands for the path it was
+ * last assigned before the write, so a script that reads a plan and writes another file does not name the plan.
+ * @param {string} script
+ */
+function scriptWrites(script) {
+  const text = script.replace(HOME_PATH, (_, quote = "") => `${quote}~/`);
+  const steps = [ASSIGNED, ...WRITES]
+    .flatMap((pattern) => [...text.matchAll(pattern)])
+    .toSorted((a, b) => a.index - b.index);
+  /** @type {Map<string, string | undefined>} */
+  const variables = new Map();
+  /** @type {string[]} */
+  const written = [];
+  for (const { groups = {} } of steps) {
+    const path = groups.literal ?? variables.get(groups.name ?? "");
+    if (groups.variable !== undefined) {
+      variables.set(groups.variable, path);
+    } else if (path !== undefined) {
+      written.push(path);
     }
   }
-  return [...last].sort((a, b) => a[1] - b[1]).map(([path]) => path);
+  return written;
+}
+
+/**
+ * The plan files the tool calls of a Codex rollout wrote or handed to a floor script, oldest first: the shell
+ * reading planPaths uses, and also patches and inline scripts, which Codex uses where Claude Code has edit tools.
+ * @param {any[]} list
+ * @param {string} base the directory relative paths resolve against when a call names none
+ */
+export function planPathsInCalls(list, base) {
+  /** @type {string[]} */
+  const paths = [];
+  for (const { sent, workdir } of list.flatMap(callsIn)) {
+    const dir = workdir === undefined ? base : absolute(workdir, base);
+    for (const { text, patch } of sent.filter((item) => item.text.includes("plan.md"))) {
+      const found = patch
+        ? patchedFiles(text).map((path) => absolute(path, dir))
+        : commandPlans(text, dir, true);
+      paths.push(...found.filter((path) => PLAN_FILE.test(path)));
+    }
+  }
+  return paths;
 }
 
 /**
  * The plan files the session used, oldest first. A Claude Code transcript yields the ones its tool calls wrote or
- * named, and reading a plan does not count. Any other transcript (no `user` or `assistant` records) yields the
- * ones its tool calls name, read or written.
+ * named. Any other transcript (no `user` or `assistant` records) is read as a Codex rollout. Reading a plan does
+ * not count in either.
  * @param {any[]} list the parsed transcript lines
  * @param {string} base
  */

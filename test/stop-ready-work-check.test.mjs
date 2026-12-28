@@ -487,7 +487,7 @@ test("a Status that is a sentence about progress counts as active; a stopped wor
   }
 });
 
-test("a Codex rollout, whose records are not Claude's, still finds the plan the transcript names", () => {
+test("a Codex rollout, whose records are not Claude's, still finds the plan the session closed a line in", () => {
   const rollout = jsonl(
     { type: "session_meta", payload: { id: "t" } },
     {
@@ -496,7 +496,7 @@ test("a Codex rollout, whose records are not Claude's, still finds the plan the 
         type: "custom_tool_call",
         name: "exec",
         input:
-          'tools.exec_command({cmd: "cd /work && python3 close.py /work/notes/plans/topic/plan.md"})',
+          'tools.exec_command({cmd: "cd /work && bun close-ledger-line.mjs /work/notes/plans/topic/plan.md --line 4"})',
       },
     },
   );
@@ -508,41 +508,189 @@ test("a Codex rollout, whose records are not Claude's, still finds the plan the 
   assert.equal(evaluate(input, none).block, false);
 });
 
-test("the transcript-text fallback is limited to non-Claude records and exact plan paths", () => {
-  const planPath = "/work/notes/plans/topic/plan.md";
-  const input = { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE };
-  const call = (/** @type {string} */ text) =>
-    jsonl({ type: "response_item", payload: { type: "custom_tool_call", input: text } });
-  const withPlan = (/** @type {string} */ rollout) =>
-    evaluate(input, reader({ "/t.jsonl": rollout, [planPath]: TITLED("Stop-check: strict") }))
-      .block;
-  assert.equal(withPlan(call(`cat ${planPath}`)), true);
-  // a backup file, a longer name, a path with no plans/<topic>/ parent, and tool output are not the plan
-  assert.equal(withPlan(call(`cat ${planPath}.bak`)), false);
-  assert.equal(withPlan(call(`cat ${planPath}~`)), false);
-  assert.equal(withPlan(call("cat /work/notes/plans/topic/plan.md2")), false);
-  assert.equal(withPlan(call("cat /work/plan.md")), false);
-  const output = jsonl({
-    type: "response_item",
-    payload: { type: "custom_tool_call_output", output: planPath },
-  });
-  assert.equal(withPlan(output), false);
-  // a Claude transcript that only reads the plan keeps passing, as before
-  const read = jsonl(user, assistant([tool("Read", { file_path: planPath })]));
-  assert.equal(withPlan(read), false);
+/** @param {string} source the script a Codex `exec` call sends */
+const exec = (source) => ({
+  type: "response_item",
+  payload: { type: "custom_tool_call", name: "exec", input: source },
+});
+/** @param {string} cmd */
+const shell = (cmd) => exec(`text(await tools.exec_command({cmd:${JSON.stringify(cmd)}}))`);
+/** @param {Record<string, unknown>} args */
+const functionCall = (args) => ({
+  type: "response_item",
+  payload: { type: "function_call", name: "exec_command", arguments: JSON.stringify(args) },
+});
+/** @param {string} source a Python script sent on stdin */
+const python = (source) => shell(`python3 - <<'PY'\n${source}\nPY`);
+/** @param {string} body the patched file and its changed lines */
+const patchCall = (body) => ({
+  type: "response_item",
+  payload: {
+    type: "custom_tool_call",
+    name: "apply_patch",
+    input: `*** Begin Patch\n*** Update File: ${body}\n*** End Patch`,
+  },
+});
+const OWN = "/work/notes/plans/example-project/plan.md";
+const OTHER = "/work/notes/plans/example-manager/plan.md";
+/**
+ * The plan the check blocks on, when every plan has ready work.
+ * @param {...object} calls
+ */
+const checked = (...calls) => {
+  const plan = TITLED("Stop-check: strict");
+  const { reason } = evaluate(
+    { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE, cwd: "/work" },
+    reader({ "/t.jsonl": jsonl(...calls), [OWN]: plan, [OTHER]: plan }),
+  );
+  // As POSIX text without a drive letter, so the expectations read the same on Windows.
+  return reason
+    ?.match(/the plan (\S+) still/)?.[1]
+    ?.replace(/^[A-Za-z]:/, "")
+    .replaceAll("\\", "/");
+};
+
+test("a Codex session that only reads another project's plan is not checked against it", () => {
+  // The session's own checklist has another file name, so there is no plan to check.
+  assert.equal(
+    checked(
+      functionCall({ cmd: `cat ${OTHER}` }),
+      functionCall({ cmd: "cat /work/notes/plans/example-project/makeover.md" }),
+    ),
+    undefined,
+  );
+  for (const read of [
+    functionCall({ cmd: `sed -n '1,40p' ${OTHER}` }),
+    functionCall({ message: `Read ${OTHER} and close-ledger-line.mjs first` }),
+    shell(`rg -n 'topic' ${OTHER} > /work/found.txt 2>&1 | head -5`),
+    exec(`const p="${OTHER}";text(await tools.exec_command({cmd:\`cat \${p}\`}))`),
+    shell(`python3 - <<'PY'\np='${OTHER}'\nopen('/work/out.md','w').write(open(p).read())\nPY`),
+    exec(
+      `await tools.apply_patch("*** Begin Patch\\n*** Update File: /work/a.md\\n+see ${OTHER}\\n")`,
+    ),
+    // The lines of a patch are the text of another file, whatever they look like.
+    patchCall(`/work/a.md\n@@\n+summary -> ${OTHER}\n+echo x >> ${OTHER}`),
+    patchCall(`/work/a.py\n@@\n+Path("${OTHER}").write_text("x")`),
+    patchCall(`/work/a.md\n@@\n+*** End Patch\n+echo x >> ${OTHER}`),
+    // A script that is written to a file, not run.
+    shell(`cat > /work/a.py <<'EOF'\nPath('${OTHER}').write_text('x')\nEOF`),
+    shell(
+      `cat > /work/a.txt <<'EOF'\n*** Begin Patch\n*** Update File: ${OTHER}\n+b\n*** End Patch\nEOF`,
+    ),
+    exec(
+      `tools.apply_patch("*** Begin Patch\\n*** Update File: /work/a.md\\n" + hunk + "\\n+see -> ${OTHER}\\n*** End Patch")`,
+    ),
+    // The directory of one call does not carry over to the next.
+    exec(
+      `tools.exec_command({cmd:"ls",workdir:"/work/notes/plans/example-manager"});const p="*** Begin Patch\\n*** Update File: plan.md\\n+x";tools.apply_patch(p)`,
+    ),
+    exec(
+      `tools.exec_command({cmd:"ls",workdir:"/work/notes/plans/example-manager"});tools.apply_patch("*** Begin Patch\\n*** Update File: plan.md\\n+x")`,
+    ),
+    // What a plan says, put into other text.
+    python(`text = Path("${OTHER}").read_text()\nprint(page.replace("{{PLAN}}", text))`),
+    python(`p = "${OTHER}"\nprint(open(p).read().replace("X", p))`),
+    python(
+      `p = Path("${OTHER}")\nref = p.read_text()\np = Path("/work/makeover.md")\np.write_text(ref)`,
+    ),
+  ]) {
+    assert.equal(checked(read), undefined, JSON.stringify(read));
+    // The read does not displace the plan the session wrote before it either.
+    assert.equal(checked(shell(`echo '- [ ] x' >> ${OWN}`), read), OWN, JSON.stringify(read));
+  }
 });
 
-test("a run of path characters is scanned in linear time", () => {
-  const started = performance.now();
-  const call = jsonl({
-    type: "response_item",
-    payload: { type: "custom_tool_call", input: "/".repeat(2_000_000) },
-  });
-  evaluate(
-    { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE },
-    reader({ "/t.jsonl": call }),
-  );
-  assert.ok(performance.now() - started < 1000);
+test("a Codex session is checked against the plan it last wrote, however it wrote it", () => {
+  const patch = `*** Begin Patch\n*** Update File: ${OWN}\n@@\n-a\n+b\n*** End Patch`;
+  for (const write of [
+    functionCall({ cmd: `cat >> ${OWN} <<'EOF'\n- [ ] x\nEOF` }),
+    functionCall({ cmd: "echo x >> plan.md", workdir: "/work/notes/plans/example-project" }),
+    shell(`cd /work && sed -i 's/a/b/' notes/plans/example-project/plan.md`),
+    shell(`bun check-open-work.mjs ${OWN}`),
+    exec(`await tools.apply_patch(\`${patch}\`)`),
+    {
+      type: "response_item",
+      payload: { type: "custom_tool_call", name: "apply_patch", input: patch },
+    },
+    shell(`python3 - <<'PY'\np = Path('${OWN}')\np.write_text(p.read_text() + 'x')\nPY`),
+    shell(`python3 -c "open('${OWN}', 'a').write('x')"`),
+    shell(`bun -e 'const f = "${OWN}"; writeFileSync(f, "x")'`),
+    python(`p = "${OWN}"\nPath(p).write_text("x")`),
+    python(`p = Path("${OWN}")\nwith p.open(mode="w") as f:\n  f.write("x")`),
+    python(`with open("${OWN}", "r+") as f:\n  f.write("x")`),
+    python(`p = "${OWN}"\nos.replace("/work/new.md", p)`),
+    shell(`python3 - <<'PY'\nPath("${OTHER}").write_text("x")\nPY\nbun check-open-work.mjs ${OWN}`),
+    functionCall({ command: ["bun", "close-ledger-line.mjs", OWN, "--line", "4"] }),
+    shell(`rg '*** Begin Patch' a.mjs && bun check-open-work.mjs ${OWN}`),
+    shell(`cd /work/notes && apply_patch <<'EOF'\n${patch.replace("/work/notes/", "")}\nEOF`),
+    exec(
+      `tools.exec_command({cmd:"ls",workdir:"/other"})\nconst p="*** Begin Patch\\n*** Update File: notes/plans/example-project/plan.md\\n+x"\ntools.apply_patch(p)`,
+    ),
+    exec(
+      `tools.exec_command({cmd:"echo x >> plan.md", /* its folder; not ours */ workdir:"/work/notes/plans/example-project"})`,
+    ),
+    functionCall({ command: ["bun", "-e", `writeFileSync('${OWN}', 'x')`] }),
+    shell(`python3 -c "Path(\\"${OWN}\\").write_text(\\"x\\")"`),
+    shell(
+      `cd /work/notes/plans/example-project && python3 -c "from pathlib import Path; Path('plan.md').write_text('x')"`,
+    ),
+    exec(
+      `tools.exec_command({cmd:"ls",workdir:"/other"});tools.apply_patch("*** Begin Patch\\n*** Update File: notes/plans/example-project/plan.md\\n+x")`,
+    ),
+    functionCall({ command: ["bash", "-lc", `echo x >> ${OWN}`] }),
+    exec(`tools.apply_patch("*** Begin Patch\\n+" + note + "\\n*** Update File: ${OWN}\\n+x")`),
+    // A quote in a comment or a regular expression opens no string.
+    exec(`// Don't read others\nawait tools.exec_command({cmd:"echo x >> ${OWN}"})`),
+    exec(`const c = s.replace(/'/g, "");\nawait tools.exec_command({cmd:"echo x >> ${OWN}"})`),
+    exec(
+      `tools.exec_command({cmd:"ls",workdir:"/work"});tools.exec_command({cmd:"echo x >> plan.md",workdir:"/work/notes/plans/example-project"})`,
+    ),
+  ]) {
+    assert.equal(checked(shell(`echo x >> ${OTHER}`), write), OWN, JSON.stringify(write));
+  }
+});
+
+test("a script that builds the plan path from the home folder counts as writing it", () => {
+  const planPath = `${homedir()}/notes/plans/topic/plan.md`;
+  for (const write of [
+    python("p=Path.home()/'notes/plans/topic/plan.md'\np.write_text('x')"),
+    python("p=pathlib.Path.home()/'notes/plans/topic/plan.md'\np.write_text('x')"),
+    shell(`bun -e 'const p = process.env.HOME + "/notes/plans/topic/plan.md"; Bun.write(p, "x")'`),
+    shell(`bun -e 'writeFileSync(join(homedir(), "notes/plans/topic/plan.md"), "x")'`),
+    shell("bun - <<'JS'\nwriteFileSync(`${homedir()}/notes/plans/topic/plan.md`, 'x')\nJS"),
+  ]) {
+    const files = reader({
+      "/t.jsonl": jsonl(write),
+      [planPath]: TITLED("Stop-check: strict"),
+    });
+    const input = { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE };
+    assert.equal(evaluate(input, files).block, true, JSON.stringify(write));
+  }
+});
+
+test("only the exact plan file in a tool call counts, not a neighbor or tool output", () => {
+  for (const path of [`${OWN}.bak`, `${OWN}~`, `${OWN}2`, "/work/plan.md"]) {
+    assert.equal(checked(shell(`echo x >> ${path}`)), undefined, path);
+  }
+  const output = { type: "custom_tool_call_output", output: `echo x >> ${OWN}` };
+  assert.equal(checked({ type: "response_item", payload: output }), undefined);
+  // A Claude transcript that only reads the plan is not checked either.
+  assert.equal(checked(user, assistant([tool("Read", { file_path: OWN })])), undefined);
+});
+
+test("a very long tool call is scanned in linear time", () => {
+  const plans = Array.from({ length: 20_000 }, (_, i) => `p${i} = "/x/plans/p${i}/plan.md"`);
+  for (const text of [
+    `${"/".repeat(1_000_000)}${"p=a ".repeat(250_000)}/x/plans/a/plan.md`,
+    plans.join("\n"),
+  ]) {
+    const started = performance.now();
+    evaluate(
+      { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE },
+      reader({ "/t.jsonl": jsonl(shell(text)) }),
+    );
+    assert.ok(performance.now() - started < 1000);
+  }
 });
 
 test("a title after a blank line still ends no header, and held or complete skip the plan", () => {
@@ -552,34 +700,15 @@ test("a title after a blank line still ends no header, and held or complete skip
   }
 });
 
-test("the plan named last in a call is the one checked, even when an earlier plan shares the call", () => {
-  const active = "/work/notes/plans/active/plan.md";
-  const done = "/work/notes/plans/done/plan.md";
-  const call = jsonl(
-    {
-      type: "response_item",
-      payload: { type: "custom_tool_call", input: `cat ${active}` },
-    },
-    {
-      type: "response_item",
-      payload: { type: "custom_tool_call", input: `cat ${done} ${active}` },
-    },
-  );
-  const files = reader({
-    "/t.jsonl": call,
-    [active]: TITLED("Stop-check: strict"),
-    [done]: TITLED("Stop-check: strict", "completed"),
-  });
-  const input = { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE };
-  assert.equal(evaluate(input, files).block, true);
-});
-
-test("a plan path written with a braced HOME keeps its prefix in the fallback", () => {
+test("a plan path written with a braced HOME is found in a Codex call", () => {
   // the hook expands `${HOME}` with os.homedir(), which is not process.env.HOME on Windows
   const planPath = `${homedir()}/notes/plans/topic/plan.md`;
   const rollout = jsonl({
     type: "response_item",
-    payload: { type: "custom_tool_call", input: "cat ${HOME}/notes/plans/topic/plan.md" },
+    payload: {
+      type: "custom_tool_call",
+      input: "r('echo x >> ${HOME}/notes/plans/topic/plan.md')",
+    },
   });
   const files = reader({ "/t.jsonl": rollout, [planPath]: TITLED("Stop-check: strict") });
   const input = { transcript_path: "/t.jsonl", last_assistant_message: WAITING_LINE };
