@@ -16,13 +16,16 @@ function privateReviewerLogin(): string | undefined {
 
 // The one commit whose private review is waived, as a full commit id. The reviewer's findings on
 // earlier commits still count, which unsetting HR_PRIVATE_REVIEWER would hide.
-function waivedCommit(): string | undefined {
+function waivedReviewCommit(login: string | undefined): string | undefined {
   const raw = process.env.HR_PRIVATE_REVIEW_WAIVED?.trim();
   if (raw === undefined || raw === "") {
     return undefined;
   }
   if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(raw)) {
     throw new Error(`HR_PRIVATE_REVIEW_WAIVED must be a full lowercase commit id, got "${raw}"`);
+  }
+  if (login === undefined) {
+    throw new Error("HR_PRIVATE_REVIEW_WAIVED needs HR_PRIVATE_REVIEWER to name the reviewer");
   }
   return raw;
 }
@@ -56,7 +59,7 @@ export function readReviewSettings() {
     login,
     isPrivateReviewer: (name: string) =>
       login !== undefined && name.toLowerCase().replace(/\[bot\]$/, "") === login,
-    waivedCommit: waivedCommit(),
+    waivedCommit: waivedReviewCommit(login),
     advisory: advisoryChecks(),
     suspended: process.env.HR_CODERABBIT_SUSPENDED === "1",
   };

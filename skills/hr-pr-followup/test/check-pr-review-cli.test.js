@@ -395,6 +395,12 @@ test("CLI exits 2 on a malformed setting even when the head has no checks", () =
   const login = run({ env: { HR_PRIVATE_REVIEWER: "acme-reviewer-" } });
   expect(login.code).toBe(2);
   expect(login.err).toContain("HR_PRIVATE_REVIEWER must be a GitHub App login");
+  // A waiver without the reviewer's name would hide that reviewer's earlier findings.
+  const waiver = run({
+    env: { HR_PRIVATE_REVIEWER: undefined, HR_PRIVATE_REVIEW_WAIVED: "a".repeat(40) },
+  });
+  expect(waiver.code).toBe(2);
+  expect(waiver.err).toContain("HR_PRIVATE_REVIEW_WAIVED needs HR_PRIVATE_REVIEWER");
 });
 
 // The command the helper reference documents, run from a directory that holds a preloading

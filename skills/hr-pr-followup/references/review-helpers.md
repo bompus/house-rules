@@ -53,8 +53,8 @@ Three settings name what the gate cannot know. Unset, there is no private review
   repository, a landing waits for its review of the current head, and a check named for it counts as review-bot output.
 - `HR_PRIVATE_REVIEW_WAIVED` is the full id of the one head commit that may land without that review, when the owner made
   an exception. The gate does not wait for the review, and a check named for the reviewer counts like any other check.
-  Unanswered findings from its earlier reviews still refuse. Do not unset `HR_PRIVATE_REVIEWER` instead, because that
-  hides them.
+  Unanswered findings from its earlier reviews still refuse. Keep `HR_PRIVATE_REVIEWER` set: without it
+  those findings are hidden, so the gate refuses a waiver on its own.
 - `HR_ADVISORY_CHECKS` is a JSON array of check names (`["observe (linux, x64)"]`) that only observe a pull request and
   never refuse a landing.
 
