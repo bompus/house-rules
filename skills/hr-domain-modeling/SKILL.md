@@ -1,12 +1,13 @@
 ---
 name: hr-domain-modeling
-description: "Build and sharpen a project's domain model. Use when resolving or changing codebase terminology, writing or editing a CONTEXT.md, or recording or editing an ADR. Do not use for read-only walkthroughs."
+description: "Build and sharpen a project's domain model. Use when explicitly asked to resolve or change codebase terminology, or to write or edit a CONTEXT.md or an ADR. Do not use for read-only walkthroughs."
+disable-model-invocation: true
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
   upstream_ref: 688f28b1fffc493a91d0d92f4a41ec1a8a853194
   upstream_path: skills/engineering/domain-modeling/
-  local_patches: "Description limits terminology triggers to resolving or changing the model"
+  local_patches: "Explicit-only; description limits terminology triggers to resolving or changing the model"
   house_rules_patches: "Portable provenance; hr- skill names; reuse a project's existing glossary and decision-record locations"
 ---
 

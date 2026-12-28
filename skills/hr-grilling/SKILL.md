@@ -1,12 +1,12 @@
 ---
 name: hr-grilling
-description: "Stress-test a plan, decision, or idea via relentless interview. Use when the user wants questions and pushback; when they also want ADRs or a glossary written as you go, pair it with hr-domain-modeling."
+description: "Stress-test a plan, decision, or idea via relentless interview. Use when the user wants questions and pushback; for ADRs or a glossary written as you go, ask them to call hr-domain-modeling."
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
   upstream_ref: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
   upstream_path: skills/productivity/grilling/
-  house_rules_patches: "Portable provenance; hr- skill names"
+  house_rules_patches: "Portable provenance; hr- skill names; asks the user to call hr-domain-modeling"
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
@@ -44,4 +44,4 @@ Answer a fact inline when one call would do. Dispatch a read-only sub-agent with
 
 Stop when the material decisions needed for the selected goal are settled and every required fact has been looked up. Record reasonable implementation assumptions and any deferred questions with their triggers. Do not invent more branches merely to exhaust the design tree. If the user explicitly asks for exhaustive exploration, continue within that requested scope. Confirm the shared understanding before implementation; confirmation of the discussion does not expand implementation authority.
 
-Asked to capture the outcome as docs (ADRs, glossary) rather than just reach agreement? Run the `hr-domain-modeling` skill alongside this one.
+Asked to capture the outcome as docs (ADRs, glossary) rather than just reach agreement? With your first round, ask the user to call the `hr-domain-modeling` skill, which starts only by name. If they call it, use it alongside this one. If they do not, continue the interview and write the documents without it.
