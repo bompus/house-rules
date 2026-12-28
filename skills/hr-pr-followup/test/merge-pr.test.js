@@ -339,7 +339,12 @@ exit $code
       PATH: `${bin}:${process.env.PATH}`,
       ...extraEnv,
     };
-    for (const name of ["HR_ADVISORY_CHECKS", "HR_PRIVATE_REVIEWER", "HR_REVIEW_ROUND_CAP"]) {
+    for (const name of [
+      "HR_ADVISORY_CHECKS",
+      "HR_PRIVATE_REVIEWER",
+      "HR_PRIVATE_REVIEW_WAIVED",
+      "HR_REVIEW_ROUND_CAP",
+    ]) {
       delete env[name];
     }
     const r = Bun.spawnSync(["bash", script, pr, ...args], { cwd, env });

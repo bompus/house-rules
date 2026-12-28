@@ -4,12 +4,20 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Added
+
+- `HR_PRIVATE_REVIEW_WAIVED` lets the landing check accept one commit without the private reviewer's review, while that reviewer's unanswered findings on earlier commits still stop the landing.
+
 ### Changed
 
 - `hr-benchmarking` compares speed only at the same memory speed, repeats runs slowed by heat, tells mapped file pages from a program's own memory, and stops counting held-out cases that were used to choose a setting.
 - `hr-rust` says how to compare a new stable Rust version with the old one, and how to add an optional feature that costs nothing while it is not used.
 - The references cover safe `bunfig.toml` install settings, checking for outdated dependencies without changing anything, access logs before deleting a served file, and Bash array keys that `shfmt` changes.
 - `hr-plain-prose` keeps measurements and links to temporary files out of comments and error messages.
+
+### Fixed
+
+- The landing check no longer stops on another reviewer's note that quotes a CodeRabbit section name.
 
 ## 0.35.0 - 2026-12-27
 

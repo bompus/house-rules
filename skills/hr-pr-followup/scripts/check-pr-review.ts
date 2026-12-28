@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Refuses to land a pull request while review feedback is open: an unresolved review thread, a
 // review bot (CodeRabbit or cubic) whose check is still running, or a bot review whose body carries findings
-// GitHub cannot show as threads ("Outside diff range comments", "Nitpick comments", "Duplicate comments", or a finding
+// GitHub cannot show as threads (CodeRabbit's "Outside diff range comments", "Nitpick comments" and "Duplicate comments", or a finding
 // the reviewer named by HR_PRIVATE_REVIEWER put only in its summary) with no human
 // explicit acknowledgement for that review and the current head. Run only when the repository
 // selects this gate. It also refuses when CodeRabbit's status on the head commit says anything but "Review completed": CodeRabbit marks a skipped review (for example
@@ -40,6 +40,8 @@
 // --expect-head pins the head the caller means to land: every read, at every poll, is compared with it, and a read of any other head
 // ends the wait with the open item "head moved during the review" even if the head moves back later. Reviews and checks already count only on the head
 // they were read against, so with the pin they count only on the pinned head. The head it judged is printed as `judged head: <oid>`.
+// HR_PRIVATE_REVIEW_WAIVED=<full commit id> drops the wait for the private reviewer on that head commit only; its unanswered findings on
+// earlier commits still refuse.
 // With the CodeRabbit app suspended, HR_CODERABBIT_SUSPENDED=1 records its check or status, missing or stale, as skipped.
 // --records prints each open item on stdout as `open<TAB>kind<TAB>text` for merge-pr.sh; kind is thread, bot, check or other.
 // Exit 1 while feedback is open, 2 when gh fails. Without --repo, gh resolves the repository from
@@ -67,6 +69,7 @@ import { author, date, record, requiredCheckNames, text } from "./review-values.
 const CODERABBIT = /coderabbit/i;
 const CUBIC = /^cubic · AI code reviewer$/i;
 const REVIEW_BOT_CONFIG = ".coderabbit.yaml";
+// CodeRabbit's names for the sections of its review that hold findings without a thread.
 const BODY_FINDINGS = /Outside diff range comments|Nitpick comments|Duplicate comments/;
 // The private reviewer's summary holds the findings it could not post as threads: each under a heading line of its own
 // ("**high: <title>** · `ref 0a1b2c`"), or only counted when the summary would be too long. Its follow-up notes and
@@ -491,7 +494,7 @@ function unansweredReviewBodies(
   for (const review of pr.reviews.nodes) {
     if (
       isBot(review.author) &&
-      (BODY_FINDINGS.test(review.body) ||
+      ((CODERABBIT.test(review.author!.login) && BODY_FINDINGS.test(review.body)) ||
         (isPrivateReviewer(review.author!.login) && SUMMARY_FINDINGS.test(review.body)))
     ) {
       const reviewedAt = Math.max(
@@ -721,7 +724,7 @@ export function reviewFeedback(pr: ReviewState) {
 
 function evaluate(
   pr: ReviewState,
-  { isPrivateReviewer, advisory, suspended }: ReturnType<typeof readReviewSettings>,
+  { isPrivateReviewer, waivedCommit, advisory, suspended }: ReturnType<typeof readReviewSettings>,
 ) {
   const open: OpenItem[] = [];
   const skipped: string[] = [];
@@ -744,7 +747,8 @@ function evaluate(
   );
   // An App review already on this pull request is evidence the App is in use here, whatever the
   // repository search says; a search that reports no matches must not clear the requirement.
-  const appRequired = pr.appActive === true || appReviews.length > 0;
+  const waived = waivedCommit === pr.headRefOid;
+  const appRequired = !waived && (pr.appActive === true || appReviews.length > 0);
   if (appRequired && !appReviews.some((review) => review.commit?.oid === pr.headRefOid)) {
     open.push({
       kind: "bot",
@@ -770,7 +774,8 @@ function evaluate(
     }
     const running =
       ctx.state === "PENDING" || (ctx.status !== undefined && ctx.status !== "COMPLETED");
-    if (!CODERABBIT.test(name) && !CUBIC.test(name) && !isPrivateReviewer(name)) {
+    const reviewerCheck = isPrivateReviewer(name) && !waived;
+    if (!CODERABBIT.test(name) && !CUBIC.test(name) && !reviewerCheck) {
       if (ctx.status !== undefined) {
         if (ctx.status !== "COMPLETED") {
           open.push({ kind: "check", wait: "running", text: `check still running: ${name}` });

@@ -14,7 +14,7 @@ bun --config=/dev/null --no-env-file scripts/check-pr-review.ts 123 --repo OWNER
 
 `--no-env-file` keeps Bun from reading a `.env` in the current directory and
 `--config=/dev/null` from reading its `bunfig.toml` (whose `preload` runs code); the gate's
-settings (`HR_PRIVATE_REVIEWER`, `HR_ADVISORY_CHECKS`) come only from the environment, and
+settings (`HR_PRIVATE_REVIEWER`, `HR_PRIVATE_REVIEW_WAIVED`, `HR_ADVISORY_CHECKS`) come only from the environment, and
 a pull request checked out there could otherwise carry one that skips a failing check. The
 landing helper also runs its Bun calls from the filesystem root with `--config=/dev/null`,
 so a `bunfig.toml` in the checkout, beside the helper or at the root cannot preload code
@@ -45,9 +45,12 @@ matches names as written, so a required check restricted to one GitHub App is sa
 same-named check from any source; GitHub's merge check decides the source. A check
 that fails for a known unrelated reason blocks the merge until it passes or the owner decides to
 land another way. `--wait` also polls while such a check runs, and for a few minutes while a
-required check has not yet appeared. Two settings name what the gate cannot know. `HR_PRIVATE_REVIEWER` is the
+required check has not yet appeared. Three settings name what the gate cannot know. `HR_PRIVATE_REVIEWER` is the
 login of a private review App (with or without `[bot]`): once it has reviewed the repository, a landing waits
-for its review of the current head, and a check named for it counts as review-bot output. `HR_ADVISORY_CHECKS` is a
+for its review of the current head, and a check named for it counts as review-bot output. `HR_PRIVATE_REVIEW_WAIVED` is the full id of the one head
+commit that may land without that review, when the owner made an exception: the gate does not wait for it, a check
+named for the reviewer counts like any other check, and unanswered findings from its reviews of earlier commits still
+refuse. Do not unset `HR_PRIVATE_REVIEWER` for this, because that hides those findings. `HR_ADVISORY_CHECKS` is a
 JSON array of check names (`["observe (linux, x64)"]`) that only observe a pull request and never refuse a landing. Unset, there is
 no private reviewer and no advisory check. The gate does not authorize landing.
 

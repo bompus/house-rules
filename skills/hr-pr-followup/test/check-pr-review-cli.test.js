@@ -106,6 +106,7 @@ mock.module("node:child_process", () => ({spawnSync: (command, args, options) =>
       env: {
         ...process.env,
         HR_PRIVATE_REVIEWER: "acme-reviewer",
+        HR_PRIVATE_REVIEW_WAIVED: undefined,
         REVIEW_FIXTURE: fixture,
         ...options.env,
       },

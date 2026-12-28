@@ -14,6 +14,19 @@ function privateReviewerLogin(): string | undefined {
   return login;
 }
 
+// The one commit whose private review is waived, as a full commit id. The reviewer's findings on
+// earlier commits still count, which unsetting HR_PRIVATE_REVIEWER would hide.
+function waivedCommit(): string | undefined {
+  const raw = process.env.HR_PRIVATE_REVIEW_WAIVED?.trim();
+  if (raw === undefined || raw === "") {
+    return undefined;
+  }
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(raw)) {
+    throw new Error(`HR_PRIVATE_REVIEW_WAIVED must be a full lowercase commit id, got "${raw}"`);
+  }
+  return raw;
+}
+
 // Checks that only observe a pull request. Queued, running or failed, they never refuse a landing.
 // HR_ADVISORY_CHECKS is a JSON array of their names, since a check name can hold a comma
 // ("test (ubuntu, 20)").
@@ -43,6 +56,7 @@ export function readReviewSettings() {
     login,
     isPrivateReviewer: (name: string) =>
       login !== undefined && name.toLowerCase().replace(/\[bot\]$/, "") === login,
+    waivedCommit: waivedCommit(),
     advisory: advisoryChecks(),
     suspended: process.env.HR_CODERABBIT_SUSPENDED === "1",
   };

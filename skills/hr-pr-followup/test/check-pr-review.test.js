@@ -15,6 +15,7 @@ const reviewFeedback = (state) => {
 // The private reviewer is whatever HR_PRIVATE_REVIEWER names; these tests run with one configured.
 process.env.HR_PRIVATE_REVIEWER = "acme-reviewer";
 process.env.HR_ADVISORY_CHECKS = '["advisory probe", "observe (linux, x64)"]';
+delete process.env.HR_PRIVATE_REVIEW_WAIVED;
 
 const bot = { __typename: "Bot", login: "coderabbitai" };
 const user = { __typename: "User", login: "maintainer" };
@@ -677,6 +678,47 @@ test("a private reviewer's summary without a finding of its own does not block",
   }
   const otherBot = { ...summaryReview(...summaryFinding), author: bot };
   expect(openFeedback(pr({ reviews: [otherBot] }))).toEqual([]);
+});
+
+test("CodeRabbit's section names count only in a CodeRabbit review", () => {
+  const quoted = summaryReview(
+    ...followUps,
+    "- `src/gate.ts:9` **low**: The check reads Duplicate comments in any review.",
+  );
+  expect(openFeedback(pr({ reviews: [quoted] }))).toEqual([]);
+  const other = { ...outsideDiff, author: { __typename: "Bot", login: "other-reviewer" } };
+  expect(openFeedback(pr({ reviews: [other] }))).toEqual([]);
+});
+
+test("a waived private review is not waited for, and findings on earlier heads still block", () => {
+  const head = "a".repeat(40);
+  const earlier = { ...summaryReview(...summaryFinding), commit: { oid: "b".repeat(40) } };
+  const unanswered = `unanswered findings in a review body: ${earlier.url}`;
+  const pending = "app review pending: the private reviewer has not reviewed aaaaaaa";
+  const state = pr({ appActive: true, reviews: [earlier] });
+  // The reviewer's own check counts like any other: neutral passes, a failure refuses.
+  const check = (/** @type {string} */ conclusion) =>
+    pr({
+      appActive: true,
+      contexts: [{ name: "acme-reviewer", status: "COMPLETED", conclusion }],
+    });
+  expect(openFeedback(state)).toEqual([pending, unanswered]);
+  try {
+    process.env.HR_PRIVATE_REVIEW_WAIVED = head;
+    expect(openFeedback(state)).toEqual([unanswered]);
+    expect(openFeedback({ ...state, comments: { nodes: [ack()] } })).toEqual([]);
+    expect(openFeedback(check("NEUTRAL"))).toEqual([]);
+    expect(openFeedback(check("FAILURE"))).toEqual(["check acme-reviewer concluded FAILURE"]);
+    // The waiver names one commit, so a push ends it.
+    process.env.HR_PRIVATE_REVIEW_WAIVED = "b".repeat(40);
+    expect(openFeedback(state)).toEqual([pending, unanswered]);
+    for (const bad of ["1", head.slice(0, 12), "A".repeat(40)]) {
+      process.env.HR_PRIVATE_REVIEW_WAIVED = bad;
+      expect(() => openFeedback(state)).toThrow("HR_PRIVATE_REVIEW_WAIVED must be a full");
+    }
+  } finally {
+    delete process.env.HR_PRIVATE_REVIEW_WAIVED;
+  }
 });
 
 // A bot that reports no quota or capacity is skipped with its reason; the bots that reviewed still gate.
