@@ -45,14 +45,20 @@ matches names as written, so a required check restricted to one GitHub App is sa
 same-named check from any source; GitHub's merge check decides the source. A check
 that fails for a known unrelated reason blocks the merge until it passes or the owner decides to
 land another way. `--wait` also polls while such a check runs, and for a few minutes while a
-required check has not yet appeared. Three settings name what the gate cannot know. `HR_PRIVATE_REVIEWER` is the
-login of a private review App (with or without `[bot]`): once it has reviewed the repository, a landing waits
-for its review of the current head, and a check named for it counts as review-bot output. `HR_PRIVATE_REVIEW_WAIVED` is the full id of the one head
-commit that may land without that review, when the owner made an exception: the gate does not wait for it, a check
-named for the reviewer counts like any other check, and unanswered findings from its reviews of earlier commits still
-refuse. Do not unset `HR_PRIVATE_REVIEWER` for this, because that hides those findings. `HR_ADVISORY_CHECKS` is a
-JSON array of check names (`["observe (linux, x64)"]`) that only observe a pull request and never refuse a landing. Unset, there is
-no private reviewer and no advisory check. The gate does not authorize landing.
+required check has not yet appeared.
+
+Three settings name what the gate cannot know. Unset, there is no private reviewer, no waiver and no advisory check:
+
+- `HR_PRIVATE_REVIEWER` is the login of a private review App (with or without `[bot]`): once it has reviewed the
+  repository, a landing waits for its review of the current head, and a check named for it counts as review-bot output.
+- `HR_PRIVATE_REVIEW_WAIVED` is the full id of the one head commit that may land without that review, when the owner made
+  an exception. The gate does not wait for the review, and a check named for the reviewer counts like any other check.
+  Unanswered findings from its earlier reviews still refuse. Do not unset `HR_PRIVATE_REVIEWER` instead, because that
+  hides them.
+- `HR_ADVISORY_CHECKS` is a JSON array of check names (`["observe (linux, x64)"]`) that only observe a pull request and
+  never refuse a landing.
+
+The gate does not authorize landing.
 
 The check named exactly "cubic · AI code reviewer" on the head commit is held to the
 same rule: while it runs, the gate refuses, and a completed one must conclude
