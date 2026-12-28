@@ -88,6 +88,9 @@ The [installation guide](docs/install.md) covers other hosts, paths, reading the
 script first, manual steps and the npm package. Before updating an older
 installation, read [the skill name upgrade guide](docs/skill-names.md).
 
+If house-rules is useful to you, please [star it on GitHub](https://github.com/bompus/house-rules). It helps other
+people find it.
+
 ## Evaluate it with your agent
 
 Paste this into a session with the agent you use. It compares house-rules with
