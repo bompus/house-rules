@@ -221,6 +221,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     same task, to the place that project's agent will read: the skill or reference
     that owns the subject (such as `hr-rust`, `hr-sqlite`, `hr-benchmarking` or
     `hr-perf-simplify`), or the user's own record of findings.
+  - Edit a skill or reference only in the repository that owns it and only with
+    authority for that repository, never an installed or composed copy. Without it,
+    write the entry in the project's record and offer it.
   - Improve the entry that is there before you add one, and correct it when a
     new figure contradicts it.
   - Leave out private names, and what would point to an unfixed security hole.
