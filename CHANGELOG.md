@@ -27,6 +27,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` looks for limits that count only bytes, and for records that are kept although a later one replaces them.
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
 - Agents embed permitted local images in saved portable HTML reports where practical, keep external references as links, avoid relative or machine-specific paths and verify rendered images across views and script-driven states after moving or copying the file.
+- `hr-perf-simplify` flags values, objects or lookups computed or fetched more than once in one operation, favoring computing once and passing them along over caching.
 
 ### Fixed
 
