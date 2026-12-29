@@ -148,6 +148,8 @@ const SECTIONS = [
       /Keep a Changelog headings/,
       /Omit internal implementation dumps/,
       /embed permitted local\s+images/,
+      /`data:` URIs in\s+`<img>` elements for raster files and third-party SVGs/,
+      /Reserve inline `<svg>` for trusted markup you control/,
       /machine- or\s+OS-specific\s+absolute paths/,
       /verify that\s+the rendered images actually load across every view, tab and state/,
       /assigned or swapped by JavaScript/,
