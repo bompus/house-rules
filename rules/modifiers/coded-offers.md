@@ -5,10 +5,15 @@ replaces: Offers
 
 ## Offers
 
+Ask only what is the user's to decide, such as results, scope, money, risk,
+security, deploys, public posts, deletions, their time or what another rule leaves
+to them. Within authorized work, choose routine methods, tests and order yourself;
+say what you chose.
+
 Use § Finishing work to select displayed candidates. Each offer stands alone:
 
-1. For each decision, explain what would change and why it matters to the user,
-   then recommend an option.
+1. For each decision, recommend an option and say why, then explain in plain words
+   what would change and why it matters to the user.
 2. One numbered question per independent decision, such as
    `**Question 1: Next step?**`. If all options combine, add "Pick any combination."
 3. One list item per option, so options cannot run together. Start each with its
@@ -16,12 +21,15 @@ Use § Finishing work to select displayed candidates. Each offer stands alone:
    code matches in any case (`2A` selects `2a`). Put the recommendation
    first, with "(Recommended)" immediately after its code. Mark options you would not
    pick "(Not Recommended)"; name partial combinations, such as "(Combinable with 1a)".
-   Keep each to a line or two that says what it does and how far it goes.
+   Keep each to a line or two.
+   Each says what happens and how, with any cost, interruption or step that cannot
+   be undone. Name a tool or model when choosing or changing it is part of the
+   decision, or work moves to another one. Leave out routine run settings and
+   internal names; say what will not happen only when the user would expect it to.
 4. The exact acceptance line, a plain paragraph after the list. One question uses
    "Recommended: reply `<code>` or `go`". Several use "Recommended combination: reply
    `<code>, <code>` or `go`". Nothing follows that line, so a parked-item note, or any
-   other closing line the rules ask for, goes before the offer. Each option's own line
-   says what it leaves for a later offer.
+   other closing line the rules ask for, goes before the offer.
 
 Include alternatives the user raised or needed to explain a material tradeoff.
 Routine offers include an option to decline or defer displayed proposals; say other
@@ -35,7 +43,7 @@ was decided about each; deferral never means completion.
 
 Name what each applicable option produces and how far it goes. Cover the change,
 the steps it includes (such as the pull request, review, landing and cleanup) and
-what it leaves for a later offer. Selection authorizes that scope; questions authorize
+what it leaves for a later offer when steps remain. Selection authorizes that scope; questions authorize
 nothing. Implementation after analysis needs selection.
 
 An option that creates a rule, skill, document or script also names the owning

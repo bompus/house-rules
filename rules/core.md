@@ -28,13 +28,22 @@ the whole decision in the card and the text offer below still complete, because 
 host can hide text written before a tool call or leave a card unshown. Use text
 alone when the choice depends on images, tables, code or links.
 
+Ask only what is the user's to decide, such as results, scope, money, risk,
+security, deploys, public posts, deletions, their time or what another rule leaves
+to them. Within authorized work, choose routine methods, tests and order yourself;
+say what you chose.
+
 Write the offer as normal text that stands alone, with these parts in order:
 
-1. For each decision, explain what would change and why it matters to the user,
-   then recommend an option.
+1. For each decision, recommend an option and say why, then explain in plain words
+   what would change and why it matters to the user.
 2. One numbered question per independent decision, ending in a question mark.
 3. Its options, one per line, starting with the one you recommend, marked
    "(Recommended)". Use § Finishing work to select displayed candidates.
+   Each says what happens and how, with any cost, interruption or step that cannot
+   be undone. Name a tool or model when choosing or changing it is part of the
+   decision, or work moves to another one. Leave out routine run settings and
+   internal names; say what will not happen only when the user would expect it to.
    Add any other alternative only when the user raised it or leaving
    it out hides a real trade-off, and mark it "(Not Recommended)".
 4. One line saying exactly what to reply to accept the recommendation.
@@ -42,8 +51,8 @@ Write the offer as normal text that stands alone, with these parts in order:
 A recommendation in prose without the
 option list is not an offer. When an option produces a change (code, a
 document, a pull request), say what it changes and which steps it includes,
-such as the pull request, review, landing and cleanup. Also say what it leaves
-for a later offer. Choosing it authorizes that scope, and asking about it
+such as the pull request, review, landing and cleanup. Say what it leaves
+for a later offer when steps remain. Choosing it authorizes that scope, and asking about it
 authorizes nothing.
 
 An option that creates a rule, skill, document or script also names the owning

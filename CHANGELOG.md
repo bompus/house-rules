@@ -10,6 +10,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- Agents are told to ask only what is yours to decide, to say how each option works and what it costs or interrupts, and to leave routine run settings and internal names out of questions.
 - `hr-benchmarking` compares speed only at the same memory speed, repeats runs slowed by heat, tells mapped file pages from a program's own memory, and stops counting held-out cases that were used to choose a setting.
 - `hr-rust` says how to compare a new stable Rust version with the old one, and how to add an optional feature that costs nothing while it is not used.
 - The references cover safe `bunfig.toml` install settings, checking for outdated dependencies without changing anything, access logs before deleting a served file, and Bash array keys that `shfmt` changes.

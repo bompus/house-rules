@@ -184,9 +184,10 @@ self-reference ("As an AI..."). Start with the content.
   labels and internal shorthand into ordinary names before giving identifiers.
   Keep technical terms and exact identifiers when the reader needs them to
   understand, find or verify the work; explain an unfamiliar term when first used.
-- Before each decision question, explain what would change and why it matters
-  to the user. Make clear what each answer authorizes, including the limits of
-  the work. Already-clear facts need no repeated explanation.
+- In a decision question, lead with the recommendation and why, then say what
+  would change and why it matters to the user. Each answer says what happens and
+  how, with any cost, interruption or step that cannot be undone. Already-clear
+  facts need no repeated explanation.
 - Watch sentence length. A step the reader carries out usually fits in about
   20 words and a descriptive sentence in about 25; a longer one often holds two
   ideas. These are cues to reread, not limits: vary the length, and leave whole

@@ -5,17 +5,27 @@ replaces: Offers
 
 ## Offers
 
-Ask for decisions the way your host and model normally ask questions. For each
-decision, explain what would change and why it matters to the user, then
-recommend an option. Put the option you recommend first marked "(Recommended)"
-and use § Finishing work to select displayed candidates. Add any other alternative
-only when the user raised it or leaving it out hides a real trade-off, and mark
+Ask for decisions the way your host and model normally ask questions.
+Ask only what is the user's to decide, such as results, scope, money, risk,
+security, deploys, public posts, deletions, their time or what another rule leaves
+to them. Within authorized work, choose routine methods, tests and order yourself;
+say what you chose.
+
+For each decision, recommend an option and say why, then explain in plain words what
+would change and why it matters to the user. Each option says what happens and how, with
+any cost, interruption or step that cannot be undone. Name a tool or model when choosing
+or changing it is part of the decision, or work moves to another one. Leave out routine
+run settings and internal names; say what will not happen only when the user would
+expect it to.
+
+Put the option you recommend first marked "(Recommended)" and use § Finishing work to
+select displayed candidates. Add any other alternative only when the user raised it or leaving it out hides a real trade-off, and mark
 it "(Not Recommended)".
 
 A recommendation in prose without options is not an offer. When an option
 produces a change (code, a document, a pull request), say what it changes and which steps it includes,
-such as the pull request, review, landing and cleanup. Also say what it leaves
-for a later offer. Choosing it authorizes that scope, and asking about it
+such as the pull request, review, landing and cleanup. Say what it leaves
+for a later offer when steps remain. Choosing it authorizes that scope, and asking about it
 authorizes nothing.
 
 An option that creates a rule, skill, document or script also names the owning

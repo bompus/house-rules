@@ -33,7 +33,9 @@ test("a replacement keeps the section's position and drops the old text", () => 
 // A modifier that replaces Offers swaps out core's whole section, so a sentence core gains there
 // only reaches that modifier's users if the modifier carries it too.
 const OFFERS_SENTENCES_EVERY_VERSION_CARRIES = [
-  /For each decision, explain what would change and why it matters to the user, then recommend an option/,
+  /Ask only what is the user's to decide, such as results, scope, money, risk, security, deploys, public posts, deletions, their time or what another rule leaves to them/,
+  /For each decision, recommend an option and say why, then explain in plain words what would change and why it matters to the user/,
+  /says what happens and how, with any cost, interruption or step that cannot be undone/,
   /three or more offers are open and unanswered, present no further offer/,
   /creates a rule, skill, document or script also names the owning repository, whether any project could use it unchanged, and what you searched/,
   /when the goal is met and only optional hardening or repeated validation remains, stopping or returning to the primary goal finishes the work properly/,
@@ -643,8 +645,9 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // outside-folder/site-path reporting links in § Reporting, then to 35,400 for the units of
 // performance figures in § Writing, then to 35,500 for what a reader of a third-party extension
 // does not see by itself in § Safety and privacy. Lowered to 34,000 and then 29,500 as core
-// sections were shortened, then raised to 30,000 to restore conditions the shortening had dropped.
-const FRESH_INSTALL_CEILING_BYTES = 30_000;
+// sections were shortened, then raised to 30,000 to restore conditions the shortening had dropped, and
+// to 30,350 for what a question to the user asks and leaves out in § Offers.
+const FRESH_INSTALL_CEILING_BYTES = 30_350;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);
