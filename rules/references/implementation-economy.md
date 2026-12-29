@@ -245,7 +245,10 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     choose. Do not drop a needed safeguard, or land a slowdown, on your own.
 - When writing or changing database queries, schema or indexes, loops over
   growing or user-controlled data, queues, or outbound network or subprocess
-  calls, reduce work before tuning or caching: avoid N+1 queries, avoidable
+  calls, reduce work before tuning or caching: avoid N+1 queries, quadratic or
+  exponential growth (a list searched inside a loop, a pattern that backtracks),
+  collecting everything to answer for a few, a cache that every request refills
+  at once, retries without growing random pauses, avoidable
   independent sequential calls (request waterfalls, within permitted service
   concurrency, ordering, transaction and error constraints), `COUNT(*)`
   followed by loading the same rows, and reloading records already in memory;

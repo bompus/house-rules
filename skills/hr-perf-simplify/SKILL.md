@@ -38,7 +38,12 @@ codebase uses those technologies.
 Record the revision, scope (whole repository, subsystem or package) and all
 tracked factors before proposing or editing code. Check existing repository
 benchmarks, profiling scripts, ADRs and git history first so you reuse existing
-harnesses and do not re-test already-settled dead ends.
+harnesses and do not re-test already-settled dead ends. When the user, host or
+project keeps a record of past measurements, read its entries for this stack
+first: what paid, what did not, and which figures were measuring mistakes.
+
+Measure with inputs that real users send: several values for each filter, the
+bytes a real client writes, and the plainest installation as well as the largest.
 
 - **Speed and scaling:** hot-path latency (median and tail across distinct
   query or request shapes, cold vs warm), main-thread or event-loop stalls
@@ -116,9 +121,20 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    serialization of unread fields, heavy startup imports), I/O and network
    waterfalls, whole-buffer materialization instead of streaming, missing early
    pruning or filter pushdown, lock or event-loop contention, fixed thread pools
-   on tiny batches and scale cliffs at production cardinality. When time
-   grows faster than the input, or a loop goes through a whole collection or text
-   for each item, read
+   on tiny batches and scale cliffs at production cardinality.
+
+   Two checks are required, also when nothing seems slow:
+   - **Growth sweep.** Time every main operation at two data sizes, ten times
+     apart. List each one whose time grows with the data, and say whether its
+     answer needs all of that data. Without data at both sizes, trace the loops in
+     the source and mark the result as not measured.
+   - **Named patterns.** Go through every row of
+     [Named patterns](references/resource-efficiency.md#named-patterns), from
+     exponential growth and N+1 to retry storms. Give each row one verdict: found
+     (`path:line` and growth), clean (what you searched or measured) or not
+     applicable (why).
+
+   When either one finds growth, read
    [Repeated scans](references/resource-efficiency.md#repeated-scans). Search
    memory, disk, transfer, communication and builds each by its section in
    [Resource efficiency](references/resource-efficiency.md), also when another
@@ -131,6 +147,7 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    smaller representation. Rank candidates by measured
    share of the factor's total and plausible end-to-end gain, distinguishing a 100x
    better component from a 100x better total.
+
 2. **Simplification and anti-overengineering:** hunt dead code, pass-through
    wrappers, competing copies of one job, speculative flags, modes or caches,
    redundant defensive checks on trusted internal data and complexity-adding
@@ -172,7 +189,7 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    non-web repos and state why.
 
 Done when every applicable track has file-and-line findings or an explicit
-clean result, every factor with a wide gap has a candidate that would
+clean result, every main operation and every named pattern has its verdict, every factor with a wide gap has a candidate that would
 close most of it or a corrected ceiling naming the constraint the estimate
 missed, and every major subsystem has a keep, shrink, merge or remove verdict
 with its reason.
@@ -359,10 +376,15 @@ the following in the final report:
 - **Rejected and null experiments:** every discarded hypothesis or reverted
   experiment with its observed result and why it was dropped, so later sessions
   do not repeat dead ends.
+- **Growth and named patterns:** the operations whose time grows with the data,
+  and the verdict for each pattern, clean ones included.
 - **Updated ceiling table:** per-factor distance from both the current design
   floor and the true hardware/algorithmic ceiling (with basis, `N/A` or
   `unknown` where appropriate).
 - **Verification and limits:** exact commands, test/equivalence checks,
   unmeasured factors and any skipped non-applicable tracks.
+- **Lessons:** what worked, what did not and which measurements were wrong, each
+  with its figure, added to the record that Section 1 reads when this run may
+  write there. Otherwise list them in the report.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.

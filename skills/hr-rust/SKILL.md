@@ -25,6 +25,7 @@ Before building or tuning a search engine, an inverted index, a ranking or a bul
 4. **Keep debug symbols out of production releases, and enable line tables only during profiling.** Pass `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none` when profiling with `perf` or flamegraphs so release Cargo profiles stay clean (D).
 5. **Do not assume beta or nightly Rust speeds up hot code.** Check `rustc -vV` for the bundled LLVM version first: once your stable toolchain already ships the latest LLVM backend, beta/nightly mostly adds stdlib stabilizations and compiler-frontend work rather than runtime codegen leaps (D).
 
+- **When a library grows, measure what is in it before you remove anything** (`nm -S -C` on a build with `strip = "none"`, grouped by crate). Sorts that several searches share, written once, saved 136 KB (M). `opt-level = "s"` for all crates took 11% off the file and 10 to 67% more instructions in every operation (M).
 - **After a new stable minor version, compare it with the old one where speed matters.** Install the old version beside it (`rustup toolchain install <old> --profile minimal`), build one commit with `cargo +<old>` and `cargo +stable` in the same profile into separate `--target-dir` folders, and run the project's benchmark on both by turns. Compare speed, peak memory, binary size and compile time, and settle a loss before you pin the new version (D).
 
 ## Lints, `unsafe`, and examples

@@ -25,6 +25,8 @@ Figures come from two places. Those in the components table are Bun's own, from 
    - **See them** in a binary with symbols: `nm -C <file> | grep -oE 'N_(SSE2|SSSE3|SSE4|AVX2|AVX3[A-Z_0-9]*)' | sort | uniq -c`.
    - **Change the list in the source.** `highway_zstd_ladder.cpp` and `highway_zstd_stages.cpp` undefine `HWY_DISABLED_TARGETS` and set it themselves, so `-DHWY_DISABLED_TARGETS=…` does nothing there and gives no warning. Let the build stop when the line it changes is gone, and check the size afterwards.
    - **Keep the copy for the oldest processor you support, and test it.** A new processor never runs it. In a debugger, call `hwy::SetSupportedTargetsForTest` with the bits of the old targets before the first use, run the tests, and confirm with a breakpoint which copy ran.
+6. **Count the second standard library.** A static library built with the nightly brings its own beside that of your stable build. In one library Bun's zstd added 1.4 MB: 0.63 of vector code, 0.38 of Bun's Rust and 0.22 of the standard library, most of that code that prints backtraces. To leave the backtraces out and still catch panics, build it with `panic = "unwind"`, `-Zbuild-std=std,panic_unwind` and `-Zbuild-std-features=panic-unwind`, and keep `.eh_frame`, which catching a panic needs.
+7. **Leave compressors out of the C zstd by testing, not by the level's name.** `-DZSTD_EXCLUDE_GREEDY_BLOCK_COMPRESSOR`, `LAZY`, `BTOPT` and `BTULTRA` in the same form changed no output at levels 3 and 9 and saved 124 KB. `BTLAZY2` is what level 9 uses for blocks up to 16 KiB: without it, 853 of 8,640 outputs changed.
 
 For the other crates, compile the files whose functions they call. This list comes from the source at `eb769f9e`; `crc32` and the zstd encoder were built, the rest was not tried. `crc32`, `deflate` and `webp` need neither generated file.
 
@@ -41,7 +43,7 @@ For the other crates, compile the files whose functions they call. This list com
 
 ### From a project on stable Rust
 
-Build a `staticlib` with a C interface on the nightly, with `panic = "abort"`. Merge its objects with `ld -r --gc-sections`, then run `objcopy` to keep only your exports global (`--keep-global-symbol`) and to remove `.eh_frame`. Link the result. The program then holds two Rust standard libraries, which adds 1.6 MB.
+Build a `staticlib` with a C interface on the nightly. Merge its objects with `ld -r --gc-sections`, then run `objcopy` to keep only your exports global (`--keep-global-symbol`). Link the result. Choose what a panic does: with `panic = "abort"` it ends the whole program, and `objcopy` can also remove `.eh_frame`. To catch it at the C interface, use `panic = "unwind"` and keep `.eh_frame`, as item 6 says. The program then holds two Rust standard libraries, which adds 1.6 MB.
 
 ### Measured outside Bun
 

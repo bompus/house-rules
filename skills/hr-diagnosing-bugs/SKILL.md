@@ -40,6 +40,9 @@ For intermittent failures, record attempts and failures under comparable
 conditions. Increase the reproduction rate when practical within host load and
 environment safeguards; do not impose a fixed retry count or success threshold.
 For performance regressions, establish a measured baseline before changing code.
+Then time two data sizes: when the time grows faster than the data, compare the code
+with the "Named patterns" table in `hr-perf-simplify`'s
+`references/resource-efficiency.md`.
 
 If reproduction is unavailable, continue useful source and artifact analysis,
 label hypotheses as unverified, and report what would confirm them. Ask for

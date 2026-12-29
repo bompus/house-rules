@@ -34,7 +34,7 @@ SQL query plans, real DOM and CSS behavior or framework capability rules. Look f
   logs made after the deploy, before it is called clean.
 
 When a diff adds or changes queries, schema, indexes, loops over growing data,
-queues, or outbound network or subprocess calls, check four things:
+queues, or outbound network or subprocess calls, check five things:
 
 - **Counts.** Flag new N+1 queries, independent calls made one after another where
   concurrency limits, ordering, transactions and error handling allow parallel
@@ -51,6 +51,9 @@ queues, or outbound network or subprocess calls, check four things:
   index for constant filters, or a justified scan of a small table. Back the plan with real-engine
   `EXPLAIN` when the table is large or growing, and weigh each new index against
   its write cost.
+- **Growth.** Flag work that is quadratic or worse in the size of an input, a loop that
+  goes through all records to answer for a few, a cache that every request refills at
+  once, and retries without growing random pauses. State the input and how the cost grows.
 - **Worst case.** Check the largest account, payload or deep page (high `OFFSET`
   against keyset pagination), not only small fixtures.
 

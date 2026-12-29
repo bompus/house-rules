@@ -21,12 +21,16 @@ The first two ways give the best results, not all matches. An exact count, facet
 
 ## Threads and answers
 
-- **Count the cost of waking a thread, and judge by the work, not by the size of the data.** Waking took 0.02 to 0.03 ms, longer than most searches in small parts. A rule by document counts (4,096 beside the largest part) made one search with a filter faster (0.0098 to 0.0058 ms), but it also woke threads for searches that read ten blocks of each part: with 1,000,000 documents in 4 parts instead of 3, a filter went from 0.0078 to 0.017 ms and a typo from 0.0065 to 0.020, although each part took 0.003 ms.
+- **Count the cost of waking a thread, and judge by the work, not by the size of the data.** Waking took 0.02 to 0.03 ms, longer than most searches in small parts. A rule by document counts (4,096 beside the largest part) made one search with a filter faster (0.0098 to 0.0058 ms), but it also woke threads for searches that read ten blocks of each part: with 1,000,000 documents in 4 parts instead of 3, a filter went from 0.0078 to 0.017 ms and a typo from 0.0065 to 0.020, although each part took 0.003 ms. Counting the postings that will really be read, and timing the first word-list lookup for patterns and typing mistakes, took 38 to 57% off those searches in 4 parts (part of a word 0.025 to 0.015 ms, filter 0.017 to 0.011, typo 0.020 to 0.009). Timing the first part to decide about the others made phrases 17% slower.
 - **Write the JSON of a hot answer directly, and leave rare parts to serde** (13% fewer instructions with documents). Take the struct apart without `..`, so that a new field does not compile until somebody writes it. Compare all combinations of the parts with what serde writes. Looking for characters to escape 64 bytes at a time instead of 16 gave only 1% more, since most values are short.
 
 ## Order on disk
 
-- **Order documents by the fields that many filters name, and time the filters together before you leave one out.** Customer, then the first filter field, then the first number or date kept the matches of a filter over all three in one range. Leaving the number out made ordinary searches of two words up to 5% faster, and the filter with a number range up to 21 times as slow (0.0074 ms with another layout, 0.014 with the number in the order, 0.155 without). A trial that timed only one filter at a time had not shown it.
+- **Order documents by the fields that many filters name, and time the filters together before you leave one out.** Customer, then the first filter field, then the first number or date kept the matches of a filter over all three in one range. Leaving the number out made ordinary searches of two words up to 5% faster, and the filter with a number range about 11 times as slow (0.014 ms with the number in the order, 0.155 without, for one customer). A trial that timed only one filter at a time had not shown it.
+
+## Writes
+
+- **Give one record a way of its own.** A write of one document went through the client's code for batches, which cost most in the first calls. Sending it directly took writing and finding it from 0.0103 to 0.0072 ms in calls 10 to 60, and from 0.0048 to 0.0044 after 2,000.
 
 ## Imports
 
@@ -44,5 +48,7 @@ The first two ways give the best results, not all matches. An exact count, facet
 | A chain of records for further spellings                   | 18% more processor time, twice the cache misses                                                                                                |
 | A bonus for documents with more of the words               | made searches a little better, and real questions worse at every strength                                                                      |
 | Cheaper mistakes for vowels and neighbouring keys          | under 0.3 points more right results                                                                                                            |
+| Smaller codings of the lists                               | modelled on the real lists before any code: the best two together 5.2% of the index in made-up data, 2.5% in forum posts, 0.5% in long reports |
+| Document IDs in 24 bits instead of 32                      | 1.1% smaller index, random reads 23 to 46% slower                                                                                              |
 
 Real questions and searches made from the documents' own words disagreed about ranking ideas more than once. Judge a ranking change by real, held-out searches with judged results.

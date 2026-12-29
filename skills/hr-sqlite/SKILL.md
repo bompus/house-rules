@@ -115,6 +115,18 @@ different engine, driver or pool, read
     indexing workload, with no clear difference (M). A driver can still differ in one call; see
     [the tool decisions](references/tool-decisions.md).
 
+Work that grows faster than the data:
+
+- **Page by the last key, not by `OFFSET`.** SQLite computes the skipped rows and
+  throws them away (D), so reading a whole table page by page is quadratic. Use
+  `WHERE (a, id) > (?, ?) ORDER BY a, id LIMIT ?` with an index on both.
+- **Put many writes in one transaction.** Each transaction of its own can cost a
+  sync to disk (D).
+- **Do not merge small reads only because there are many.** SQLite runs inside
+  your process, so a query costs no round trip, and many small ones can be as
+  good as one large join (D). That holds only while each uses an index, and not
+  where a worker, a bridge to a web view or a remote service stands between.
+
 ## Store less
 
 - **Point at a row by number, not by a long text id.** A text id repeated in

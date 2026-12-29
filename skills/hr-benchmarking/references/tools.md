@@ -72,6 +72,10 @@ Record missing counters and preserve the run plan's declared pressure criteria.
 - **Give a decoder or parser many different inputs.** Repeating a few teaches the processor their branches and makes the candidate look faster. The Bun project times its decoders on frames that all differ for this reason ([#49205](https://github.com/oven-sh/bun/pull/49205)).
 - **Suspect code placement when a gain is a few percent.** Any change moves the code after it. Bun saw about 3% from where the linker put a function ([#49118](https://github.com/oven-sh/bun/pull/49118)) and compared 12 link orders for one claim ([#50760](https://github.com/oven-sh/bun/pull/50760)).
 - **Time the smallest inputs after adding a check, an index or a lookup table.** What saves time on large inputs often costs time on small ones. Keep the simple path below the size where they meet.
+- **Filter by many values, not by one.** Where one customer's records lie in a list is luck, and it moves with the size of the parts. One search engine looked 40% slower with a filter by customer number 7, and at most 1.5% slower as the mean of all 20 customers. Report the mean and the slowest value.
+- **Send the bytes that real clients send.** A script that wrote JSON with a space after each colon sent one of two builds down a slower way to read it, for most of a loss of 10 to 13% that no client saw.
+- **Give both sides the same number and size of parts** when the question is the code, and time each side's own import result as a second question.
+- **Include the plainest installation.** A benchmark with 20 customers in every row said nothing about an index without a customer field, which most users have.
 - **Read memory again once the process is idle,** after a success, an error, a close and a cancel. A buffer that is kept on one of them does not show while work goes on.
 
 ### Instructions and peak memory as a check

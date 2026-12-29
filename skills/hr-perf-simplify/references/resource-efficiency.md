@@ -2,7 +2,8 @@
 
 Disclosed reference for [`hr-perf-simplify`](../SKILL.md) Section 1 and Track 1. Read the
 section of each resource the codebase uses, before proposing a fix for it, and
-[Repeated scans](#repeated-scans) when time grows faster than the input.
+[Repeated scans](#repeated-scans) when time grows faster than the input. Go through
+[Named patterns](#named-patterns) in every audit of a whole codebase.
 
 ## Repeated scans
 
@@ -23,10 +24,41 @@ section of each resource the codebase uses, before proposing a fix for it, and
 4. **Test growth, not seconds.** Time one shape of input at several sizes, such as
    100 KB to 1.6 MB, and compare the ratios. Include shapes that ordinary projects
    lack: everything on one line, and thousands of identical lines.
+   For a store or a search engine, time every operation at two sizes, ten times apart,
+   and list those whose time grows with the data. Then ask of each whether its answer
+   needs all of it. In one search engine the ten best results of most searches took
+   2 to 4 times as long, but 10 to 14 times as long when they were sorted by a field or
+   left out a word: the first collected every match, and the second listed every
+   record with that word.
+   Time an exact total apart from the results: with a filter by range the ten best
+   took 0.095 ms, and with the total 3.4 ms.
 5. **Prove that the answers did not change.** Test each new lookup against the scan
    it replaces, including which match wins when several fit, and compare the full
    output on real projects. Keep the plain scan for inputs so small that building
    the index costs more than it saves, and measure where that is.
+
+## Named patterns
+
+Work that grows with use, the worst growth first. Search the code for each sign, then
+prove a hit: time four sizes, each twice the last. A ratio near 2 is linear, near 4
+quadratic, and one that keeps rising is worse. A request from outside that can
+start one of the first three is a security finding too.
+
+| Pattern                                           | Sign                                                                                                                                       | Usual fix                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Exponential expansion, also backtracking (ReDoS)  | nested alternatives, a pattern with repeats inside repeats, recursion that solves the same part again                                      | remember solved parts, use a matcher without backtracking, limit what one request may expand to |
+| Multiplied sets (cartesian product, join fan-out) | words times fields times parts; a join over two lists of one parent                                                                        | join or load each list apart, stop at the first match                                           |
+| Quadratic work ("accidentally quadratic")         | a search in a list inside a loop, removing from the front, a text built by copying it, paging by `OFFSET` to the end                       | a map, a queue, one buffer, paging by the last key                                              |
+| N+1                                               | one query, call, lock, file sync or transaction for each item                                                                              | one for the whole batch                                                                         |
+| Work for all to answer for a few                  | every match collected for the first page, an exact total nobody shows, a filter list made anew for each request                            | stop early, order by an index, count only when asked                                            |
+| Amplification                                     | one small change that rewrites a file, a whole block read for one field, everything rebuilt after an edit                                  | write only what changed, smaller blocks, merge in levels                                        |
+| Stampede (thundering herd)                        | a cache entry runs out and every request makes it again; all clients reconnect at once                                                     | one maker while the others wait, random spread of times                                         |
+| Retry storm                                       | retries at once or without a limit, on several layers                                                                                      | growing random pauses, a limit, retries on one layer only                                       |
+| No limit                                          | a queue, cache, buffer, result or set of connections without a largest size                                                                | a cap, and a slower sender when it is full                                                      |
+| Contention                                        | one lock or counter that every thread writes, neighbouring values written by two threads (false sharing); more threads, no more throughput | state for each thread, shorter locks, readers without a lock                                    |
+| Busy waiting                                      | a timer or poll while nothing happens                                                                                                      | wait for the event                                                                              |
+| Layout thrashing (browser)                        | a loop that changes the page and then reads a size or position, so the browser lays the page out each time                                 | read everything first, then write                                                               |
+| Render storm (browser)                            | one change draws a whole list or page again; a new object or function passed down on every render                                          | keep state near its use, stable values, draw only the visible rows                              |
 
 ## Memory
 
