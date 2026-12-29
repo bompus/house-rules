@@ -36,7 +36,7 @@ The first two ways give the best results, not all matches. An exact count, facet
 
 - **Give one record a way of its own.** A write of one document went through the client's code for batches, which cost most in the first calls. Sending it directly took writing and finding it from 0.0103 to 0.0072 ms in calls 10 to 60, and from 0.0048 to 0.0044 after 2,000.
 
-- **Apply a batch in the order of the disk.** Sorting the changed records by where they are stored lets each block be unpacked once (100 changes 5.7 to 3.6 ms, 10,000 changes 86 to 51 ms). Skip the sort for a single one.
+- **Apply a batch in the order of the disk.** Sorting the changed records by where they are stored lets each block be unpacked once (100 changes 8.3 to 4.9 ms, 10,000 changes 109 to 58 ms). Skip the sort for a small batch, here under 64.
 
 ## Imports
 
