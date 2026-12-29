@@ -24,6 +24,15 @@ State the question, baseline, candidate, representative input and timed region.
 Exercise ordinary supported inputs and cases that disable an optimization.
 State any restrictions behind a performance claim.
 
+Give made-up data the shape of real data: how often each value occurs, how many
+different ones there are, and which values go together. Values drawn at random and
+apart from each other are an extreme case. With random brands and prices a search
+looked 71% slower after a change; with brands and prices as shops have them it was 6%.
+Run the extreme too, label it, and do not decide from it alone. Give both arms
+the same inner structure as well: one build took 0.92 ms with its index in 25 parts and
+1.10 ms in 13, so a change that also alters the number of parts looks better or worse
+than it is.
+
 For a requested candidate set, record its inventory and distinguish
 configurations or capacity modes. Keep untested, invalid and unsupported
 candidates visible with reasons. A subset comparison establishes results only

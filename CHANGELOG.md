@@ -17,6 +17,9 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-plain-prose` keeps measurements and links to temporary files out of comments and error messages.
 - The release procedure starts with a five-item checklist, README, supporting docs, benchmarks, dependencies and documentation site, to finish before the release commit.
 - Agents also compare peak memory when a change can move it, and ask again when a cost turns out larger than the figures you accepted.
+- `hr-rust` has a reference on search engines and inverted indexes: what made them faster or smaller, and what did not pay.
+- `hr-benchmarking` says how to shape made-up data like real data, and how to compare instructions and peak memory with the default branch as a check.
+- `hr-perf-simplify` looks for limits that count only bytes, and for records that are kept although a later one replaces them.
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
 
 ### Fixed

@@ -51,6 +51,12 @@ section of each resource the codebase uses, before proposing a fix for it, and
 5. **Sweep thresholds and thread counts.** Measure on both sides of every flush,
    merge and collection threshold and at two or more data sizes. A smaller buffer
    can start a merge sooner, and giving memory back too often can raise the peak.
+6. **Look for limits that count only bytes.** Each record also needs memory of its
+   own, so a batch limited by bytes has no real limit when records are tiny. Test
+   with millions of them, and with the same record over and over. Limit records and
+   bytes, drop what a later record replaces before the buffer grows, and keep only
+   the fields that the next step reads. One import went from 729 to 55 MiB this
+   way, in half the time.
 
 ## Disk
 

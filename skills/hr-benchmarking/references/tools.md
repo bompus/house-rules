@@ -74,6 +74,18 @@ Record missing counters and preserve the run plan's declared pressure criteria.
 - **Time the smallest inputs after adding a check, an index or a lookup table.** What saves time on large inputs often costs time on small ones. Keep the simple path below the size where they meet.
 - **Read memory again once the process is idle,** after a success, an error, a close and a cancel. A buffer that is kept on one of them does not show while work goes on.
 
+### Instructions and peak memory as a check
+
+A project can compare a change with the default branch in a minute or two on a busy machine, and fail when a row grows. This finds losses that hide in timed runs; it does not replace them.
+
+- **Count around the call, not around the process.** Read the processor's counter in a small loop right before and after each call, in a process that is held to one core and to one thread, and keep the least of several hundred calls. The counter sees only the thread that reads it: work that a pool does on other threads is missing in every run, so an A/A run does not show the gap. Where a call cannot run on one thread, count all threads that take part. Counting a whole process with `perf stat` differed by up to 8% between runs of one build; this way two builds of the same source stay within 0.2%, so a limit of 0.5% works.
+- **Give the data every shape the program meets:** a large part, several small ones and data still in memory. With one part alone, work that is done once for each part did not show.
+- **Measure peak memory in a new process for each row** (`VmHWM` on Linux), with a fixed number of threads in every pool, the program's own and global ones. Let the two builds take turns.
+- **Compare the upper quarter, not the least or the middle.** On a busy machine threads wait, less is in memory at once, and low values say little; the highest one is chance. Repeat a row that is over its limit with more rounds before it fails.
+- **Include an input of millions of tiny records and one with the same record over and over.** Limits in bytes do not hold there.
+- **Prove the check both ways:** the same build on both sides several times, some of them on a busy machine, must pass, and a build that uses 10% more on purpose must fail every row. For one library, 5% and 4 MiB was such a limit.
+- **When memory grew, ask whether the program needs it.** Mapped file pages can go when room is short; the program's own memory cannot. Find the smallest limit under which the old build still finishes, in steps of the difference you want to notice, with no swap (`MemoryMax=<size>` and `MemorySwapMax=0` on Linux). The new build must finish under it too, in about the same time. A larger limit proves nothing, and `RssAnon` and `memory.stat` show only the present moment, so a reading at the end misses a short peak.
+
 ### Arms taking turns in one process
 
 For in-process operations of microseconds, when every arm can load in one process. Other
