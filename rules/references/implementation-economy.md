@@ -177,6 +177,12 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     machine and can run as a check. Where a count cannot show the loss, and for a
     claimed gain in speed or memory, measure time or peak memory as
     `hr-benchmarking` describes.
+  - Where the change can move peak memory (an import, a build, a merge, a
+    long-running server), compare that too, on ordinary and on extreme input,
+    such as millions of tiny records: less time or fewer instructions says
+    nothing about it. It has a spread, so give the check a limit that repeated
+    runs of the same code pass (5% and 4 MiB for one search library, without
+    a false alarm in ten runs).
   - In a stack or a feature built in stages, count at every pull request or stage,
     before the next one builds on it. Several small losses add up, and each alone
     is lost in the spread of a timed run. Time and peak memory are measured once,
@@ -187,8 +193,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     of the runs. An exact count has no spread, so any worsening is a loss unless it
     stays within a limit the user has accepted. Never accept a loss that remains on
     your own, neither in an early stage nor at landing: show the user the figure
-    and what it buys, not only in the pull request, and wait for their choice. In
-    an early stage, go on with work that does not depend on it.
+    and what it buys, not only in the pull request, and wait for their choice. It
+    covers only the figures they saw: ask again about a larger loss or one of
+    another kind. In an early stage, go on with work that does not depend on it.
   - When a repository the user maintains lacks a short list of figures to watch,
     or a command that prints old against new, add what is missing with its first
     change of this kind, and propose limits for the counts. Do not start a
