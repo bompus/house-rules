@@ -26,6 +26,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` also checks how work grows with the number of fields, columns and settings, and `hr-rust` and `hr-sqlite` say how a search engine and a virtual table stopped such growth.
 - `hr-perf-simplify` looks for limits that count only bytes, and for records that are kept although a later one replaces them.
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
+- Agents embed permitted local images in saved portable HTML reports where practical, keep external references as links, avoid relative or machine-specific paths and verify rendered images across views and script-driven states after moving or copying the file.
 
 ### Fixed
 

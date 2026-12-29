@@ -82,4 +82,18 @@ For installed skills, bundle the reference with the skill or name the repository
 that owns it; verify the reference resolves after installation and in worktrees. Keep remote links
 for external sources, pinned history, downloads and explicit upstream refreshes.
 
+In a saved or portable HTML report that displays images, embed permitted local
+images where file size and licensing or sharing terms allow. Use `data:` URIs
+for raster files or inline `<svg>` for vectors so the file stays self-contained
+when copied or moved. Keep external references as links rather than assuming
+local copies. Do not rely on relative image paths or machine- or OS-specific
+absolute paths in portable saved HTML. When a local image cannot be embedded
+because of size or sharing terms, link an accessible hosted copy or note the
+omission instead of leaving a broken local path.
+
+After copying or moving a saved HTML report to its final location, verify that
+the rendered images actually load across every view, tab and state. Check image
+paths assigned or swapped by JavaScript too, because static HTML inspection
+alone misses failed loads, broken paths and script-driven swaps.
+
 Before settling a public name (project, repository, package, command, MCP server), search the registries it could publish to, GitHub and, for an MCP server, the MCP registries (including Glama and awesome-mcp-servers). Report exact and near matches (ignoring case and separators: one letter different, or containing the name) and let the user pick.

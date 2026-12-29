@@ -137,6 +137,7 @@ const SECTIONS = [
       /explain any label you coin/,
       /unless\s+the\s+user\s+asks\s+for\s+it\s+elsewhere/,
       /describe current behavior/,
+      /saving HTML reports/,
     ],
     full: [
       /MCP\s+registries/,
@@ -146,6 +147,10 @@ const SECTIONS = [
       /Operational references to available repository guidance/,
       /Keep a Changelog headings/,
       /Omit internal implementation dumps/,
+      /embed permitted local\s+images/,
+      /machine- or\s+OS-specific\s+absolute paths/,
+      /verify that\s+the rendered images actually load across every view, tab and state/,
+      /assigned or swapped by JavaScript/,
     ],
   },
   {
