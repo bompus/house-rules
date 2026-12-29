@@ -11,6 +11,10 @@ The first two ways give the best results, not all matches. An exact count, facet
 - **Order equal scores last, and only as many as the page needs.** A search for one word has many equal scores, and making an order key for each cost more than the scoring. Compare them in place, first by what is in memory (together with the next item, one word 42% and a rare word 51% fewer instructions).
 - **Keep a short page as a sorted array,** and use a heap only above 64 results. Pack score and document into one integer, so that one comparison decides both. Test the packed order for zero, infinity and NaN.
 - **Read each list once.** Sorting that went through every set twice, to count and then to collect, made one search 63% slower than the old build. Reading each set once left 11%.
+- **Count matches in a sorted range by blocks.** Where the records are sorted by the field of a range filter, the matches are a few runs. Count whole blocks of a posting list from their headers and unpack only those at the ends of a run (one word with a range filter and an exact total, 10,000,000 documents: 2.6 to 0.08 ms, 4,786 to 150 blocks unpacked).
+- **Check a word that is left out only for documents that can reach the page.** Making the set of all documents with that word took 0.24 ms with 1,000,000 documents. Moving a cursor to each candidate took 0.005, the same as with 100,000. For an exact total, count the overlap of the two sets instead (0.89 to 0.42 ms).
+- **Give each part the limit that is left.** A search for the first 100 IDs collected far more in every part. With the limit passed on it took 0.23 instead of 0.68 ms.
+- **Start a page after the last key by seeking.** With the records in the order of their IDs, find the place by binary search and move the list there. Reading 8,000 hits page by page fell from 56 to 12 million instructions, while paging by offset still grew.
 - **Look at what the extras of an answer read.** Showing the spelling of similar words unpacked a whole stored document for each of them, 82% of the time of a search in long documents. One document is enough in most cases (0.55 to 0.23 ms).
 
 ## Word lists and text
@@ -32,6 +36,8 @@ The first two ways give the best results, not all matches. An exact count, facet
 
 - **Give one record a way of its own.** A write of one document went through the client's code for batches, which cost most in the first calls. Sending it directly took writing and finding it from 0.0103 to 0.0072 ms in calls 10 to 60, and from 0.0048 to 0.0044 after 2,000.
 
+- **Apply a batch in the order of the disk.** Sorting the changed records by where they are stored lets each block be unpacked once (100 changes 5.7 to 3.6 ms, 10,000 changes 86 to 51 ms). Skip the sort for a single one.
+
 ## Imports
 
 - **Limit a part by its records as well as by its bytes.** Each record needs memory beside its text, however short it is. An import that only counted bytes, or lines, took 729 MiB for 20,000,000 tiny records and 777 MiB for 5,000,000 of 100 bytes. A limit of 400,000 records or 160 MiB for a part, together with the next two items, took 55 and 201 MiB, and the import of the tiny records went from 0.8 to 0.4 s. Count the records inside a list too when a line can have one. Smaller parts cost search time: with 10,000,000 documents, 160 MiB instead of 256 for a part went with 406 instead of 556 MiB for the import and searches that took 24 to 63% longer. Time searches on the index as the import leaves it.
@@ -40,15 +46,16 @@ The first two ways give the best results, not all matches. An exact count, facet
 
 ## Tried, and not worth it
 
-| Idea                                                       | What happened                                                                                                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rank the best 20 to 50 again by reading their stored texts | 0.16 to 0.25 ms more in short texts, 5 to 18 ms in long ones. Keeping the fact in the index cost 1 to 2% of its size and 1 to 6% of the import |
-| A list of its own for each spelling of a word              | about 5% more size in short texts, and slower writes. Sets of places for all spellings but the most common took 1 to 2%                        |
-| A mark in each posting that is sorted out at the end       | import 7% slower                                                                                                                               |
-| A chain of records for further spellings                   | 18% more processor time, twice the cache misses                                                                                                |
-| A bonus for documents with more of the words               | made searches a little better, and real questions worse at every strength                                                                      |
-| Cheaper mistakes for vowels and neighbouring keys          | under 0.3 points more right results                                                                                                            |
-| Smaller codings of the lists                               | modelled on the real lists before any code: the best two together 5.2% of the index in made-up data, 2.5% in forum posts, 0.5% in long reports |
-| Document IDs in 24 bits instead of 32                      | 1.1% smaller index, random reads 23 to 46% slower                                                                                              |
+| Idea                                                       | What happened                                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rank the best 20 to 50 again by reading their stored texts | 0.16 to 0.25 ms more in short texts, 5 to 18 ms in long ones. Keeping the fact in the index cost 1 to 2% of its size and 1 to 6% of the import                  |
+| A list of its own for each spelling of a word              | about 5% more size in short texts, and slower writes. Sets of places for all spellings but the most common took 1 to 2%                                         |
+| A mark in each posting that is sorted out at the end       | import 7% slower                                                                                                                                                |
+| A chain of records for further spellings                   | 18% more processor time, twice the cache misses                                                                                                                 |
+| A bonus for documents with more of the words               | made searches a little better, and real questions worse at every strength                                                                                       |
+| Cheaper mistakes for vowels and neighbouring keys          | under 0.3 points more right results                                                                                                                             |
+| Smaller codings of the lists                               | modelled on the real lists before any code: the best two together 5.2% of the index in made-up data, 2.5% in forum posts, 0.5% in long reports                  |
+| Remembering the set of matches of the last word            | the same word again 3 to 5 times as fast when sorted, but nothing reliable when words change, some searches slower, and about 1.2 MiB with 10,000,000 documents |
+| Document IDs in 24 bits instead of 32                      | 1.1% smaller index, random reads 23 to 46% slower                                                                                                               |
 
 Real questions and searches made from the documents' own words disagreed about ranking ideas more than once. Judge a ranking change by real, held-out searches with judged results.

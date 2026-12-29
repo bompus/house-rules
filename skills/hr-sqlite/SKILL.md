@@ -127,6 +127,12 @@ Work that grows faster than the data:
   good as one large join (D). That holds only while each uses an index, and not
   where a worker, a bridge to a web view or a remote service stands between.
 
+- **Decode a row once in a virtual table.** SQLite asks for each column by itself,
+  so a cursor that searches the stored row for each is quadratic in the columns.
+  Read `colUsed` in `xBestIndex` to know which are wanted; its highest bit stands
+  for every column after the first 63 (D). (M: all 512 columns of one row 66 to 4
+  million instructions; one column 7 to 14% fewer.)
+
 ## Store less
 
 - **Point at a row by number, not by a long text id.** A text id repeated in

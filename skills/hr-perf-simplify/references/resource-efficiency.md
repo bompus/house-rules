@@ -32,7 +32,18 @@ section of each resource the codebase uses, before proposing a fix for it, and
    record with that word.
    Time an exact total apart from the results: with a filter by range the ten best
    took 0.095 ms, and with the total 3.4 ms.
-5. **Prove that the answers did not change.** Test each new lookup against the scan
+5. **Vary the width too, not only the number of records.** Looking up each field of a
+   record in the list of fields is quadratic in the fields, and tests with ten fields
+   never show it. In one search engine, writing 24 records of 1,024 fields fell from
+   988 to 22 million instructions, matching 960 database columns from 31 to 1, and
+   reading 512 columns of a row from 66 to 4. A map or a sorted list with a binary
+   search did it, records of 10 to 30 fields gained 5 to 55% as well, and a plain scan
+   stayed for the shortest lists. Look also for a map that is built again in every call
+   from settings that never change: build it once when the store is opened.
+6. **Keep the growth check in the project.** A script that times each operation at two
+   sizes and fails when a level one starts to grow finds the next such change. One
+   that compares 30,000 with 300,000 records runs in under a second.
+7. **Prove that the answers did not change.** Test each new lookup against the scan
    it replaces, including which match wins when several fit, and compare the full
    output on real projects. Keep the plain scan for inputs so small that building
    the index costs more than it saves, and measure where that is.

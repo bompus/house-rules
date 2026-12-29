@@ -125,7 +125,8 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
 
    Two checks are required, also when nothing seems slow:
    - **Growth sweep.** Time every main operation at two data sizes, ten times
-     apart. List each one whose time grows with the data, and say whether its
+     apart. Do the same with the width of the data: fields in a record, columns in
+     a table, rules or synonyms in a setting. List each one whose time grows with the data, and say whether its
      answer needs all of that data. Without data at both sizes, trace the loops in
      the source and mark the result as not measured.
    - **Named patterns.** Go through every row of

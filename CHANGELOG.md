@@ -23,6 +23,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-benchmarking` warns of filters with one value, requests that no real client sends and sides with different parts, and `hr-perf-simplify` times every operation at two sizes to find work that an answer does not need.
 - Agents look for patterns worse than N+1 by name, such as quadratic and exponential growth, amplification, stampedes and retry storms, when they write, review or audit code.
 - `hr-perf-simplify` checks in every audit how each main operation grows and whether each named pattern occurs, reads past measurements first and records what it learned.
+- `hr-perf-simplify` also checks how work grows with the number of fields, columns and settings, and `hr-rust` and `hr-sqlite` say how a search engine and a virtual table stopped such growth.
 - `hr-perf-simplify` looks for limits that count only bytes, and for records that are kept although a later one replaces them.
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
 
