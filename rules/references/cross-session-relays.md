@@ -15,6 +15,14 @@ Before messaging another agent session that may be waiting on the user, check wh
 - Where the run ends with the question still pending, a queued message starts a run before the answer, so hold what can wait until the question is answered. When you cannot tell which kind of host it is, hold the message and say so.
 - A report that cannot wait, such as a security or production risk, goes anyway. Say in it that it may cancel the wait, and tell the user what it cancelled.
 
+### Proactive sharing across active threads
+
+Share findings, constraints or decisions with another active thread when they materially affect a shared concern, change an active decision or assumption, or save substantial work. Keep routine notes in your own plan. Do not broadcast updates to idle threads or send routine "FYI", "noted" or "thanks" messages.
+
+Label a proactive share `informs` (no action requested and no approval granted). It never widens scope or assigns a task. When a cross-repository decision or priority requires another session to change its work, send it as a request under the relay procedure above instead of a proactive share. The receiver records the impact in its own plan without sending a reply unless it must escalate a conflict or blocker.
+
+Batch material updates into one brief message per affected thread with evidence links, and skip anything already sent. Queue the message rather than steering, and respect pending user questions under the rule above. Enforce privacy boundaries by never sending private paths, private project details or restricted content across a private-to-public boundary. Where messaging an idle session starts a full model turn, keep the relevance bar strict and batch; relax that bar only where silent delivery exists.
+
 ### Avoiding duplicate offers and release collisions
 
 Before offering the user a decision on follow-up or cross-repository work that another session or coordinator may own or have decided, check active plans, open pull requests and coordinator records. When one already has a pending offer, a decision or an owner, defer to that owner or hand over the context instead of raising a second offer. An unowned, undecided backlog item may still get one offer. If a record cannot be reached, say what was not checked.

@@ -28,6 +28,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
 - Agents embed permitted local images in saved portable HTML reports where practical, keep external references as links, avoid relative or machine-specific paths and verify rendered images across views and script-driven states after moving or copying the file.
 - `hr-perf-simplify` flags values, objects or lookups computed or fetched more than once in one operation, favoring computing once and passing them along over caching.
+- Cross-session relay guidance covers proactive, batched `informs` updates to active threads when findings change shared assumptions or save substantial work, without routine chatter or private-to-public leaks.
 
 ### Fixed
 
