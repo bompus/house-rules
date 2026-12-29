@@ -1,12 +1,13 @@
 ## Release batching
 
-Before the release commit, finish each item for the version being released, or put it
-off with a written reason. Record in the task plan what was checked and what changed.
+Before the release commit, finish each item for the version being released. Only the user
+puts an item off, with the reason in the task plan, and never one that would publish a
+wrong or stale claim. Record there too what was checked and what changed.
 
 - **README:** the root README and package READMEs match the code that ships.
 - **Supporting docs:** every page the release affects is right, and new behavior has a page or section.
 - **Benchmarks:** published figures, charts and compared versions come from a run that still holds.
-- **Dependencies:** updates, open update pull requests and vulnerability audits are decided.
+- **Dependencies:** each update, open update pull request and audit finding is landed, or kept back with a reason.
 - **Documentation site:** its own text, examples and demos match, not only the pages it copies from the repository.
 
 After the release commit lands and before the tag, confirm that the live documentation
