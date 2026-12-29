@@ -4,7 +4,7 @@ Disclosed reference for [`hr-rust`](../SKILL.md): methods for word lists, postin
 
 ## Do less for each candidate
 
-The first two ways give the best results, not all matches. An exact count, facets and any other total need every match, so give those searches a way that reads the positions of every candidate, and compare its page and totals with a full scan in a test.
+Ways that stop early, or that read only candidates, give the page and not all matches. An exact count, facets and any other total need every match, so give those searches a way that reads the positions of every candidate, and compare its page and totals with a full scan in a test.
 
 - **Ask whether a document can still win before you read more of it.** Bound its score from its word counts first, and read positions only when the bound reaches the page. Ask once for each pair of blocks, not for each document (phrases, two words and either of two words: 7% fewer instructions).
 - **Skip the common words in windows of 4,096 documents.** Words that together cannot lift a document onto the page are only looked up in the documents that the other words found (whole questions of six words and more, 1,000,000 passages: 3.23 to 0.99 ms; the three commonest words 2.30 to 1.88 ms; two words unchanged).
@@ -13,7 +13,7 @@ The first two ways give the best results, not all matches. An exact count, facet
 - **Read each list once.** Sorting that went through every set twice, to count and then to collect, made one search 63% slower than the old build. Reading each set once left 11%.
 - **Count matches in a sorted range by blocks.** Where the records are sorted by the field of a range filter, the matches are a few runs. Count whole blocks of a posting list from their headers and unpack only those at the ends of a run (one word with a range filter and an exact total, 10,000,000 documents: 2.6 to 0.08 ms, 4,786 to 150 blocks unpacked).
 - **Check a word that is left out only for documents that can reach the page.** Making the set of all documents with that word took 0.24 ms with 1,000,000 documents. Moving a cursor to each candidate took 0.005, the same as with 100,000. For an exact total, count the overlap of the two sets instead (0.89 to 0.42 ms).
-- **Give each part the limit that is left.** A search for the first 100 IDs collected far more in every part. With the limit passed on it took 0.23 instead of 0.68 ms.
+- **Read no further ahead in a part than the page needs.** A search for the first 100 IDs merges the parts in the order of the ID, but it had collected a whole block of 4,096 from each first. Capped at the page size for each part, it took 0.23 instead of 0.68 ms. Do not count what other parts gave: with IDs that overlap, a later part can hold a smaller one.
 - **Start a page after the last key by seeking.** With the records in the order of their IDs, find the place by binary search and move the list there. Reading 8,000 hits page by page fell from 56 to 12 million instructions, while paging by offset still grew.
 - **Look at what the extras of an answer read.** Showing the spelling of similar words unpacked a whole stored document for each of them, 82% of the time of a search in long documents. One document is enough in most cases (0.55 to 0.23 ms).
 
