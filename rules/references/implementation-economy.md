@@ -212,6 +212,18 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
       fix;
     - for a claim about scaling, figures from at least two input sizes;
     - the experiments that did not pay off, so nobody repeats them.
+- Record what performance work teaches while it goes on, in every project, at the
+  end of each step and not only at the close. A failed attempt counts as much as
+  a gain. Write down the method or algorithm, the workload and its size, the
+  figures before and after, why it helped or failed, and what would make it worth
+  trying again. Look there before you try something new.
+  - Keep it in the project's record. What another project could use goes, in the
+    same task, to the place that project's agent will read: the skill or reference
+    that owns the subject (such as `hr-rust`, `hr-sqlite`, `hr-benchmarking` or
+    `hr-perf-simplify`), or the user's own record of findings.
+  - Improve the entry that is there before you add one, and correct it when a
+    new figure contradicts it.
+  - Leave out private names, and what would point to an unfixed security hole.
 - A fix, check or limit that closes a security hole must not slow ordinary use.
   Measure ordinary inputs before and after, not only the attack. Add the ordinary
   case to the project's benchmark, or to a work-counting test, when it has one.
