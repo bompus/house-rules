@@ -15,6 +15,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The references cover safe `bunfig.toml` install settings, checking for outdated dependencies without changing anything, access logs before deleting a served file, and Bash array keys that `shfmt` changes.
 - `hr-domain-modeling` starts only when you call it by name, and `hr-grilling` asks you to call it when you want ADRs or a glossary.
 - `hr-plain-prose` keeps measurements and links to temporary files out of comments and error messages.
+- The release procedure starts with a five-item checklist, README, supporting docs, benchmarks, dependencies and documentation site, and each item is done or put off with a reason before the release commit.
 - Agents also compare peak memory when a change can move it, and ask again when a cost turns out larger than the figures you accepted.
 - Agents record what performance work teaches at the end of each step, failed attempts included, where the next project will find it.
 

@@ -59,9 +59,9 @@ release or the announcement. Then prepare one release commit that moves all
 combined changes, including any breaking change. Keep `package.json` `version`
 equal to the changelog version. Follow [docs/npm-release.md](docs/npm-release.md)
 for the npm publication. Once that commit and every included change are
-verified on `main`, tag the release commit `v<version>`
-and publish notes containing that version's complete changelog entry:
-`gh release create v<version> --target <sha> --title v<version> --notes-file <entry>`.
+verified on `main`, tag the release commit `v<version>`, push the tag with git so that
+local hooks see it, and publish notes containing that version's complete changelog entry:
+`gh release create v<version> --verify-tag --title v<version> --notes-file <entry>`.
 
 The installers follow the default branch, so batching tags does not defer
 updates for those consumers. Existing tags and release assets stay unchanged.

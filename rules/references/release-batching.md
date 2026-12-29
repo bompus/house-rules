@@ -1,5 +1,19 @@
 ## Release batching
 
+Before the release commit, finish each item for the version being released, or put it
+off with a written reason. Record in the task plan what was checked and what changed.
+
+- **README:** the root README and package READMEs match the code that ships.
+- **Supporting docs:** every page the release affects is right, and new behavior has a page or section.
+- **Benchmarks:** published figures, charts and compared versions come from a run that still holds.
+- **Dependencies:** updates, open update pull requests and vulnerability audits are decided.
+- **Documentation site:** its own text, examples and demos match, not only the pages it copies from the repository.
+
+After the release commit lands and before the tag, confirm that the live documentation
+site shows that commit's pages. When the site publishes only tagged versions, confirm it
+right after the tag instead. Skip an item the project does not have. The sections below
+say how to do each one.
+
 When preparing or publishing a release, follow the repository's versioning,
 changelog, release-channel, authorization and verification requirements.
 Where those requirements allow it, batch compatible changes instead of
@@ -46,7 +60,7 @@ Before any release or public announcement, audit every public-facing
 material against the intended revision or artifact and current verified state:
 the README and package READMEs, comparisons, performance metrics, graphics and
 visuals (banners, charts, diagrams, screenshots and demo recordings, with their
-alt text), relevant documentation, registry and marketplace listing text,
+alt text), relevant documentation, the documentation site, registry and marketplace listing text,
 the hosted repository's settings, announcement plans and drafts, release notes
 and the release announcement.
 
