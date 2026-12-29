@@ -121,6 +121,7 @@ const SECTIONS = [
       /whether\s+the\s+change\s+is\s+source\s+or\s+deployed/,
       /a source notice does not prove deployment/,
       /record and report a delivery you could not make/,
+      /when a material finding affects another active thread/,
     ],
     full: [
       /record the missing delivery and report it/,

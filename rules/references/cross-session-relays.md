@@ -19,7 +19,7 @@ Before messaging another agent session that may be waiting on the user, check wh
 
 Share findings, constraints or decisions with another active thread when they materially affect a shared concern, change an active decision or assumption, or save substantial work. Keep routine notes in your own plan. Do not broadcast updates to idle threads or send routine "FYI", "noted" or "thanks" messages.
 
-Label a proactive share `informs` (no action requested and no approval granted). It never widens scope or assigns a task. When a cross-repository decision or priority requires another session to change its work, send it as a request under the relay procedure above instead of a proactive share. The receiver records the impact in its own plan without sending a reply unless it must escalate a conflict or blocker.
+Label a proactive share `informs` (no action requested, no approval granted and no offer or selection to verify). It never widens scope or assigns a task. When a cross-repository decision or priority requires another session to change its work, send it as a request under the relay procedure above instead of a proactive share. The receiver records the impact in its own plan without sending a reply unless it must escalate a conflict or blocker.
 
 Batch material updates into one brief message per affected thread with evidence links, and skip anything already sent. Queue the message rather than steering, and respect pending user questions under the rule above. Enforce privacy boundaries by never sending private paths, private project details or restricted content across a private-to-public boundary. Where messaging an idle session starts a full model turn, keep the relevance bar strict and batch; relax that bar only where silent delivery exists.
 
