@@ -24,6 +24,113 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @typedef {{ code: number | null, summary: Summary, killedAt: number }} Result */
 /** @typedef {[number, (f: Fake) => void]} Step */
 
+/**
+ * Runs the observer's real `main()` on the fake world with deterministic 1 s virtual ticks instead
+ * of wall-clock sleeps, applying each `[sampleIndex, mutate]` step before that sample is read.
+ * Keeps real process, readiness, signal and cadence tests on `observe` below.
+ * @param {string[]} args extra observer arguments, `{cg}` standing for the fake cgroup directory
+ * @param {{ steps?: Step[], samples?: number, hostCores?: number, setup?: (f: Fake) => void }} [options]
+ * @returns {Promise<{ code: number | null, summary: Summary }>}
+ */
+async function observeControlled(
+  args,
+  { steps = [], samples = 3, hostCores = 0, setup = () => {} } = {},
+) {
+  const root = mkdtempSync(join(tmpdir(), "unit-observer-ctrl-"));
+  try {
+    const world = fakeWorld(root);
+    setup(world);
+    const output = join(root, "out.json");
+    const argv = [
+      "unit-observer.py",
+      "--output",
+      output,
+      "--proc-root",
+      world.proc,
+      ...args.map((a) => a.replace("{cg}", world.dir)),
+    ];
+    const driver = `
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("observer", ${JSON.stringify(observer)})
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+now = [100.0]
+idx = [0]
+m.time.monotonic = lambda: now[0]
+def fake_wait(_timeout=None):
+    idx[0] += 1
+    now[0] += 1.0
+    print(f"STEP {idx[0]}", flush=True)
+    line = sys.stdin.readline()
+    return not line or line.strip() == "STOP"
+m.stop.wait = fake_wait
+sys.argv = ${JSON.stringify(argv)}
+m.main()
+`;
+    const child = spawn("python3", ["-u", "-c", driver], { stdio: ["pipe", "pipe", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += String(chunk);
+    });
+    let buf = "";
+    /** @type {number | null} */
+    let code;
+    try {
+      code = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          child.kill("SIGKILL");
+          reject(new Error(`controlled observer timed out: ${stderr}`));
+        }, 15000);
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        child.on("exit", (exitCode) => {
+          clearTimeout(timer);
+          resolve(exitCode);
+        });
+        child.stdout.on("data", (chunk) => {
+          buf += String(chunk);
+          let nl;
+          while ((nl = buf.indexOf("\n")) !== -1) {
+            const line = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 1);
+            if (!line.startsWith("STEP ")) {
+              continue;
+            }
+            const n = Number(line.slice(5));
+            try {
+              if (hostCores > 0) {
+                const ticks = Math.floor(n * hostCores * hz);
+                writeFileSync(join(world.proc, "stat"), `cpu  ${ticks} 0 0 1000 0 0 0 0 0 0\n`);
+              }
+              for (const [at, fn] of steps) {
+                if (at === n) {
+                  fn(world);
+                }
+              }
+              child.stdin.write(n >= samples ? "STOP\n" : "NEXT\n");
+            } catch (err) {
+              clearTimeout(timer);
+              child.kill("SIGKILL");
+              reject(err);
+              return;
+            }
+          }
+        });
+      });
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGKILL");
+      }
+    }
+    assert.ok(existsSync(output), `observer wrote no summary (exit ${code}): ${stderr}`);
+    return { code, summary: JSON.parse(readFileSync(output, "utf8")) };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 const PSI = (/** @type {number} */ full) =>
   `some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=${full}\n`;
 const QUIET = PSI(0);
@@ -109,7 +216,7 @@ async function observe(
 }
 /** @param {Fake} f @param {string} name @param {string} text */
 const edit = (f, name, text) => writeFileSync(join(f.dir, name), text);
-/** @param {Result} r @param {RegExp} pattern */
+/** @param {{ summary: Summary }} r @param {RegExp} pattern */
 const reason = (r, pattern) => r.summary.reasons.some((x) => pattern.test(x));
 const opts = { skip, timeout: 120000 };
 
@@ -145,8 +252,8 @@ test(
       ["memory.stat", "anon 1\nzswpin 0\nzswpout 3\nzswpwb 0\n", /zswpin, zswpout or zswpwb/],
     ];
     for (const [name, text, why] of cases) {
-      const r = await observe(["--workload-cgroup", "{cg}"], {
-        steps: [[1200, (f) => edit(f, name, text)]],
+      const r = await observeControlled(["--workload-cgroup", "{cg}"], {
+        steps: [[1, (f) => edit(f, name, text)]],
       });
       assert.equal(r.code, 1, name);
       assert.ok(reason(r, why), `${name}: ${r.summary.reasons}`);
@@ -160,28 +267,28 @@ test(
   async () => {
     const bump = "low 0\nhigh 0\nmax 0\noom 1\noom_kill 1\n";
     const calm = "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n";
-    const r = await observe(["--workload-cgroup", "{cg}"], {
+    const r = await observeControlled(["--workload-cgroup", "{cg}"], {
       steps: [
-        [800, (f) => edit(f, "memory.events", bump)],
-        [2200, (f) => edit(f, "memory.events", calm)],
+        [1, (f) => edit(f, "memory.events", bump)],
+        [2, (f) => edit(f, "memory.events", calm)],
       ],
-      stopAfter: 3600,
+      samples: 3,
     });
     assert.ok(reason(r, /memory\.events/), String(r.summary.reasons));
   },
 );
 
 test("a missing or vanishing counter is unclean, not skipped", opts, async () => {
-  let r = await observe(["--workload-cgroup", "{cg}"], {
-    steps: [[800, (f) => rmSync(join(f.dir, "memory.swap.current"))]],
+  let r = await observeControlled(["--workload-cgroup", "{cg}"], {
+    steps: [[1, (f) => rmSync(join(f.dir, "memory.swap.current"))]],
   });
   assert.ok(reason(r, /unreadable/), String(r.summary.reasons));
-  r = await observe(["--workload-cgroup", "{cg}"], {
-    steps: [[800, (f) => rmSync(join(f.dir, "memory.events"))]],
+  r = await observeControlled(["--workload-cgroup", "{cg}"], {
+    steps: [[1, (f) => rmSync(join(f.dir, "memory.events"))]],
   });
   assert.ok(reason(r, /unreadable/), String(r.summary.reasons));
-  r = await observe(["--workload-cgroup", "{cg}"], {
-    steps: [[800, (f) => rmSync(join(f.dir, "memory.zswap.current"))]],
+  r = await observeControlled(["--workload-cgroup", "{cg}"], {
+    steps: [[1, (f) => rmSync(join(f.dir, "memory.zswap.current"))]],
   });
   assert.ok(reason(r, /availability changed/), String(r.summary.reasons));
 });
@@ -190,14 +297,14 @@ test(
   "pressure over the limit, a replaced directory and a backward counter are unclean",
   opts,
   async () => {
-    let r = await observe(["--workload-cgroup", "{cg}"], {
-      steps: [[800, (f) => edit(f, "memory.pressure", BUSY)]],
+    let r = await observeControlled(["--workload-cgroup", "{cg}"], {
+      steps: [[1, (f) => edit(f, "memory.pressure", BUSY)]],
     });
     assert.ok(reason(r, /workload pressure above/), String(r.summary.reasons));
-    r = await observe(["--workload-cgroup", "{cg}"], {
+    r = await observeControlled(["--workload-cgroup", "{cg}"], {
       steps: [
         [
-          800,
+          1,
           (f) => {
             // a new directory is made while the old one still exists, so its inode differs
             const replacement = `${f.dir}.new`;
@@ -212,12 +319,12 @@ test(
       ],
     });
     assert.ok(reason(r, /replaced/), String(r.summary.reasons));
-    r = await observe(["--workload-cgroup", "{cg}"], {
+    r = await observeControlled(["--workload-cgroup", "{cg}"], {
       steps: [
-        [800, (f) => edit(f, "cpu.stat", "usage_usec 5000\n")],
-        [1900, (f) => edit(f, "cpu.stat", "usage_usec 100\n")],
+        [1, (f) => edit(f, "cpu.stat", "usage_usec 5000\n")],
+        [2, (f) => edit(f, "cpu.stat", "usage_usec 100\n")],
       ],
-      stopAfter: 3200,
+      samples: 3,
     });
     assert.ok(reason(r, /went backward/), String(r.summary.reasons));
   },
@@ -227,12 +334,12 @@ test(
   "host pressure over the limit and unreadable host I/O pressure are unclean, with a summary",
   opts,
   async () => {
-    let r = await observe(["--workload-cgroup", "{cg}"], {
-      steps: [[800, (f) => writeFileSync(join(f.proc, "pressure/memory"), BUSY)]],
+    let r = await observeControlled(["--workload-cgroup", "{cg}"], {
+      steps: [[1, (f) => writeFileSync(join(f.proc, "pressure/memory"), BUSY)]],
     });
     assert.ok(reason(r, /host pressure above/), String(r.summary.reasons));
-    r = await observe(["--workload-cgroup", "{cg}"], {
-      steps: [[800, (f) => rmSync(join(f.proc, "pressure/io"))]],
+    r = await observeControlled(["--workload-cgroup", "{cg}"], {
+      steps: [[1, (f) => rmSync(join(f.proc, "pressure/io"))]],
     });
     assert.equal(r.code, 1);
     assert.ok(reason(r, /host pressure unreadable/), String(r.summary.reasons));
@@ -244,18 +351,20 @@ test(
   opts,
   async () => {
     // 8 busy host cores and a workload that accounts for 7 of them: 1 competing core, clean
-    let r = await observe(["--workload-cgroup", "{cg}"], {
+    let r = await observeControlled(["--workload-cgroup", "{cg}"], {
       hostCores: 8,
       steps: [
-        [100, (f) => edit(f, "cpu.stat", "usage_usec 7000000\n")],
-        [2700, (f) => edit(f, "cpu.stat", "usage_usec 20000000\n")],
+        [1, (f) => edit(f, "cpu.stat", "usage_usec 7001000\n")],
+        [2, (f) => edit(f, "cpu.stat", "usage_usec 14001000\n")],
+        [3, (f) => edit(f, "cpu.stat", "usage_usec 21001000\n")],
       ],
+      samples: 3,
     });
     assert.equal(r.code, 0, `${r.summary.reasons} ${r.summary.host_busy_cores_mean}`);
     // the same 8 cores with an idle workload: 8 competing cores
-    r = await observe(["--workload-cgroup", "{cg}"], { hostCores: 8 });
+    r = await observeControlled(["--workload-cgroup", "{cg}"], { hostCores: 8 });
     assert.ok(reason(r, /competing CPU above 4/), String(r.summary.reasons));
-    r = await observe(["--host-only"], { hostCores: 8 });
+    r = await observeControlled(["--host-only"], { hostCores: 8 });
     assert.ok(reason(r, /competing CPU above 4/), String(r.summary.reasons));
   },
 );
@@ -264,20 +373,20 @@ test(
   "no workload cgroup is unclean unless --host-only is given; host swap rejects only a storage phase",
   opts,
   async () => {
-    let r = await observe([]);
+    let r = await observeControlled([]);
     assert.ok(reason(r, /no workload cgroup given/));
-    r = await observe(["--host-only"]);
+    r = await observeControlled(["--host-only"]);
     assert.equal(r.summary.scope, "host-only");
     assert.equal(r.code, 0, String(r.summary.reasons));
     /** @type {Step} */
     const swap = [
-      1200,
+      1,
       (/** @type {Fake} */ f) =>
         writeFileSync(join(f.proc, "vmstat"), "pswpout 9\nzswpout 0\nzswpwb 0\n"),
     ];
-    r = await observe(["--host-only"], { steps: [swap] });
+    r = await observeControlled(["--host-only"], { steps: [swap] });
     assert.equal(r.code, 0, "recorded, not rejected");
-    r = await observe(["--host-only", "--storage-phase"], { steps: [swap] });
+    r = await observeControlled(["--host-only", "--storage-phase"], { steps: [swap] });
     assert.ok(reason(r, /storage phase/), String(r.summary.reasons));
   },
 );
@@ -412,10 +521,10 @@ test(
   opts,
   async () => {
     // 8 busy cores with an idle workload fail the default competing-CPU limit of 4 ...
-    let r = await observe(["--workload-cgroup", "{cg}"], { hostCores: 8 });
+    let r = await observeControlled(["--workload-cgroup", "{cg}"], { hostCores: 8 });
     assert.ok(reason(r, /competing CPU above 4/), String(r.summary.reasons));
     // ... and pass a protocol's own larger limit.
-    r = await observe(["--workload-cgroup", "{cg}", "--max-competing-cores", "9"], {
+    r = await observeControlled(["--workload-cgroup", "{cg}", "--max-competing-cores", "9"], {
       hostCores: 8,
     });
     assert.ok(!reason(r, /competing CPU/), String(r.summary.reasons));
@@ -431,8 +540,8 @@ test(
       String(low.summary?.reasons),
     );
     // Busy pressure fails the default 10 ms limit and passes a looser one.
-    r = await observe(["--workload-cgroup", "{cg}", "--mem-psi-ms", "100000"], {
-      steps: [[300, (f) => edit(f, "memory.pressure", BUSY)]],
+    r = await observeControlled(["--workload-cgroup", "{cg}", "--mem-psi-ms", "100000"], {
+      steps: [[1, (f) => edit(f, "memory.pressure", BUSY)]],
     });
     assert.ok(!reason(r, /workload pressure above/), String(r.summary.reasons));
   },
@@ -717,15 +826,15 @@ test(
   "a counter that disappears mid-run rejects the unit, and one never provided stays unknown",
   opts,
   async () => {
-    let r = await observe(["--workload-cgroup", "{cg}"], {
-      steps: [[300, (f) => rmSync(join(f.dir, "memory.current"))]],
+    let r = await observeControlled(["--workload-cgroup", "{cg}"], {
+      steps: [[1, (f) => rmSync(join(f.dir, "memory.current"))]],
     });
     assert.ok(reason(r, /memory\.current became unreadable/), String(r.summary.reasons));
-    r = await observe(["--workload-cgroup", "{cg}"], {
-      steps: [[300, (f) => rmSync(join(f.dir, "io.stat"))]],
+    r = await observeControlled(["--workload-cgroup", "{cg}"], {
+      steps: [[1, (f) => rmSync(join(f.dir, "io.stat"))]],
     });
     assert.ok(reason(r, /io\.stat became unreadable/), String(r.summary.reasons));
-    r = await observe(["--workload-cgroup", "{cg}"], {
+    r = await observeControlled(["--workload-cgroup", "{cg}"], {
       setup: (f) => {
         rmSync(join(f.dir, "memory.current"));
         rmSync(join(f.dir, "io.stat"));
@@ -894,14 +1003,14 @@ test(
   "a counter that is absent at first and appears later stays unknown, not rejected",
   opts,
   async () => {
-    const r = await observe(["--workload-cgroup", "{cg}"], {
+    const r = await observeControlled(["--workload-cgroup", "{cg}"], {
       setup: (f) => {
         rmSync(join(f.dir, "memory.current"));
         rmSync(join(f.dir, "io.stat"));
       },
       steps: [
-        [300, (f) => writeFileSync(join(f.dir, "memory.current"), "123456\n")],
-        [300, (f) => writeFileSync(join(f.dir, "io.stat"), "8:0 rbytes=100 wbytes=200\n")],
+        [1, (f) => writeFileSync(join(f.dir, "memory.current"), "123456\n")],
+        [1, (f) => writeFileSync(join(f.dir, "io.stat"), "8:0 rbytes=100 wbytes=200\n")],
       ],
     });
     assert.equal(r.code, 0, String(r.summary.reasons));
@@ -945,7 +1054,7 @@ test(
     if (process.getuid?.() === 0) {
       return; // root reads a mode-000 file
     }
-    const r = await observe(["--workload-cgroup", "{cg}"], {
+    const r = await observeControlled(["--workload-cgroup", "{cg}"], {
       setup: (f) => {
         chmodSync(join(f.dir, "memory.current"), 0);
         chmodSync(join(f.dir, "io.stat"), 0);
