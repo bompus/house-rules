@@ -6,6 +6,7 @@ import {
   chmodSync,
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -174,6 +175,98 @@ export function seatEnv(env, agent, extraPrefixes) {
 let privateDirPath;
 const UNQUOTABLE = process.platform === "win32" ? /[\s"'`]/ : /[\s"'`\\]/;
 /**
+ * Removes the private directory at process exit. Windows can hold a child's working directory
+ * busy for a moment after TerminateProcess; retry briefly, clear unlocked sibling files if one
+ * entry stays locked, and never let a cleanup error overwrite the process's exit code.
+ * @param {string} dir
+ */
+function removePrivateDir(dir) {
+  const retryable = new Set(["EBUSY", "EPERM", "ENOTEMPTY"]);
+  const sleep = new Int32Array(new SharedArrayBuffer(4));
+  let lastCode = "";
+  for (let tries = 0; tries <= 20; tries++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      lastCode = /** @type {NodeJS.ErrnoException} */ (error).code ?? "UNKNOWN";
+      if (!retryable.has(lastCode) || tries === 20) {
+        break;
+      }
+      Atomics.wait(sleep, 0, 0, 50);
+    }
+  }
+  try {
+    for (const entry of readdirSync(dir)) {
+      try {
+        rmSync(join(dir, entry), { recursive: true, force: true });
+      } catch {}
+    }
+    rmSync(dir, { recursive: true, force: true });
+    return;
+  } catch {}
+  console.error(`[client] warning: could not remove private folder ${dir}: ${lastCode}`);
+}
+/**
+ * Kills a child process if still alive and waits briefly for it to exit before terminating this
+ * process, so the OS releases the child's private working directory before the exit hook runs.
+ * @param {import("node:child_process").ChildProcess} child
+ * @param {number} code
+ * @param {() => boolean} isStopped
+ */
+export function killAndExit(child, code, isStopped) {
+  if (isStopped()) {
+    return;
+  }
+  process.exitCode = code;
+  if (child.exitCode === null && child.signalCode === null) {
+    child.once("exit", () => {
+      if (!isStopped()) {
+        process.exit(code);
+      }
+    });
+    try {
+      child.kill("SIGKILL");
+    } catch {}
+    setTimeout(() => {
+      if (!isStopped()) {
+        process.exit(code);
+      }
+    }, 500).unref();
+    return;
+  }
+  process.exit(code);
+}
+/**
+ * Calls `onLine` per line; a partial line over `max` is dropped and reported.
+ * @param {NodeJS.ReadableStream} stream
+ * @param {number} max
+ * @param {(line: string) => void} onLine
+ * @param {() => void} onOverflow
+ */
+export function splitLines(stream, max, onLine, onOverflow) {
+  let buffer = "";
+  stream.setEncoding("utf8");
+  stream.on("data", (chunk) => {
+    buffer += chunk;
+    let start = 0;
+    for (let nl = buffer.indexOf("\n"); nl >= 0; nl = buffer.indexOf("\n", start)) {
+      onLine(buffer.slice(start, nl).replace(/\r$/, ""));
+      start = nl + 1;
+    }
+    buffer = buffer.slice(start);
+    if (buffer.length > max) {
+      buffer = "";
+      onOverflow();
+    }
+  });
+  stream.on("end", () => {
+    if (buffer) {
+      onLine(buffer);
+    }
+  });
+}
+/**
  * The client's private folder, made on first use. `plain` is for a seat that puts nothing of it in
  * `BUN_OPTIONS` (the OpenCode seat): its path may then hold whitespace, as a Windows TEMP under a
  * user name with a space does.
@@ -184,7 +277,7 @@ export function privateDir(plain = false) {
     privateDirPath = mkdtempSync(join(tmpdir(), "acp-panel-"));
     chmodSync(privateDirPath, 0o700);
     const dir = privateDirPath;
-    process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+    process.on("exit", () => removePrivateDir(dir));
     // A stop that arrives while the folder is being filled (a login copied into it, say) ends the client
     // through the exit hook above; with no handler the process would die without it. Once the client
     // installs its own handlers for these signals this one stands aside.

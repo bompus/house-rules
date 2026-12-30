@@ -19,7 +19,14 @@ import { constants as osConstants } from "node:os";
 import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { AGY_UNMASKED, gitEnvironment, gitProgram, privateDir } from "./seat-launch.mjs";
+import {
+  AGY_UNMASKED,
+  gitEnvironment,
+  gitProgram,
+  killAndExit,
+  privateDir,
+  splitLines,
+} from "./seat-launch.mjs";
 import { checkEnvPaths, programFolder, reviewBase, trustedDirs } from "./seat-paths.mjs";
 import { USAGE, clientArgs, minutes } from "./client-args.mjs";
 import { launchFromFlags } from "./seat-adapters.mjs";
@@ -406,10 +413,7 @@ for (const sig of /** @type {const} */ (["SIGTERM", "SIGINT", "SIGHUP"])) {
     }
     child.once("close", () => process.exit(code));
     child.kill("SIGTERM");
-    setTimeout(() => {
-      child.kill("SIGKILL");
-      process.exit(code);
-    }, 5000);
+    setTimeout(() => killAndExit(child, code, () => false), 5000);
   });
 }
 // "close" fires once stdout is drained, so a final reply the server wrote just before exiting is still
@@ -427,35 +431,6 @@ child.stdin.on("error", rejectPending);
 const MAX_MESSAGE = 16 * 1024 * 1024;
 const MAX_ANSWER = 32 * 1024 * 1024;
 const MAX_TRACKED = 100_000;
-/**
- * Calls `onLine` per line; a partial line over `max` is dropped and reported.
- * @param {NodeJS.ReadableStream} stream
- * @param {number} max
- * @param {(line: string) => void} onLine
- * @param {() => void} onOverflow
- */
-function splitLines(stream, max, onLine, onOverflow) {
-  let buffer = "";
-  stream.setEncoding("utf8");
-  stream.on("data", (chunk) => {
-    buffer += chunk;
-    let start = 0;
-    for (let nl = buffer.indexOf("\n"); nl >= 0; nl = buffer.indexOf("\n", start)) {
-      onLine(buffer.slice(start, nl).replace(/\r$/, ""));
-      start = nl + 1;
-    }
-    buffer = buffer.slice(start);
-    if (buffer.length > max) {
-      buffer = "";
-      onOverflow();
-    }
-  });
-  stream.on("end", () => {
-    if (buffer) {
-      onLine(buffer);
-    }
-  });
-}
 /** @param {RpcMessage} msg */
 function send(msg) {
   child.stdin.write(JSON.stringify(msg) + "\n");
@@ -734,17 +709,19 @@ const gapNote = () => `longest silent gap ${Math.round(longestGapMs / 1000)}s`;
 let deadlineHit = /** @type {boolean} */ (false);
 /** @param {string} reason */
 function abort(reason) {
+  if (deadlineHit) {
+    return;
+  }
   deadlineHit = true;
+  clearTimeout(timer);
+  clearInterval(idleCheck);
   log(`[client] ${reason} (${gapNote()}), killing server`);
   try {
     if (sessionId) {
       send({ jsonrpc: "2.0", method: "session/cancel", params: { sessionId } });
     }
   } catch {}
-  setTimeout(() => {
-    child.kill("SIGKILL");
-    process.exit(124);
-  }, 2000).unref();
+  setTimeout(() => killAndExit(child, 124, () => stopped), 2000).unref();
 }
 const timer = setTimeout(() => abort("HARD TIMEOUT"), HARD_TIMEOUT_MS).unref();
 const idleCheck = setInterval(
@@ -991,9 +968,12 @@ try {
   log("[client] FATAL: " + (e instanceof Error ? e.message : String(e)));
   clearTimeout(timer);
   clearInterval(idleCheck);
-  child.kill("SIGKILL");
   // A stop in progress owns the exit status (128 + the signal), whatever the server answered meanwhile.
-  if (!stopped) {
-    process.exit(deadlineHit ? 124 : 1);
+  if (stopped) {
+    try {
+      child.kill("SIGKILL");
+    } catch {}
+  } else {
+    killAndExit(child, deadlineHit ? 124 : 1, () => stopped);
   }
 }

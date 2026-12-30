@@ -92,4 +92,4 @@ jobs:
       - name: Composer, eval runner and grader, and install.ps1 under Node
         run: node --test test/*.test.mjs
       - name: Skill scripts that use node:test, under Node
-        run: node --test skills/hr-code-review/test/acp-client.test.mjs
+        run: node --test skills/hr-code-review/test/acp-client-*.test.mjs

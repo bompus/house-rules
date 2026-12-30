@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -355,6 +356,59 @@ test(
     const r = await privateFolderRun("own", "SIGTERM");
     assert.equal(r.code, 7, "the later handler decided the exit");
     assert.equal(r.left, false);
+  },
+);
+
+test(
+  "a private folder cleanup failure at exit preserves the exit code and clears unlocked files",
+  { skip: process.platform === "win32" || process.getuid?.() === 0, timeout: 30000 },
+  async () => {
+    const holder = mkdtempSync(join(process.env.HOUSE_RULES_TEST_TMP || tmpdir(), "private-lock-"));
+    try {
+      const module = fileURLToPath(new URL("../scripts/seat-launch.mjs", import.meta.url));
+      const script = join(holder, "run.mjs");
+      const tmp = join(holder, "tmp");
+      mkdirSync(tmp);
+      writeFileSync(
+        script,
+        `import { chmodSync, writeFileSync } from "node:fs";
+import { privateDir } from ${JSON.stringify(module)};
+const folder = privateDir();
+writeFileSync(folder + "/login-copy", "secret");
+console.log(folder);
+// Make the parent directory read-only so unlinking the private folder itself fails at exit,
+// while files inside the private folder remain removable.
+chmodSync(${JSON.stringify(tmp)}, 0o500);
+process.exit(124);
+`,
+      );
+      const child = spawn(process.execPath, [script], {
+        env: { ...process.env, TMPDIR: tmp },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let out = "";
+      let err = "";
+      child.stdout.on("data", (/** @type {Buffer} */ d) => {
+        out += d;
+      });
+      child.stderr.on("data", (/** @type {Buffer} */ d) => {
+        err += d;
+      });
+      const code = await new Promise((resolve) => child.on("close", (c, sig) => resolve(c ?? sig)));
+      const folder = out.trim().split("\n")[0] ?? "";
+      chmodSync(tmp, 0o700);
+      assert.equal(code, 124, `expected exit 124, got ${String(code)}; stderr: ${err}`);
+      assert.notEqual(folder, "");
+      assert.equal(
+        existsSync(join(folder, "login-copy")),
+        false,
+        "unlocked secret file inside the private folder was still cleared",
+      );
+      assert.match(err, /could not remove private folder/);
+    } finally {
+      chmodSync(join(holder, "tmp"), 0o700);
+      rmSync(holder, { recursive: true, force: true });
+    }
   },
 );
 
