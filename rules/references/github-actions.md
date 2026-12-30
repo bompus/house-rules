@@ -77,20 +77,30 @@ linkers, see `hr-rust` when installed:
   in the unit job and `-E 'kind(test)'` in the integration job) so tests do not
   run twice or fail without services. Pair those parallel jobs with path
   filters, a faster Linux linker such as `mold` (except allocator-test builds
-  that need standard `ld`) and targeted cross-platform pull-request matrices
-  below.
+  that need standard `ld`) and moving slow cross-platform matrices off
+  `pull_request` below.
 - **Path-filter heavy jobs without breaking required checks.** Skip native
   build, browser and cross-platform jobs on docs-only pull requests so routine
   doc edits stay fast. A workflow-level `paths` filter leaves required status
   checks pending, so use a lightweight gate job or step-level path check when a
   check is required.
-- **Keep cross-platform PR matrices targeted.** Avoid repeating
-  platform-independent fuzz, property and memory suites across every slow
-  runner on every pull request. Run the full suite on fast Linux on pull
-  requests, and run targeted build, FFI and OS-sensitive tests (`mmap`, file
-  locks, paths, daemon lifecycle) on macOS and Windows. Run the full
-  cross-platform suite on pushes to the default branch and in release
-  workflows.
+- **Gate `pull_request` on fast Linux and regression checks; move slow
+  cross-platform matrices off `pull_request`.** Run fast parallel Linux checks
+  (lint, types, unit, integration and browser tests — typically 3 to 4 minutes)
+  and fast performance or regression gates on every `pull_request` push so PR
+  feedback and linear rebases stay quick. Move slow multi-OS or secondary-arch
+  matrices (`macos-*`, `windows-*`, and redundant ARM64 full-suite runs that
+  take 10 to 20 minutes per push and multiply wait times across stacked or
+  linearly rebased PRs) to default-branch `push`, manual `workflow_dispatch` and
+  release tags (`v*`). Keep a Windows or macOS job on `pull_request` only when
+  it is fast (under 2 to 3 minutes, such as gating cross-platform scripts) or
+  when the repository intentionally requires OS-specific PR gating for
+  platform-specific paths; even then, run only targeted build, FFI and
+  OS-sensitive tests (`mmap`, file locks, paths, daemon lifecycle) rather than
+  repeating platform-independent fuzz, property and memory suites. Align
+  required branch-protection and ruleset checks with the jobs that run on
+  `pull_request` so moving a job off `pull_request` does not leave pull requests
+  permanently waiting on a skipped check.
 - **Separate PR check profiles from release profiles.** Use a fast profile
   without cross-crate LTO (such as a Cargo `quick` profile) for native PR
   functional and FFI checks. Reserve fat-LTO `--release` builds for publish,

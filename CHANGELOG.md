@@ -44,6 +44,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` and GitHub Actions guidance point Rust performance and CI work at `hr-rust`'s Bun-first checks, and GitHub Actions adds host-only `RUSTUP_TOOLCHAIN` pinning, guarded `actions/cache/restore` + `save` for built CI tools, native problem matchers and zero-install source lints.
 - `hr-test-audit`, `hr-code-review` and `hr-writing-for-agents` guard against hidden test failures, subprocess deadlocks, incomplete sibling-site bug fixes, unverified refactors and mid-edit import-pruning hooks.
 - `hr-rust` broadens its Bun-first check across Rust builds, profiles, lints, Miri, CI and hot-path idioms, and refreshes `references/bun-components.md` with verified compiler flags, pointer-cast lints, Miri, Mordant and workspace patterns.
+- GitHub Actions guidance gates `pull_request` on fast Linux and regression checks, moves slow cross-platform matrices to default-branch pushes, manual dispatch and release tags, and aligns required status checks with `pull_request` jobs.
 
 ### Fixed
 
