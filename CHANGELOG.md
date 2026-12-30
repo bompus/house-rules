@@ -47,6 +47,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` broadens its Bun-first check across Rust builds, profiles, lints, Miri, CI and hot-path idioms, and refreshes `references/bun-components.md` with verified compiler flags, pointer-cast lints, Miri, Mordant and workspace patterns.
 - GitHub Actions guidance gates `pull_request` on fast Linux and regression checks, moves slow cross-platform matrices to default-branch pushes, manual dispatch and release tags, and aligns required status checks with `pull_request` jobs.
 - GitHub Actions, `hr-rust` and repository-work guidance add trusted default-branch baseline cache seeding, overlapped digest-pinned container pulls, nextest slow-test prioritization, single-file test splitting, per-worktree `CARGO_TARGET_DIR` isolation, `[profile.quick]` functional loops and hot-file PR sequencing.
+- `hr-rust` adds build profiling before linker or cache tuning, opt-in `sccache` worktree tradeoffs, `rust-lld` and `--no-fork` linker measurement, local `cargo-nextest` runs, artifact-identity trial checks, cross-worktree native-addon caching, isolated build-wrapper tests, and mixed-crate LTO, buffer-transfer and main-thread profiler rules.
 
 ### Fixed
 
