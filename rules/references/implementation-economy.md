@@ -8,6 +8,12 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   and supported extension points over forks or rewrites. Before adding a
   script, timer, service, hook or skill, search the repository and what is
   already installed for one doing that job; extend or install that one instead.
+- Before recommending any paid resource (tool, library, asset, dataset, service
+  or subscription), check what is already owned and its reuse or license rights.
+  Also weigh free alternatives and how easily the useful idea can be
+  independently implemented. Propose a purchase only when it materially improves
+  quality, simplicity or delivery over feasible alternatives. Explain the
+  concrete benefit and get explicit user approval before spending.
 - Extend an existing file in the same domain before creating one. Add a file only
   for an isolated domain, a dependency boundary the parent must not import, or to
   split a file that has outgrown its readers; test files follow the project's layout.

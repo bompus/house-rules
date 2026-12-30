@@ -16,7 +16,7 @@ const SECTIONS = [
     reference: "implementation-economy.md",
     excerpt: [
       /defensive code and edge cases/,
-      /per-request work, hooks or skills, or fixing a repeated mistake/,
+      /per-request work, hooks, skills, fixing a repeated mistake or recommending a paid resource/,
       /or validation round/,
       /When nothing outside the change depends on the old shape, replace it/,
       /a second run must change nothing and repeat no external action/,
@@ -70,6 +70,13 @@ const SECTIONS = [
       /verify\s+the\s+actual\s+live\s+deployment\s+topology\s+or\s+state/,
       /Ban\s+tautological\s+unit\s+tests/,
       /unnecessary\s+`async`\/`await`\s+wrapper\s+frames/,
+      /Before recommending any paid resource/,
+      /check what is already owned and its reuse or license rights/,
+      /weigh free alternatives/,
+      /independently implemented/,
+      /materially improves\s+quality, simplicity or delivery/,
+      /Explain the\s+concrete benefit/,
+      /get explicit user approval before spending/,
     ],
   },
   {
