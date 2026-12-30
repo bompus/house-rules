@@ -69,7 +69,12 @@ installed:
 
 - **Split monolithic serial jobs into parallel jobs.** Separate fast lint and
   typecheck jobs from slow native builds or database suites so failures report
-  early.
+  early. For Linux Rust CI, split lint, Clippy/allocator checks, unit tests via
+  `cargo nextest run` (with `cargo test --doc` for doctests) and
+  integration/database jobs so slow suites run concurrently. Pair those parallel
+  jobs with path filters, a faster Linux linker such as `mold` (except
+  allocator-test builds that need standard `ld`) and targeted cross-platform
+  pull-request matrices below.
 - **Path-filter heavy jobs without breaking required checks.** Skip native
   build, browser and cross-platform jobs on docs-only pull requests so routine
   doc edits stay fast. A workflow-level `paths` filter leaves required status
@@ -154,6 +159,14 @@ installed:
   in-process mutex when the suite also runs under `cargo test`. Make poll
   and retry timers configurable in tests (for example, 1 to 2 seconds instead of
   literal 60-second wall-clock sleeps).
+
+  Never pass suite-wide `--retries` to `cargo nextest` in CI, because blanket
+  retries mask real concurrency and correctness failures. Scope retries in
+  `.config/nextest.toml` under `[[profile.ci.overrides]]` exclusively to named
+  timing- or residency-sensitive tests, and invoke `cargo nextest run --profile ci`
+  in CI so those overrides apply. Keep timing-sensitive daemon and slow-query
+  tests serialized in `max-threads = 1` test groups instead of relying on
+  retries.
 
 ### Publishing to a package registry
 
