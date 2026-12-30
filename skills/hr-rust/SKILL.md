@@ -1,6 +1,6 @@
 ---
 name: hr-rust
-description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and the Rust codecs, allocator, parsers and lint tool that Bun built. Use when configuring Cargo profiles or lints, porting code to Rust, optimizing latency, RAM or native/WASM size, choosing a codec, parser or allocator, or binding a cdylib.
+description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and Bun's Rust patterns, crates and tools. Use when writing, configuring, testing or tuning Rust (profiles, lints, CI, Miri, latency, RAM, native/WASM size, codecs, parsers, allocators, porting or FFI).
 ---
 
 # Rust builds and performance
@@ -13,7 +13,15 @@ Each item carries an evidence tier:
 
 Before changing a profile or data structure for speed, measure your own workload with `hr-benchmarking`.
 
-Before writing or choosing a codec, parser, allocator or lint tool, read [what the Bun project built instead of using a library](references/bun-components.md).
+Before designing or tuning a Rust implementation, Cargo profile or build setup,
+CI workflow, test or Miri setup, compiler flags or attributes (`#[cold]`,
+`#[inline]`, `#[optimize]`, SIMD or runtime dispatch), lints or source-lints,
+safety comments, or performance-critical data structures, codecs, parsers or
+allocators from scratch, check whether `oven-sh/bun` has already solved a
+similar problem, starting with
+[Bun's Rust crates, tools and patterns](references/bun-components.md). Verify
+applicability (stable Rust versus nightly or runtime-specific assumptions) and
+measure on your workload before adopting rather than copying blindly.
 
 Before building or tuning a search engine, an inverted index, a ranking or a bulk import, read [what paid and what did not in one](references/search-engines.md).
 
@@ -31,6 +39,10 @@ Before building or tuning a search engine, an inverted index, a ranking or a bul
 - **Consolidate standalone `tests/*.rs` integration test binaries into one binary** to eliminate redundant per-file linking and unlock cross-core test parallelism. Keep `#[global_allocator]`, process-global state (`set_current_dir`) and tests that saturate or can deadlock a shared global thread pool (such as the global Rayon pool) in standalone binaries. That preserves per-process isolation under `cargo test --workspace`. Where linking still dominates on Linux, consider faster linkers such as `lld` or `mold` (see [references/bun-components.md](references/bun-components.md#the-allocator) for `bun_malloc` allocator-test linker caveats) (D).
 - **Never emit `cargo:rerun-if-changed=<missing-path>` in `build.rs`.** Watching a non-existent optional cache file (such as an optional prebuilt static library) forces Cargo to rerun `build.rs` on every build or check (D). Emit `cargo:rerun-if-changed` only for existing paths; when creation of an optional file matters, watch a narrow existing parent directory that does not hold frequently rewritten build outputs (directory watches scan recursively).
 - **Fail fast on optional-codec mismatches in benchmarks.** When a build supports a compile-time optional native codec fallback, export the active codec as a compile-time constant (for example via `cfg` or `env!`) and have instruction or memory benchmark harnesses refuse mismatched runs rather than silently comparing different codecs.
+- **Enable safe ICF for Rust with `-Cllvm-args=-addrsig`, and cap cold-callsite inlining.** `rustc` does not emit `.llvm_addrsig` by default on any target, so `lld --icf=safe` and `lld-link /OPT:SAFEICF` fold zero Rust monomorphizations without `-Cllvm-args=-addrsig` (harmless on Apple `ld64`) (B). To stop LLVM's default 45-cost inlining into `#[cold]` paths, pass `-Cllvm-args=-inline-cold-callsite-threshold=0` to `rustc` (for ordinary Cargo thin or fat LTO inside `rustc`), or pass `-Wl,-mllvm,-inline-cold-callsite-threshold=0` (Unix LLD) / `/mllvm:-inline-cold-callsite-threshold=0` (`lld-link`) when LLD drives linker-plugin LTO (B: `-0.9 MB` on Linux x86_64, `0` extra hot instructions). Both `-Cllvm-args` and `-mllvm` flags are LLVM-toolchain-specific; verify on each LLVM upgrade.
+- **Speed up local dev builds and keep release paths clean.** On platforms that support it (macOS and Linux ELF; `split-debuginfo = "unpacked"` is unstable on stable Windows MSVC, where the default should stay), set `split-debuginfo = "unpacked"` in dev builds to cut `.rlib` disk writes (D). Raise `[profile.dev.package.<hot-crate>] opt-level = 2` or `3` for hot allocators or codecs, and pass `--remap-path-prefix=$PWD=.` on release builds so binaries do not embed workspace paths (B/D).
+- **Probe installed cross-targets with `rustup target list --installed`.** `rustc --print target-libdir --target <triple>` exits 0 even when `rust-std` is absent (B).
+- **Keep cold hints, `FxHashMap` byte hashing and `Vec` recycling lean.** Mark rare branches with `core::hint::cold_path()` on Rust `>= 1.95` (also `const`); use a `#[cold] #[inline(never)] pub const fn cold() {}` helper only for older MSRVs (D/B). Wrap `rustc_hash::FxHasher` with `#[inline]` on `Hasher::write` and `write_u*` delegating slice hashing to a separate `#[inline(never)]` byte-hashing helper (B: avoided ~300 B per string-keyed map monomorphization in Bun's native build). To reuse a `Vec<T>` allocation as `Vec<U>` without `unsafe`, assert equal size and alignment in a `const` block, `clear()` it, and collect `list.into_iter().filter_map(|_| None).collect()` (relies on stdlib in-place `collect()` specialization; test retained capacity or pointer identity when reuse matters) (B/D).
 
 ### WebAssembly and binary size
 
@@ -47,7 +59,8 @@ Before building or tuning a search engine, an inverted index, a ranking or a bul
 8. **Suppress justified exceptions with `#[expect(lint, reason = "...")]`, not `#[allow]`.** `#[expect]` fails the gate once the suppression stops firing. For crates that need a justified `unsafe` block, set `unsafe_code = "deny"` under `[lints.rust]` and annotate only that block with `#[expect(unsafe_code, reason = "...")]` (`forbid` cannot be overridden) (D).
 9. **Compile every Rust code example written into docs or skills** (via doctests or a quick `rustc` check) so stale syntax or APIs do not ship unverified (D).
 
-- **Avoid `cargo fmt --all` when a repository holds excluded vendored path dependencies.** `cargo fmt --all` formats local path dependencies even when excluded from `[workspace]`, and ones without their own `rustfmt.toml` inherit the workspace settings, breaking upstream-patch parity checks (D). Run plain `cargo fmt` (with `--check` in CI) only when its default selection covers your scope; for a workspace gate, pass repeated `-p <crate>` flags naming every intended first-party member so sibling crates are not silently skipped.
+- **Avoid `cargo fmt --all` when a repository holds excluded vendored path dependencies.** `cargo fmt --all` formats local path dependencies even when excluded from `[workspace]`, and ones without their own `rustfmt.toml` inherit the workspace settings, breaking upstream-patch parity checks (D). Run plain `cargo fmt` (with `--check` in CI) only when its default selection covers your scope; for a workspace gate, pass repeated `-p <crate>` flags naming every intended first-party member so sibling crates are not silently skipped. On nightly `rustfmt`, `rustfmt.toml` `ignore` entries use gitignore semantics, so anchor them with a leading `/` (such as `"/vendor"`, `"/test"`) because a bare name matches at any depth (B).
+- **Enforce strict-provenance and soundness Clippy lints alongside `clippy.toml`.** In `[workspace.lints.clippy]` (set to `warn` in `Cargo.toml` and `-D warnings` in CI per item 6), enable `ptr_as_ptr`, `ptr_cast_constness`, `ref_as_ptr`, `borrow_as_ptr`, `undocumented_unsafe_blocks`, `cast_ptr_alignment`, `transmute_ptr_to_ptr`, `as_ptr_cast_mut`, `mem_forget`, `uninit_vec`, `disallowed_methods`, `disallowed_types`, `disallowed_macros` and `large_types_passed_by_value`; configure `disallowed-methods`, `disallowed-types`, `disallowed-macros` and `pass-by-value-size-limit` in `clippy.toml` (B/D). Keep pure-Rust crates `#![forbid(unsafe_code)]`, and in binary or internal workspaces add `unreachable_pub` and cross-crate dead-`pub` checks such as `cargo hawk check` (B).
 
 - **Isolate FFI `unsafe` in a thin wrapper crate so domain logic stays `#![forbid(unsafe_code)]`**, and hold secret bytes in a non-growable wrapper (reserve exact capacity with `try_reserve_exact` before copying, prevent growth, omit `Clone` and `Debug`, and wipe with `Zeroize::zeroize` on the `Vec` itself in `Drop` so dead-store elimination cannot drop the wipe and spare capacity is cleared safely) (D).
 - **Name the performance lints you want.** `redundant_clone`, `unnecessary_to_owned`, `needless_collect`, `or_fun_call`, `assigning_clones`, `iter_overeager_cloned`, `large_enum_variant` and `large_types_passed_by_value` are not all in Clippy's default set. Count the findings before landing, as in item 7 (B: part of Bun's workspace lints).
