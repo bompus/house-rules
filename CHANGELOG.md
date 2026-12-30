@@ -38,6 +38,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` adds WebAssembly and binary-size rules for unstripped section profiling, compile-time dead-code gating, Brotli-11 wire-size checks, `opt-level = "z"` versus `"s"`, sort monomorphization and no-op clock guards.
 - GitHub Actions guidance adds digest-pinned Playwright containers with `ubuntu-latest` versus `ubuntu-24.04` ABI guidance, and cached, time-boxed `apt-get` with mirror fallback.
 - `hr-lessons-sweep` checks whether a lesson candidate would change an action on a different task and folds duplicates into existing lessons instead of staging new ones.
+- `hr-sqlite` guards virtual-table `LIMIT` and `OFFSET` pushdown behind SQLite `>= 3.46.0` so older builds do not drop rows before residual `WHERE` predicates.
 
 ### Fixed
 

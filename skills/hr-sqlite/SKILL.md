@@ -132,6 +132,17 @@ Work that grows faster than the data:
   Read `colUsed` in `xBestIndex` to know which are wanted; its highest bit stands
   for every column after the first 63 (D). (M: all 512 columns of one row 66 to 4
   million instructions; one column 7 to 14% fewer.)
+- **Guard virtual-table `LIMIT` and `OFFSET` pushdown behind SQLite `>= 3.46.0`.**
+  On SQLite `< 3.46.0` (including Ubuntu 24.04's system SQLite `3.45.1`),
+  SQLite can offer `SQLITE_INDEX_CONSTRAINT_LIMIT` and
+  `SQLITE_INDEX_CONSTRAINT_OFFSET` to `xBestIndex` while residual same-table
+  `WHERE` predicates remain unconsumed. If the virtual table enforces that
+  pushed limit or offset during its scan, it truncates or skips rows before
+  SQLite evaluates the residual predicates, silently dropping matches. Gate
+  pushdown on `sqlite3_libversion_number() >= 3046000`, and push down only when
+  the module enforces every active filter and preserves requested order. Set
+  `omit` on any `OFFSET` the module applies itself so SQLite does not skip rows
+  twice (D).
 
 ## Store less
 
