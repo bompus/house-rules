@@ -248,7 +248,7 @@ Land through the repository's required path; never bypass checks. Landed means a
 
 Never reset, stash, switch or merge-commit a checkout to make it match the default. Fast-forward one that is on the default branch, strictly behind, not mid-operation and has no uncommitted tracked changes with `git merge --ff-only <sha>`; another session using it is no reason to wait. Leave any other, report its path and reason, and do not ask.
 
-When a change alters what the project says about itself (scope, platforms, defaults, limits, counts), search README, metadata, docs, graphics, help text and the hosted description, topics and social preview for the old claim, and fix each hit or say why it stays, before the pull request. Before a pull request that changes such a claim, integration, updating a default checkout, deleting a landed branch or the first publish step of a version bump, read [the landing procedure](references/landing.md).
+When a change alters what the project says about itself (scope, platforms, defaults, limits, counts), search README, metadata, docs, graphics, help text and the hosted description, topics and social preview for the old claim, and fix each hit or say why it stays, before the pull request. Before a pull request that changes such a claim, integration, updating a default checkout, deleting a landed branch, a new hostname or the first publish step of a version bump, read [the landing procedure](references/landing.md).
 
 ## Cleanup
 
