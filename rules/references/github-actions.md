@@ -107,8 +107,13 @@ installed:
   `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
   dominates wall time. Because `cargo nextest run` skips doctests, keep a
   companion `cargo test --doc` step with the same package and feature flags when
-  the suite has doctests. Make poll and retry timers configurable in tests (for
-  example, 1 to 2 seconds instead of literal 60-second wall-clock sleeps).
+  the suite has doctests. Because nextest runs each test in its own OS process
+  concurrently, an in-process `static Mutex` no longer serializes
+  timing-sensitive or shared-resource tests. Configure `.config/nextest.toml`
+  with `[test-groups.<name>]` (`max-threads = 1`) and
+  `[[profile.default.overrides]]` (`filter` and `test-group`) instead. Make poll
+  and retry timers configurable in tests (for example, 1 to 2 seconds instead of
+  literal 60-second wall-clock sleeps).
 
 ### Publishing to a package registry
 
