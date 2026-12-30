@@ -37,9 +37,18 @@ A bug regression test must fail on the pre-fix code for the intended reason,
 then pass after the fix. One that never demonstrably failed proves the mock, not
 the fix. When the fix has several essential parts, such as two conditions, remove each
 part alone and confirm a test fails: reverting the whole fix can pass this check with one
-part untested. One regression at the owning boundary covers the bug; don't replay it
+part untested. Verify that OS, cache or build fast paths do not bypass the code under
+test. One regression at the owning boundary covers the bug; don't replay it
 at every layer it crosses. For a sequence `hr-ordering-tests` found, that
 regression is the named test beside its enumeration.
+
+When a test spawns a subprocess, drain `stdout`, `stderr` and process exit
+concurrently (for example with `Promise.all`) so full OS pipe buffers cannot
+deadlock. Assert `stdout` or `stderr` before the exit code, and include captured
+output in the exit-code failure message so failures print diagnostics even when
+the output check passes. Register cleanup of temporary files, servers or
+fixtures (`using`, `try...finally`, `afterEach`) before assertions so failed
+tests do not leak on persistent runners.
 
 When a test separates two states, such as fixed and unfixed or live source and
 fallback, name the ruled-out state first. At least one assertion must be false

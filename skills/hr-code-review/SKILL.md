@@ -120,6 +120,12 @@ structure or maintainability.
 
 Every finding cites a location and the standard or requirement it rests on, and states a concrete consequence. Mark missing evidence and unassessed requirements instead of claiming a pass.
 
+For a bug fix, check sibling sites in the codebase (sync and async twins, fast
+and slow paths, POSIX and Windows backends) for the same defect. Treat a
+refactor as behavior-changing until tests or call-site equivalence confirm it
+preserves behavior. When a change needs a paragraph-long comment to excuse a
+workaround, prefer fixing the underlying code.
+
 Only three things block the pull request: a defect the change introduces or worsens, an unmet requirement of the requested change, or missing required verification. Report hardening of existing or adjacent logic as a non-blocking follow-up note.
 
 ### 5. Aggregate

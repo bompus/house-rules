@@ -42,6 +42,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - GitHub Actions guidance adds parallel Linux Rust CI job splitting and scopes `cargo-nextest` retries to named timing- or residency-sensitive overrides instead of suite-wide `--retries`.
 - `hr-rust` adds traps for missing `cargo:rerun-if-changed` paths, optional-codec benchmark guards, `cargo fmt --all` with excluded vendored crates, and `bun_malloc` debug residency flakes under `mold`.
 - `hr-perf-simplify` and GitHub Actions guidance point Rust performance and CI work at `hr-rust`'s Bun-first checks, and GitHub Actions adds host-only `RUSTUP_TOOLCHAIN` pinning, guarded `actions/cache/restore` + `save` for built CI tools, native problem matchers and zero-install source lints.
+- `hr-test-audit`, `hr-code-review` and `hr-writing-for-agents` guard against hidden test failures, subprocess deadlocks, incomplete sibling-site bug fixes, unverified refactors and mid-edit import-pruning hooks.
 
 ### Fixed
 
