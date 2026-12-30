@@ -112,27 +112,31 @@ installed:
   browsers and OS libraries, while the project still installs its Playwright
   package. On macOS, Windows or host-only Linux jobs, cache browsers at the
   platform default (`~/.cache/ms-playwright` on Linux) with SHA-pinned
-  `actions/cache`, keyed on OS, architecture and lockfile hash. Host-only Linux
-  jobs still need `install --with-deps` for OS packages.
+  `actions/cache`, keyed on OS, architecture and lockfile hash. After restoring
+  the cache, run the project-pinned `playwright install` for the required
+  browsers, adding `--with-deps` on host-only Linux.
 
   Watch the runner ABI when pairing `-noble` (Ubuntu 24.04, glibc 2.39) with
   `ubuntu-latest` (Ubuntu 26.04, newer glibc and newer database packages such as
   PostgreSQL 18). Native binaries built on `ubuntu-latest` can fail to load
   inside `-noble`, while `ubuntu-24.04` runners ship older database packages
   (such as PostgreSQL 16 and SQLite 3.45). Keep database and service jobs on
-  `ubuntu-latest`, and isolate the browser job on `ubuntu-24.04` when native FFI
-  binaries must match the `-noble` container.
+  `ubuntu-latest`. Build native FFI binaries consumed inside `-noble` on
+  `ubuntu-24.04` (or against a glibc 2.39 sysroot), and put the browser job on
+  `ubuntu-24.04` when it compiles them itself.
 
 - **Cache and time-box `apt-get` when a CI job genuinely needs apt packages.**
   Stage completed `.deb` files from `/var/cache/apt/archives` in a
   runner-writable directory, excluding root-owned `partial/` and `lock`. Cache
   that directory with SHA-pinned `actions/cache`, keyed on runner OS, Ubuntu
-  release, architecture and package list, and restore `.deb` files before
-  installing. Wrap `apt-get update` and `apt-get install --download-only` in a
-  bounded timeout (such as `timeout 90`) before installing locally, so a timeout
-  cannot interrupt `dpkg` configuration. When `azure.archive.ubuntu.com` stalls,
-  fall back to a secondary mirror such as
-  `https://mirrors.edge.kernel.org/ubuntu`.
+  release, architecture and resolved package versions (dependencies included).
+  Use OS, release, architecture and package names as a restore prefix so updates
+  save a fresh cache while reusing unchanged archives, and restore `.deb` files
+  before installing. Wrap `apt-get --error-on=any update` and
+  `apt-get install --download-only` in a bounded timeout (such as `timeout 90`)
+  before installing locally, so a timeout cannot interrupt `dpkg` configuration.
+  When `azure.archive.ubuntu.com` stalls, fall back to a secondary mirror such
+  as `https://mirrors.edge.kernel.org/ubuntu`.
 - **Cache verified benchmark baselines with SHA-pinned `actions/cache`.** Key
   prebuilt benchmark base libraries on OS, architecture, base commit SHA,
   toolchain version hash (such as `rustc --version`) and build configuration
