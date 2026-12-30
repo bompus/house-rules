@@ -48,6 +48,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - GitHub Actions guidance gates `pull_request` on fast Linux and regression checks, moves slow cross-platform matrices to default-branch pushes, manual dispatch and release tags, and aligns required status checks with `pull_request` jobs.
 - GitHub Actions, `hr-rust` and repository-work guidance add trusted default-branch baseline cache seeding, overlapped digest-pinned container pulls, nextest slow-test prioritization, single-file test splitting, per-worktree `CARGO_TARGET_DIR` isolation, `[profile.quick]` functional loops and hot-file PR sequencing.
 - `hr-rust` adds build profiling before linker or cache tuning, opt-in `sccache` worktree tradeoffs, `rust-lld` and `--no-fork` linker measurement, local `cargo-nextest` runs, artifact-identity trial checks, cross-worktree native-addon caching, isolated build-wrapper tests, and mixed-crate LTO, buffer-transfer and main-thread profiler rules.
+- Release batching requires checking and updating pinned CI workflows, container images, runtimes, toolchains and build tools alongside package dependencies before every release commit, and re-running affected benchmarks when compiler, runtime or linker updates change measured behavior.
 
 ### Fixed
 

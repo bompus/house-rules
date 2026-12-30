@@ -7,7 +7,7 @@ wrong or stale claim. Record there too what was checked and what changed.
 - **README:** the root README and package READMEs match the code that ships.
 - **Supporting docs:** every page the release affects is right, and new behavior has a page or section.
 - **Benchmarks:** published figures, charts and compared versions come from a run that still holds.
-- **Dependencies:** each update, open update pull request and audit finding is landed, or kept back with a reason.
+- **Dependencies and tooling:** each dependency, pinned runtime, CI workflow, container and build-tool update, open update pull request and audit finding is landed, or kept back with an explicit recorded reason.
 - **Documentation site:** its own text, examples and demos match, not only the pages it copies from the repository.
 
 After the release commit lands and before the tag, confirm that the live documentation
@@ -40,22 +40,41 @@ baseline, so say that and treat the publish as its first release. The
 recommendation is not permission to tag, publish or announce, and it does not
 hold a ready batch for unrelated work.
 
-Before every version bump, check for updated dependencies, open Dependabot or
-Renovate alerts and pull requests, and run each package manager's own
-vulnerability audit (`bun audit`, `npm audit`, `cargo audit`, or the ecosystem
-equivalent) across shipped, development and benchmark or comparison manifests.
-Do not rely on forge security alerts alone: they can miss lockfiles or
-ecosystems that the package manager's audit catches. Record the findings and
-land or explicitly defer each required update before cutting the release commit.
+Before every release or version bump (public or private, across every ecosystem),
+check and update package dependencies (`package.json` and lockfiles, `Cargo.toml`
+and `Cargo.lock`, `go.mod`, `composer.json` and `composer.lock`, `pyproject.toml`
+and `uv.lock`, `.csproj` or the ecosystem equivalent), review open Dependabot or
+Renovate alerts and pull requests, and run each package manager's own vulnerability
+audit (`bun audit`, `npm audit`, `cargo audit` or the ecosystem equivalent) across
+shipped, development and benchmark or comparison manifests. Do not rely on forge
+security alerts alone: they can miss lockfiles or ecosystems that the package
+manager's audit catches.
+
+At the same point, check and update pinned build, CI, runtime and host tooling used
+to build or verify the release:
+
+- Pinned GitHub Actions, CI workflows and workflow tool pins (such as installer-action
+  tool versions).
+- Pinned container images in workflows and `Dockerfile*` (such as Playwright or runtime
+  test containers).
+- Toolchain and runtime version pins (`rust-toolchain.toml`, `packageManager`,
+  `engines`, `.tool-versions`, `.nvmrc` or equivalent).
+- Pinned linters, formatters, compilers, linkers and host build tools used to build or
+  verify the release.
+
+Record what was checked and land each dependency or tooling update before cutting the
+release commit, or defer an item only with an explicit recorded reason approved by the
+user in the task plan. Never leave a known high or critical vulnerability or a stale
+benchmark or claim unaddressed.
 
 Before cutting the release commit, re-run existing benchmarks (and any
-comparison or correctness screens) whenever an updated dependency, runtime,
-benchmark harness or compared competitor dependency could affect published
-metrics, and land the refreshed evidence first. Strictly CI, lint or
-formatter-only bumps that cannot affect runtime or benchmark behavior do not
-require a benchmark rerun. Where a rerun needs separate authorization, record
-the stale metrics as an unresolved accuracy blocker rather than publishing them
-unchecked.
+comparison or correctness screens) whenever an updated dependency, compiler,
+runtime, linker, benchmark-affecting tool, benchmark harness or compared
+competitor dependency could affect published metrics, and land the refreshed
+evidence first. Strictly CI, lint or formatter-only bumps that cannot affect
+runtime or benchmark behavior do not require a benchmark rerun. Where a rerun
+needs separate authorization, record the stale metrics as an unresolved accuracy
+blocker rather than publishing them unchecked.
 
 Before any release or public announcement, audit every public-facing
 material against the intended revision or artifact and current verified state:
