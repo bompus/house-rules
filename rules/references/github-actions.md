@@ -115,11 +115,13 @@ linkers, see `hr-rust` when installed:
   with `if: steps.<id>.outputs.cache-hit != 'true'`, so a later lint failure
   does not skip saving the built binary.
 - **Prefer native CI annotations and zero-install source lints.** Commit a small
-  GitHub problem-matcher JSON (such as for `rustc` and `clippy`) or pass native
-  annotation flags (such as `oxlint --format=github`) instead of adding
-  third-party annotation actions. Run fast source-tree lints that need no full
-  build or package install in their own path-filtered job so violations report
-  in seconds.
+  GitHub problem-matcher JSON (such as for `rustc` and `clippy`) and register it
+  after checkout before running the lint
+  (`echo '::add-matcher::.github/rust-matcher.json'`), or pass native annotation
+  flags (such as `oxlint --format=github`) instead of adding third-party
+  annotation actions. Run fast source-tree lints that need no full build or
+  package install in their own path-filtered job so violations report in
+  seconds.
 - **Run Linux Playwright suites in a digest-pinned container instead of
   `playwright install --with-deps`.** Avoid downloading dozens to hundreds of
   Ubuntu `.deb` packages on every CI run, where `azure.archive.ubuntu.com` can
