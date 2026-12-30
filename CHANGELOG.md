@@ -35,6 +35,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Durable notes guidance puts reusable catalogs, inventories, structured research and lasting decisions in remote-backed repositories, keeps large binaries, licensed third-party assets, secrets and live databases in encrypted backups, reserves the local notes directory for ephemeral work and checks remote push or backup coverage before closing or handing off.
 - End-of-reply checks explicitly reapply after completing an approved or selected option rather than ending on a prose next step, and `question-cards` stays immediately after `Offers` under `coreFirst`.
 - GitHub Actions and `hr-rust` add a CI speedup checklist covering `[profile.test]`, PR builds without cross-crate LTO, path-filtered and targeted PR matrices, SHA-pinned caching, uncached releases, public self-hosted runner bans, consolidated test binaries and configurable timers.
+- `hr-rust` adds WebAssembly and binary-size rules for unstripped section profiling, compile-time dead-code gating, Brotli-11 wire-size checks, `opt-level = "z"` versus `"s"`, sort monomorphization and no-op clock guards.
 
 ### Fixed
 

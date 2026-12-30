@@ -1,6 +1,6 @@
 ---
 name: hr-rust
-description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and the Rust codecs, allocator, parsers and lint tool that Bun built. Use when configuring Cargo profiles or lints, porting code to Rust, optimizing latency/RAM/size, choosing a codec, parser or allocator, or binding a cdylib.
+description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and the Rust codecs, allocator, parsers and lint tool that Bun built. Use when configuring Cargo profiles or lints, porting code to Rust, optimizing latency, RAM or native/WASM size, choosing a codec, parser or allocator, or binding a cdylib.
 ---
 
 # Rust builds and performance
@@ -29,6 +29,14 @@ Before building or tuning a search engine, an inverted index, a ranking or a bul
 - **After a new stable minor version, compare it with the old one where speed matters.** Install the old version beside it (`rustup toolchain install <old> --profile minimal`), build one commit with `cargo +<old>` and `cargo +stable` in the same profile into separate `--target-dir` folders, and run the project's benchmark on both by turns. Compare speed, peak memory, binary size and compile time, and settle a loss before you pin the new version (D).
 - **Optimize Rust test builds with `[profile.test]`** (`opt-level = 1` or `2` and `debug = "line-tables-only"` in `Cargo.toml`). Measure `opt-level = 1` against `2` on compile plus run total time. This preserves the `dev` defaults `debug-assertions = true` and `overflow-checks = true` while optimizing heavy property, fuzz and memory tests to avoid debug-mode CI timeouts (D).
 - **Consolidate standalone `tests/*.rs` integration test binaries into one binary** (keeping `#[global_allocator]` or other process-global tests separate) to eliminate redundant per-file linking and unlock cross-core test parallelism. Where linking still dominates on Linux, consider faster linkers such as `lld` or `mold` (D).
+
+### WebAssembly and binary size
+
+- **Profile unstripped WASM before tuning compiler flags.** Build with `CARGO_PROFILE_<PROFILE>_STRIP=none` (profile name in uppercase, hyphens replaced with `_`) so the linker keeps the WASM `name` custom section (section 0). Inspect section 0 and the code section (section 10) per function and crate before changing flags (D).
+- **Gate dead code at compile time, not runtime.** `cfg!` evaluates to a `bool` after both branches type-check, whereas `#[cfg(not(target_family = "wasm"))]` omits gated items and native-only dependency subtrees (compression, thread pools, `mmap`, bitpacking) before codegen (D). In a WASM search library, `if cfg!(target_family = "wasm")` checks and empty `&[]` slices still left dead code across non-inlined callees, `&dyn Fn` trait objects, helper closures and generic enum arms (M).
+- **Judge WASM size tools by compressed wire bytes (Brotli-11), not raw `.wasm`.** Measure Brotli-11 wire bytes before adding a Binaryen build dependency, because raw `.wasm` cuts do not guarantee compressed wire savings. On a Rust search library compiled to WASM, `wasm-opt -Oz` shrank raw `.wasm` by over 10%, mostly via LEB128 index compaction, while saving about 1% or slightly growing Brotli-11 (M).
+- **Benchmark `opt-level = "z"` against `"s"` on real runtime workloads, not size or compile time alone.** Switching from `"s"` to `"z"` can cut wire bytes and compile time, while slowing hot loops. On a Rust search library compiled to WASM, `"z"` added `+25%` to `+55%` indexing and query latency, whereas pruning dead code at `"s"` beat `"z"` on both size and latency (M).
+- **Watch `core::slice::sort` monomorphization bloat and no-op platform guards across native, mobile and WASM targets.** As in item 28, unique comparator closures can stamp out separate `driftsort` or `ipnsort` copies (D). On a pruned search library binary, individual copies added about 4 to 8 KiB each and combined to 15% to 20% of the binary (M). Share comparator helpers or sort keys, and use `#[cfg]` to compile out no-op timeout or clock wrappers on targets without a clock (D).
 
 ## Lints, `unsafe`, and examples
 
