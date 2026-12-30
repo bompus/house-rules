@@ -70,6 +70,18 @@ installed:
 - **Split monolithic serial jobs into parallel jobs.** Separate fast lint and
   typecheck jobs from slow native builds or database suites so failures report
   early.
+- **Path-filter heavy jobs without breaking required checks.** Skip native
+  build, browser and cross-platform jobs on docs-only pull requests so routine
+  doc edits stay fast. A workflow-level `paths` filter leaves required status
+  checks pending, so use a lightweight gate job or step-level path check when a
+  check is required.
+- **Keep cross-platform PR matrices targeted.** Avoid repeating
+  platform-independent fuzz, property and memory suites across every slow
+  runner on every pull request. Run the full suite on fast Linux on pull
+  requests, and run targeted build, FFI and OS-sensitive tests (`mmap`, file
+  locks, paths, daemon lifecycle) on macOS and Windows. Run the full
+  cross-platform suite on pushes to the default branch and in release
+  workflows.
 - **Separate PR check profiles from release profiles.** Use a fast profile
   without cross-crate LTO (such as a Cargo `quick` profile) for native PR
   functional and FFI checks. Reserve fat-LTO `--release` builds for publish,
@@ -90,8 +102,8 @@ installed:
   verify the restored SHA-256 before use.
 - **Use prebuilt test runners and configurable test timers.** Install prebuilt
   `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
-  dominates wall time. Use configurable test timers instead of literal
-  60-second wall-clock sleeps.
+  dominates wall time. Make poll and retry timers configurable in tests (for
+  example, 1 to 2 seconds instead of literal 60-second wall-clock sleeps).
 
 ### Publishing to a package registry
 
@@ -190,8 +202,9 @@ comment can start, check four paths:
 Report a problem only with the whole path from outsider to effect. A plain
 `pull_request` run from a fork has a read-only token and no secrets, unless a
 private repository's Actions settings send them, and numbers, SHAs and repository
-names in `${{ }}` are not free text. A self-hosted runner is
-the exception: any outsider code that runs on it is a risk, whatever the token.
+names in `${{ }}` are not free text. Never attach self-hosted runners to public
+repositories because fork pull requests can run untrusted code on them,
+whatever the token.
 
 ### Forks and notifications
 
