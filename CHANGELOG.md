@@ -10,7 +10,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- Landing guidance requires verifying newly created DNS hostnames against authoritative or public DNS before probing through the local resolver, so an early `NXDOMAIN` does not poison LAN caches for the zone's negative TTL.
+- Landing guidance requires verifying newly created or rerouted DNS hostnames against the serving authoritative nameserver for the expected record type and target before probing through recursive or local resolvers, preventing negative-TTL cache poisoning and stale-route checks.
 - The `design-audiences` modifier moves its detailed MCP and agent-tool rules into a reference that asks tools to name the bad field, rule, accepted form and next step without echoing values that may carry secrets, judge MCP tools by their served compact schema and opening preview, and separate hard admission limits from inline delivery budgets.
 - Agents are told to ask only what is yours to decide, to say how each option works and what it costs or interrupts, and to leave routine run settings and internal names out of questions.
 - `hr-benchmarking` compares speed only at the same memory speed, repeats runs slowed by heat, tells mapped file pages from a program's own memory, and stops counting held-out cases that were used to choose a setting.
