@@ -205,9 +205,10 @@ comment can start, check four paths:
 Report a problem only with the whole path from outsider to effect. A plain
 `pull_request` run from a fork has a read-only token and no secrets, unless a
 private repository's Actions settings send them, and numbers, SHAs and repository
-names in `${{ }}` are not free text. Never attach self-hosted runners to public
-repositories because fork pull requests can run untrusted code on them,
-whatever the token.
+names in `${{ }}` are not free text. Never attach self-hosted runners to public repositories because fork pull
+requests can run untrusted code on them. Any untrusted or outsider code running
+on a self-hosted runner is also a risk in private repositories, whatever the
+token or secrets setting.
 
 ### Forks and notifications
 
