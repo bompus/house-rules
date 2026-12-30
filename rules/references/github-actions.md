@@ -64,8 +64,8 @@ that addresses a measured or operational need.
 
 Where CI runs are slow, structure jobs, workflow environment and caches to
 avoid redundant work while keeping release builds clean. For Rust Cargo
-profiles, test-binary consolidation and Linux linkers, see `hr-rust` when
-installed:
+profiles, Bun-first prior-art checks, test-binary consolidation and Linux
+linkers, see `hr-rust` when installed:
 
 - **Split monolithic serial jobs into parallel jobs.** Separate fast lint and
   typecheck jobs from slow native builds or database suites so failures report
@@ -104,6 +104,22 @@ installed:
   `cache-on-failure: true`, and explicit `workspaces` if excluded sub-workspaces
   exist). Set `CARGO_INCREMENTAL: "0"` in workflow `env` to shrink caches and
   override any profile `incremental = true` without slowing local builds.
+- **Avoid wasted toolchain downloads and lost tool-binary caches.** When
+  `rust-toolchain.toml` lists cross-compilation targets, pin `RUSTUP_TOOLCHAIN`
+  to the same channel in host-only Rust lint or format jobs and install only the
+  needed host components so `rustup` skips unused target stdlibs. In non-release
+  workflows, for custom lint or check binaries every pull-request author may
+  read, restore with SHA-pinned `actions/cache/restore` (keyed on tool source,
+  dependencies, toolchain and runner platform), guard both the build step and
+  SHA-pinned `actions/cache/save` (using `steps.<id>.outputs.cache-primary-key`)
+  with `if: steps.<id>.outputs.cache-hit != 'true'`, so a later lint failure
+  does not skip saving the built binary.
+- **Prefer native CI annotations and zero-install source lints.** Commit a small
+  GitHub problem-matcher JSON (such as for `rustc` and `clippy`) or pass native
+  annotation flags (such as `oxlint --format=github`) instead of adding
+  third-party annotation actions. Run fast source-tree lints that need no full
+  build or package install in their own path-filtered job so violations report
+  in seconds.
 - **Run Linux Playwright suites in a digest-pinned container instead of
   `playwright install --with-deps`.** Avoid downloading dozens to hundreds of
   Ubuntu `.deb` packages on every CI run, where `azure.archive.ubuntu.com` can

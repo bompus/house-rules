@@ -186,7 +186,10 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    [Web delivery and toolchain currency](references/web-delivery-and-tooling.md).
    For other stacks, audit compiler/linker profiles, runtime flags,
    allocator/compression defaults and current stable toolchain releases against
-   official docs and release notes—never from stale memory. Skip web delivery on
+   official docs and release notes—never from stale memory. On Rust codebases,
+   check `hr-rust` and its `oven-sh/bun` reference for prior-art patterns, Cargo
+   profiles, lints and allocator or codec choices, verifying stable-Rust
+   applicability and measuring before adopting. Skip web delivery on
    non-web repos and state why.
 
 Done when every applicable track has file-and-line findings or an explicit
