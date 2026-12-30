@@ -98,11 +98,14 @@ installed:
   `~/.cache/ms-playwright` (or the platform default on macOS and Windows), keyed
   on OS, architecture and lockfile hash. Still run `install --with-deps` for OS
   packages. Key prebuilt benchmark base libraries on OS, architecture, base
-  commit SHA and a toolchain version hash (such as `rustc --version`), and
-  verify the restored SHA-256 before use.
+  commit SHA, toolchain version hash (such as `rustc --version`) and build
+  configuration (target, profile, features and compiler flags). Verify the
+  restored file's SHA-256 before use.
 - **Use prebuilt test runners and configurable test timers.** Install prebuilt
   `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
-  dominates wall time. Make poll and retry timers configurable in tests (for
+  dominates wall time. Because `cargo nextest run` skips doctests, keep a
+  companion `cargo test --doc` step with the same package and feature flags when
+  the suite has doctests. Make poll and retry timers configurable in tests (for
   example, 1 to 2 seconds instead of literal 60-second wall-clock sleeps).
 
 ### Publishing to a package registry
