@@ -226,6 +226,25 @@ const SECTIONS = [
       /single runs on Node/,
     ],
   },
+  {
+    heading: "Design audiences",
+    modifier: "design-audiences",
+    reference: "design-audiences.md",
+    excerpt: [
+      /users, then agents, then developers/,
+      /never at the cost of security, validation or a stated requirement/,
+      /no interactive prompts/,
+      /parseable output/,
+      /expected or recoverable condition/,
+    ],
+    full: [
+      /users, then agents, then developers/,
+      /no interactive prompts and parseable output/,
+      /without echoing values that may carry secrets/,
+      /served `tools\/list` and the client's compacted preview/,
+      /Separate admission limits/,
+    ],
+  },
 ];
 const modifiers = SECTIONS.flatMap((s) => (s.modifier ? [s.modifier] : []));
 const MAX_EXCERPT_BYTES = 1650;
