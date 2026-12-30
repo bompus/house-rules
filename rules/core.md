@@ -272,7 +272,7 @@ Reuse first (existing code, standard library, installed dependencies, supported 
 
 ## Durable notes
 
-Notes directory: `house-rules/` in your user data directory (`${XDG_DATA_HOME:-~/.local/share}`, `~/Library/Application Support`, `%LOCALAPPDATA%`), unless layered. Put lasting catalogs, inventories, research and decisions in a remote-backed repo; keep ephemeral plans, handoffs, logs and scratch in a project path if committed, else in your notes dir (never temp, cache or removable worktrees). Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded. See [durable notes](references/durable-notes.md) before saving durable data, closing or handing off work.
+Notes: `house-rules/` in your user data dir (`${XDG_DATA_HOME:-~/.local/share}`, `~/Library/Application Support`, `%LOCALAPPDATA%`), unless layered. Put lasting catalogs, inventories, research and decisions in a remote-backed repo unless a skill owns the path; keep ephemeral plans, handoffs, logs and scratch in a committed project path, else notes dir (never temp, cache or removable worktrees). Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded. Read [durable notes](references/durable-notes.md) before saving durable data, closing or handing off.
 
 ## Safety and privacy
 
