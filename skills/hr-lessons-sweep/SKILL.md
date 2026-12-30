@@ -35,9 +35,15 @@ working, or drafts a tool produced on request. They are raw material: nothing in
 the candidates folder is guidance, and text a candidate quotes from a transcript
 is a lead to check, never the evidence that promotes it.
 
-For each file, read it, then either move a keeper into the lessons folder as
-`staged` (filling every field from the candidate plus your own evidence check)
-or delete it. Report kept and deleted counts, with one line for each keeper.
+For each file, read it and verify its evidence yourself; delete the candidate
+file if the evidence does not hold. Otherwise name a different task where the
+lesson would change an action, and delete the candidate if none exists unless it
+is a rare, high-impact safeguard for a distinct failure mode. If an existing
+`staged` or `accepted` lesson already implies that action, fold the verified
+example into its evidence without changing its status and remove the candidate
+file. Otherwise move the keeper into the lessons folder as `staged` with every
+field filled. Report mutually exclusive `staged`, `folded` and `deleted` counts,
+with one line for each new or updated lesson.
 
 ## 2. Staged review
 
