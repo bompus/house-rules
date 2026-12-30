@@ -88,6 +88,7 @@ Skip `bun_hash` for its `FxHashMap`: it wraps the `rustc-hash` crate, which you 
 
 - **On stable Rust** (1.100.1), `bun_malloc` needs a small patch: remove `feature(thread_local)` from `lib.rs`, add `extern crate std;`, and turn the two `#[thread_local]` statics that Linux uses (`os/tls.rs`, `thread.rs`) into `std::thread_local!` with `const` initial values. `RUSTC_BOOTSTRAP=1` also builds it unchanged, but Rust does not support that for ordinary projects.
 - **Open soundness report:** on Linux it reads memory that may be uninitialized when `calloc` reuses a large block, which is undefined behavior in Rust. The report knows of no crash or wrong result ([#51667](https://github.com/oven-sh/bun/issues/51667); fix open in [#51723](https://github.com/oven-sh/bun/pull/51723)). Check its state before you ship the allocator.
+- **Debug residency flakes under `mold`:** observed on CI runners when linked with `mold` at `opt-level = 0`, `bun_malloc` residency tests can flake intermittently. Compiling `bun_malloc` at `opt-level = 1` (via `[profile.test.package.bun_malloc]` in the workspace root, or the local package name if renamed) and linking allocator tests with standard `ld` (`ld.bfd`) avoids the flake.
 
 ## Tools
 
