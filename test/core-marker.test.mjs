@@ -175,6 +175,38 @@ test("the text-only questions section is core, so coreFirst keeps it beside the 
   );
 });
 
+test("the question-cards section is core, so coreFirst keeps it immediately after Offers even when a layer replaces Offers", (t) => {
+  const dir = scratch(t, "core-marker-question-cards-");
+  mkdirSync(join(dir, "rules"));
+  writeFileSync(
+    join(dir, "rules", "offers.md"),
+    "---\nreplaces: Offers\n---\n\n## Offers\n\nCustom offer format.\n",
+  );
+  const config = {
+    modifiers: ["coded-offers", "question-cards", "shared-host-load"],
+    coreFirst: true,
+    skills: { include: [] },
+  };
+  const { parts, rules } = composeConfiguration(config, dir);
+  const names = order(parts);
+  const core = coreOf(parts);
+  assert.ok(core.includes("Offers") && core.includes("Question cards"));
+  assert.equal(
+    names.indexOf("Question cards"),
+    names.indexOf("Offers") + 1,
+    "Question cards stays immediately after Offers under coreFirst",
+  );
+  assert.ok(
+    names.findLastIndex((h) => core.includes(h)) < names.findIndex((h) => !core.includes(h)),
+    "every core section, Question cards included, comes before every other section",
+  );
+  assert.match(rules, /immediately after completing an approved or selected option/);
+  assert.match(rules, /Never end a completed step by stating a ready next step in prose/);
+  assert.match(rules, /One card question per offer question/);
+  assert.match(rules, /Each description gives the whole option/);
+  assert.match(rules, /Use multi-select when options combine; without multi-select/);
+});
+
 test("composing text-only questions with another question choice stops before any output", (t) => {
   const dir = scratch(t, "core-marker-text-only-conflict-");
   for (const other of ["model-default-questions", "coded-offers", "question-cards"]) {

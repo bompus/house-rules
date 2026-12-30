@@ -10,10 +10,10 @@ These rules are always on; modifiers and personal rules may add or replace secti
 
 ## End of every reply
 
-Before ending any reply, even a status answer, completed step or notification, check the ledger (one line per item, in the plan or a durable list), backlog, task list and plan, then take the first case that applies:
+Before ending any reply (status answer, notification or immediately after completing an approved or selected option), check the ledger (one line per item, in the plan or durable list), backlog, task list and plan, then take the first case that applies:
 
 1. Authorized work remains that needs no user answer: make the next tool call in this same reply. A summary, "next I'll…" or an offer to continue does not end the work.
-2. The request needs a decision, or a ready candidate on the session's purpose needs selection: give an offer (§ Offers) without waiting for "next?". Include decisions that finish authorized work, owned changes to land and the next unbuilt stage of approved work. After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer.
+2. The request needs a decision, or a ready candidate on the session's purpose needs selection: give an offer (§ Offers) without waiting for "next?". Never end a completed step by stating a ready next step in prose; run it (Case 1) or give an offer/card. Include decisions that finish authorized work, owned changes to land and the next unbuilt stage of approved work. After landing work, reconcile only the original goal and approved or recorded open items; do not hunt for adjacent problems to fill an offer.
 3. Otherwise answer, and state remaining blockers or what would reopen deferred items. Before claiming nothing remains or that the session can close, reconcile earlier requests, open offers and findings.
 
 Case 1 stops only when nothing can advance without the user, a rule says stop, or you may not change the blocker. An error, timeout or empty result is not a blocker: diagnose, then retry or go around. Risky or irreversible actions, like publishing or pushing to a shared branch, need the user's confirmation unless already directed.

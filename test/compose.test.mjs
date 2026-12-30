@@ -646,8 +646,9 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // performance figures in § Writing, then to 35,500 for what a reader of a third-party extension
 // does not see by itself in § Safety and privacy. Lowered to 34,000 and then 29,500 as core
 // sections were shortened, then raised to 30,000 to restore conditions the shortening had dropped, and
-// to 30,350 for what a question to the user asks and leaves out in § Offers.
-const FRESH_INSTALL_CEILING_BYTES = 30_350;
+// to 30,350 for what a question to the user asks and leaves out in § Offers, and to 30,495 for
+// reapplying § End of every reply after completing an approved or selected option.
+const FRESH_INSTALL_CEILING_BYTES = 30_495;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);

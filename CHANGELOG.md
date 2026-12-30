@@ -32,6 +32,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Agents check already-owned resources and their reuse or license rights, free alternatives and independent implementation before recommending a paid resource, and get explicit approval before spending.
 - `hr-rust` adds seeded hostile-caller differential fuzzing for ports, secret-buffer zeroing and FFI `unsafe` isolation, and updates Bun's Rust component table through `webcrypto` and `StringDecoder`.
 - Durable notes guidance puts reusable catalogs, inventories, structured research and lasting decisions in remote-backed repositories, keeps large binaries, licensed third-party assets, secrets and live databases in encrypted backups, reserves the local notes directory for ephemeral work and checks remote push or backup coverage before closing or handing off.
+- End-of-reply checks explicitly reapply after completing an approved or selected option rather than ending on a prose next step, and `question-cards` stays immediately after `Offers` under `coreFirst`.
 
 ### Fixed
 
