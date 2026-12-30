@@ -181,10 +181,11 @@ linkers, see `hr-rust` when installed:
   toolchain version hash (such as `rustc --version`) and build configuration
   (target, profile, features and compiler flags). Seed immutable release and
   benchmark baseline caches from trusted default-branch pushes or manual
-  dispatch rather than only pull-request merge refs, because PR-scoped caches
-  miss on every new pull request and repeatedly rebuild the same baseline.
-  Verify the restored file's exact key, metadata and SHA-256 before use, and
-  never consume an untrusted PR-built cache artifact.
+  dispatch run on the default-branch ref rather than only pull-request merge
+  refs, because PR-scoped and feature-branch caches miss on sibling pull
+  requests and repeatedly rebuild the same baseline. Verify the restored file's
+  exact key, metadata and SHA-256 before use, and never consume an untrusted
+  PR-built cache artifact.
 - **Eliminate single-file bottlenecks in parallel test runners.** Focus CI
   optimization on jobs that sit on or tie the critical path rather than
   already-faster sibling jobs. When one large test file runs serially on one of
