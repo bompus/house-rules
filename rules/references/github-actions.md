@@ -95,14 +95,49 @@ installed:
   `cache-on-failure: true`, and explicit `workspaces` if excluded sub-workspaces
   exist). Set `CARGO_INCREMENTAL: "0"` in workflow `env` to shrink caches and
   override any profile `incremental = true` without slowing local builds.
-- **Cache browsers and verified benchmark baselines with SHA-pinned
-  `actions/cache`.** Cache Playwright browsers at Linux's default
-  `~/.cache/ms-playwright` (or the platform default on macOS and Windows), keyed
-  on OS, architecture and lockfile hash. Still run `install --with-deps` for OS
-  packages. Key prebuilt benchmark base libraries on OS, architecture, base
-  commit SHA, toolchain version hash (such as `rustc --version`) and build
-  configuration (target, profile, features and compiler flags). Verify the
-  restored file's SHA-256 before use.
+- **Run Linux Playwright suites in a digest-pinned container instead of
+  `playwright install --with-deps`.** Avoid downloading dozens to hundreds of
+  Ubuntu `.deb` packages on every CI run, where `azure.archive.ubuntu.com` can
+  stall. Run browser tests in a digest-pinned
+  `mcr.microsoft.com/playwright:v<ver>-noble@sha256:<digest>` image via
+  `docker run --rm --init --ipc=host --user "$(id -u):$(id -g)"`. Limit
+  `--ipc=host` (for Chromium shared memory) to ephemeral single-job runners.
+  Keep Docker's default or Playwright's restricted seccomp profile rather than
+  `--security-opt seccomp=unconfined`, unless browser sandboxing fails in an
+  isolated job.
+
+  Add a lint step checking the image tag against the resolved `playwright`,
+  `playwright-core` or `@playwright/test` version (from the lockfile or exact
+  manifest pin), and update tag and digest together. The container supplies
+  browsers and OS libraries, while the project still installs its Playwright
+  package. On macOS, Windows or host-only Linux jobs, cache browsers at the
+  platform default (`~/.cache/ms-playwright` on Linux) with SHA-pinned
+  `actions/cache`, keyed on OS, architecture and lockfile hash. Host-only Linux
+  jobs still need `install --with-deps` for OS packages.
+
+  Watch the runner ABI when pairing `-noble` (Ubuntu 24.04, glibc 2.39) with
+  `ubuntu-latest` (Ubuntu 26.04, newer glibc and newer database packages such as
+  PostgreSQL 18). Native binaries built on `ubuntu-latest` can fail to load
+  inside `-noble`, while `ubuntu-24.04` runners ship older database packages
+  (such as PostgreSQL 16 and SQLite 3.45). Keep database and service jobs on
+  `ubuntu-latest`, and isolate the browser job on `ubuntu-24.04` when native FFI
+  binaries must match the `-noble` container.
+
+- **Cache and time-box `apt-get` when a CI job genuinely needs apt packages.**
+  Stage completed `.deb` files from `/var/cache/apt/archives` in a
+  runner-writable directory, excluding root-owned `partial/` and `lock`. Cache
+  that directory with SHA-pinned `actions/cache`, keyed on runner OS, Ubuntu
+  release, architecture and package list, and restore `.deb` files before
+  installing. Wrap `apt-get update` and `apt-get install --download-only` in a
+  bounded timeout (such as `timeout 90`) before installing locally, so a timeout
+  cannot interrupt `dpkg` configuration. When `azure.archive.ubuntu.com` stalls,
+  fall back to a secondary mirror such as
+  `https://mirrors.edge.kernel.org/ubuntu`.
+- **Cache verified benchmark baselines with SHA-pinned `actions/cache`.** Key
+  prebuilt benchmark base libraries on OS, architecture, base commit SHA,
+  toolchain version hash (such as `rustc --version`) and build configuration
+  (target, profile, features and compiler flags). Verify the restored file's
+  SHA-256 before use.
 - **Use prebuilt test runners and configurable test timers.** Install prebuilt
   `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
   dominates wall time. Because `cargo nextest run` skips doctests, keep a

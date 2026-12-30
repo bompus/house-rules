@@ -36,6 +36,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - End-of-reply checks explicitly reapply after completing an approved or selected option rather than ending on a prose next step, and `question-cards` stays immediately after `Offers` under `coreFirst`.
 - GitHub Actions and `hr-rust` add a CI speedup checklist covering `[profile.test]`, PR builds without cross-crate LTO, path-filtered and targeted PR matrices, SHA-pinned caching, uncached releases, public self-hosted runner bans, consolidated test binaries, nextest test groups and configurable timers.
 - `hr-rust` adds WebAssembly and binary-size rules for unstripped section profiling, compile-time dead-code gating, Brotli-11 wire-size checks, `opt-level = "z"` versus `"s"`, sort monomorphization and no-op clock guards.
+- GitHub Actions guidance adds digest-pinned Playwright containers with `ubuntu-latest` versus `ubuntu-24.04` ABI guidance, and cached, time-boxed `apt-get` with mirror fallback.
 
 ### Fixed
 
