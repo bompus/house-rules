@@ -373,7 +373,7 @@ test(
         script,
         `import { chmodSync, writeFileSync } from "node:fs";
 import { privateDir } from ${JSON.stringify(module)};
-const folder = privateDir();
+const folder = privateDir(true);
 writeFileSync(folder + "/login-copy", "secret");
 console.log(folder);
 // Make the parent directory read-only so unlinking the private folder itself fails at exit,

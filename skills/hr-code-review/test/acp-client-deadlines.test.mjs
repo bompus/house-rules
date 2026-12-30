@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { dirname } from "node:path";
-import { POSIX_ONLY, run } from "./acp-client-harness.mjs";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { POSIX_ONLY, removeDir, run } from "./acp-client-harness.mjs";
 
 test("idle deadline cancels and reaps a silent adapter", () => {
   const r = run({ silent: true }, ["--idle-min", "0.01"]);
@@ -10,15 +11,21 @@ test("idle deadline cancels and reaps a silent adapter", () => {
   assert.match(r.error, /IDLE TIMEOUT/);
 });
 test("idle deadline also covers an adapter that never answers initialize", () => {
-  const r = run({ deaf: true }, ["--idle-min", "0.01"]);
-  assert.equal(r.code, 124, r.error);
-  assert.match(r.error, /IDLE TIMEOUT/);
-  if (r.launch?.startCwd) {
-    assert.equal(
-      existsSync(dirname(String(r.launch.startCwd))),
-      false,
+  const privateTmp = mkdtempSync(join(tmpdir(), "acp-deaf-tmp-"));
+  try {
+    const r = run({ deaf: true, env: { TMPDIR: privateTmp, TEMP: privateTmp, TMP: privateTmp } }, [
+      "--idle-min",
+      "0.01",
+    ]);
+    assert.equal(r.code, 124, r.error);
+    assert.match(r.error, /IDLE TIMEOUT/);
+    assert.deepEqual(
+      readdirSync(privateTmp),
+      [],
       "private folder is removed after killing a deaf server",
     );
+  } finally {
+    removeDir(privateTmp);
   }
 });
 test("a deadline stays exit 124 when the adapter honors the cancel", () => {
