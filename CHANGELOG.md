@@ -30,6 +30,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` flags values, objects or lookups computed or fetched more than once in one operation, favoring computing once and passing them along over caching.
 - Cross-session relay guidance covers proactive, batched `informs` updates to active threads when findings change shared assumptions or save substantial work, without routine chatter or private-to-public leaks.
 - Agents check already-owned resources and their reuse or license rights, free alternatives and independent implementation before recommending a paid resource, and get explicit approval before spending.
+- `hr-rust` adds seeded hostile-caller differential fuzzing for ports, secret-buffer zeroing and FFI `unsafe` isolation, and updates Bun's Rust component table through `webcrypto` and `StringDecoder`.
 
 ### Fixed
 

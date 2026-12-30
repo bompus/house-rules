@@ -24,6 +24,20 @@ overhead before committing to a port.
    project, record its actual results and errors on edge-case inputs (empty,
    very large, negative, non-ASCII, `NaN`) and replay them against the port. Run
    recordings only on a copy, because generated inputs can trigger file writes.
+
+   For stateful APIs, parsers, or runtime bindings where both builds can run
+   side by side, add a seeded differential fuzzer that feeds both builds valid
+   and structurally mutated inputs (for example, altering parsed binary frames
+   rather than only flipping raw bytes). Compare every observable effect—return
+   values, error types and messages, property-read order, and async settlement
+   timing (synchronous, microtask, or event-loop turn)—while injecting hostile
+   caller behavior mid-call (mutating or detaching buffers, throwing from
+   getters, polluting prototypes, and varying buffer views such as non-zero
+   offsets or resizable/shared buffers). For nondeterministic outputs, compare
+   shape and invariants (such as length and bounds on random bytes or IVs), and
+   verify generated keys or signatures via round-trips or an independent
+   implementation.
+
 3. **Keep original bugs and quirks, and flag them:** a port is not the place to
    fix behavioral quirks silently. Preserve them so callers see identical
    behavior, and list each quirk for the maintainer to decide separately.
