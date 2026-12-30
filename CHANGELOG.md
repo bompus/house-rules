@@ -33,6 +33,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` adds seeded hostile-caller differential fuzzing for ports, secret-buffer zeroing and FFI `unsafe` isolation, and updates Bun's Rust component table through `webcrypto` and `StringDecoder`.
 - Durable notes guidance puts reusable catalogs, inventories, structured research and lasting decisions in remote-backed repositories, keeps large binaries, licensed third-party assets, secrets and live databases in encrypted backups, reserves the local notes directory for ephemeral work and checks remote push or backup coverage before closing or handing off.
 - End-of-reply checks explicitly reapply after completing an approved or selected option rather than ending on a prose next step, and `question-cards` stays immediately after `Offers` under `coreFirst`.
+- GitHub Actions and `hr-rust` add a CI speedup checklist covering `[profile.test]`, PR builds without cross-crate LTO, SHA-pinned caching, uncached releases, parallel jobs, consolidated test binaries, faster linkers and configurable timers.
 
 ### Fixed
 

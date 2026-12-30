@@ -60,6 +60,39 @@ Keep failure propagation and required evidence intact. More parallelism can
 increase contention or duplicate work. Prefer the smallest independent group
 that addresses a measured or operational need.
 
+### Speed up CI and caching
+
+Where CI runs are slow, structure jobs, workflow environment and caches to
+avoid redundant work while keeping release builds clean. For Rust Cargo
+profiles, test-binary consolidation and Linux linkers, see `hr-rust` when
+installed:
+
+- **Split monolithic serial jobs into parallel jobs.** Separate fast lint and
+  typecheck jobs from slow native builds or database suites so failures report
+  early.
+- **Separate PR check profiles from release profiles.** Use a fast profile
+  without cross-crate LTO (such as a Cargo `quick` profile) for native PR
+  functional and FFI checks. Reserve fat-LTO `--release` builds for publish,
+  release and benchmark workflows.
+- **Cache dependencies with SHA-pinned actions, never in publish or release
+  workflows.** Keep publish and release workflows strictly uncached so shipped
+  artifacts build cleanly from source. For non-release Rust workflows, use
+  SHA-pinned `Swatinem/rust-cache` (`shared-key`, `cache-on-failure: true`, and
+  explicit `workspaces` if excluded sub-workspaces exist). Set
+  `CARGO_INCREMENTAL: "0"` in workflow `env` to shrink caches and override any
+  profile `incremental = true` without slowing local builds.
+- **Cache browsers and verified benchmark baselines with SHA-pinned
+  `actions/cache`.** Cache Playwright browsers at Linux's default
+  `~/.cache/ms-playwright` (or the platform default on macOS and Windows), keyed
+  on OS, architecture and lockfile hash. Still run `install --with-deps` for OS
+  packages. Key prebuilt benchmark base libraries on OS, architecture, base
+  commit SHA and a toolchain version hash (such as `rustc --version`), and
+  verify the restored SHA-256 before use.
+- **Use prebuilt test runners and configurable test timers.** Install prebuilt
+  `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
+  dominates wall time. Use configurable test timers instead of literal
+  60-second wall-clock sleeps.
+
 ### Publishing to a package registry
 
 A package registry can show a version late after a publish that succeeded. A
