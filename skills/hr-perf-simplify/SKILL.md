@@ -177,7 +177,7 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    verification, stale-build or artifact-stamp guards, clean types and exports,
    fail-closed boundary validation, non-interactive CLI flags,
    machine-parseable and bounded/filterable output, actionable errors naming
-   the bad value and next step, and concise `AGENTS.md`, `llms.txt` or README
+   the bad field and next step without echoing values that may carry secrets, and concise `AGENTS.md`, `llms.txt` or README
    guidance. Drop cosmetic naming or prose nits; keep only findings with
    concrete edit-loop time, failure-rate or agent-context cost.
 4. **Delivery, bundling and toolchain currency:** inspect installed toolchain
