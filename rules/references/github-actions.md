@@ -69,12 +69,16 @@ installed:
 
 - **Split monolithic serial jobs into parallel jobs.** Separate fast lint and
   typecheck jobs from slow native builds or database suites so failures report
-  early. For Linux Rust CI, split lint, Clippy/allocator checks, unit tests via
+  early. For Linux Rust CI, split lint, Clippy/allocator checks, Rust suites via
   `cargo nextest run` (with `cargo test --doc` for doctests) and
-  integration/database jobs so slow suites run concurrently. Pair those parallel
-  jobs with path filters, a faster Linux linker such as `mold` (except
-  allocator-test builds that need standard `ld`) and targeted cross-platform
-  pull-request matrices below.
+  external-service or database integration jobs so slow suites run concurrently.
+  When splitting standard Cargo integration targets (`tests/`) into a separate
+  job, pass complementary nextest filtersets (for example, `-E 'not kind(test)'`
+  in the unit job and `-E 'kind(test)'` in the integration job) so tests do not
+  run twice or fail without services. Pair those parallel jobs with path
+  filters, a faster Linux linker such as `mold` (except allocator-test builds
+  that need standard `ld`) and targeted cross-platform pull-request matrices
+  below.
 - **Path-filter heavy jobs without breaking required checks.** Skip native
   build, browser and cross-platform jobs on docs-only pull requests so routine
   doc edits stay fast. A workflow-level `paths` filter leaves required status
