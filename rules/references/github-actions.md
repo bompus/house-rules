@@ -109,9 +109,10 @@ installed:
   companion `cargo test --doc` step with the same package and feature flags when
   the suite has doctests. Because nextest runs each test in its own OS process
   concurrently, an in-process `static Mutex` no longer serializes
-  timing-sensitive or shared-resource tests. Configure `.config/nextest.toml`
-  with `[test-groups.<name>]` (`max-threads = 1`) and
-  `[[profile.default.overrides]]` (`filter` and `test-group`) instead. Make poll
+  timing-sensitive or shared-resource tests. Serialize them under nextest via
+  `.config/nextest.toml` with `[test-groups.<name>]` (`max-threads = 1`) and
+  `[[profile.default.overrides]]` (`filter` and `test-group`), keeping the
+  in-process mutex when the suite also runs under `cargo test`. Make poll
   and retry timers configurable in tests (for example, 1 to 2 seconds instead of
   literal 60-second wall-clock sleeps).
 
