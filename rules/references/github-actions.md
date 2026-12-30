@@ -88,11 +88,13 @@ installed:
   release and benchmark workflows.
 - **Cache dependencies with SHA-pinned actions, never in publish or release
   workflows.** Keep publish and release workflows strictly uncached so shipped
-  artifacts build cleanly from source. For non-release Rust workflows, use
-  SHA-pinned `Swatinem/rust-cache` (`shared-key`, `cache-on-failure: true`, and
-  explicit `workspaces` if excluded sub-workspaces exist). Set
-  `CARGO_INCREMENTAL: "0"` in workflow `env` to shrink caches and override any
-  profile `incremental = true` without slowing local builds.
+  artifacts build cleanly from source. Cache only dependencies every
+  pull-request author may read, and disable dependency caching when a build
+  fetches private sources on a repository that accepts fork pull requests. For
+  non-release Rust workflows, use SHA-pinned `Swatinem/rust-cache` (`shared-key`,
+  `cache-on-failure: true`, and explicit `workspaces` if excluded sub-workspaces
+  exist). Set `CARGO_INCREMENTAL: "0"` in workflow `env` to shrink caches and
+  override any profile `incremental = true` without slowing local builds.
 - **Cache browsers and verified benchmark baselines with SHA-pinned
   `actions/cache`.** Cache Playwright browsers at Linux's default
   `~/.cache/ms-playwright` (or the platform default on macOS and Windows), keyed
