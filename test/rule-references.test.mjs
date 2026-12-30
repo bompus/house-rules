@@ -40,6 +40,7 @@ test("inline callers and disabled modifiers preserve policy without requiring a 
       "landing.md",
       "coordination-and-isolation.md",
       "implementation-economy.md",
+      "durable-notes.md",
       "writing-and-naming.md",
     ],
   );
@@ -200,6 +201,7 @@ test("a personal replacement omits the overridden public reference from resource
       "landing.md",
       "coordination-and-isolation.md",
       "implementation-economy.md",
+      "durable-notes.md",
       "writing-and-naming.md",
     ],
   );
@@ -225,6 +227,7 @@ test("core landing and selected squash references preserve inline callers and pe
   const linked = composeConfiguration(config, dir, { referencesDirectory: "resources" });
   assert.deepEqual([...linked.references.keys()].sort(), [
     "coordination-and-isolation.md",
+    "durable-notes.md",
     "github-actions.md",
     "implementation-economy.md",
     "landing.md",
@@ -350,6 +353,7 @@ test("core reference lists retain scalar compatibility and reject malformed inpu
     "utf8",
   );
   const economy = readFileSync(join(root, "rules/references/implementation-economy.md"), "utf8");
+  const durable = readFileSync(join(root, "rules/references/durable-notes.md"), "utf8");
   const writing = readFileSync(join(root, "rules/references/writing-and-naming.md"), "utf8");
   const inlineBody = body
     .replace(/## Reporting\n[\s\S]*?(?=\n## )/, reporting.trim())
@@ -358,6 +362,7 @@ test("core reference lists retain scalar compatibility and reject malformed inpu
     .replace(/## Repository work\n[\s\S]*?(?=\n## )/, repoWork.trim())
     .replace(/## Coordination and isolation\n[\s\S]*?(?=\n## )/, coordination.trim())
     .replace(/## Implementation economy\n[\s\S]*?(?=\n## )/, economy.trim())
+    .replace(/## Durable notes\n[\s\S]*?(?=\n## )/, durable.trim())
     .replace(/## Writing\n[\s\S]*$/, writing.trim());
   const scalar = `---\nreference: references/landing.md\n---\n${inlineBody}`;
   assert.equal(compose(current, []), compose(scalar, []));

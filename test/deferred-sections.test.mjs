@@ -137,6 +137,26 @@ const SECTIONS = [
     ],
   },
   {
+    heading: "Durable notes",
+    modifier: null,
+    reference: "durable-notes.md",
+    excerpt: [
+      /remote-backed repo/,
+      /ephemeral plans, handoffs, logs and scratch in a project path if committed, else in your notes dir/,
+      /Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded/,
+      /before saving durable data, closing or handing off work/,
+    ],
+    full: [
+      /reusable catalogs, inventories, structured research and lasting decisions/,
+      /Keep large binaries, licensed third-party assets, secrets and live databases out of Git and in encrypted backups/,
+      /project's documented location when they will be committed there/,
+      /reserve the local notes directory for ephemeral execution plans, handoffs, run logs and working scratch/,
+      /committed and pushed to a remote repository, or covered by an active backup/,
+      /Flag any local-only Git repository that has no configured remote/,
+      /record the intent and any operation ID, then the result/,
+    ],
+  },
+  {
     heading: "Writing",
     modifier: null,
     reference: "writing-and-naming.md",
@@ -250,7 +270,7 @@ for (const s of SECTIONS) {
   });
 }
 
-test("the eight deferred sections together stay small in the always-on rules", (t) => {
+test("the deferred sections together stay small in the always-on rules", (t) => {
   const { pointer, inline } = composeBoth(t);
   const sum = (/** @type {typeof pointer} */ composed) =>
     SECTIONS.reduce((total, s) => total + bytes(sectionText(composed, s.heading)), 0);

@@ -1,7 +1,7 @@
 ---
 core: End of every reply, Offers, Finishing work, Session purpose, Repository work, Landing, Cleanup, Coordination and isolation, Durable notes, Safety and privacy
 requires: hr-what-next, hr-code-review, hr-diagnosing-bugs, hr-plain-prose
-references: references/landing.md, references/repository-work.md, references/coordination-and-isolation.md, references/github-actions.md, references/thread-visuals.md, references/implementation-economy.md, references/writing-and-naming.md, ../skills/hr-what-next/references/reporting.md
+references: references/landing.md, references/repository-work.md, references/coordination-and-isolation.md, references/github-actions.md, references/thread-visuals.md, references/implementation-economy.md, references/durable-notes.md, references/writing-and-naming.md, ../skills/hr-what-next/references/reporting.md
 ---
 
 # House rules
@@ -272,9 +272,7 @@ Reuse first (existing code, standard library, installed dependencies, supported 
 
 ## Durable notes
 
-Your notes directory is `house-rules/` in your user data directory (`${XDG_DATA_HOME:-~/.local/share}` on Linux, `~/Library/Application Support` on macOS, `%LOCALAPPDATA%` on Windows), unless your layer names another. Keep plans, handoffs and decisions in the project's documented location when they will be committed there, otherwise in your notes directory; never in an OS temp directory, a cache, or a worktree you may remove first.
-
-Before an external action that is unsafe to repeat (deploy, publish, send a message), record the intent and any operation ID, then the result; when no result was recorded, check before retrying.
+Notes directory: `house-rules/` in your user data directory (`${XDG_DATA_HOME:-~/.local/share}`, `~/Library/Application Support`, `%LOCALAPPDATA%`), unless layered. Put lasting catalogs, inventories, research and decisions in a remote-backed repo; keep ephemeral plans, handoffs, logs and scratch in a project path if committed, else in your notes dir (never temp, cache or removable worktrees). Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded. See [durable notes](references/durable-notes.md) before saving durable data, closing or handing off work.
 
 ## Safety and privacy
 
