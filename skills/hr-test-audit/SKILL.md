@@ -44,11 +44,12 @@ regression is the named test beside its enumeration.
 
 When a test spawns a subprocess, drain `stdout`, `stderr` and process exit
 concurrently (for example with `Promise.all`) so full OS pipe buffers cannot
-deadlock. Assert `stdout` or `stderr` before the exit code, and include captured
-output in the exit-code failure message so failures print diagnostics even when
-the output check passes. Register cleanup of temporary files, servers or
-fixtures (`using`, `try...finally`, `afterEach`) before assertions so failed
-tests do not leak on persistent runners.
+deadlock. Never let a bare exit-code or empty-`stdout` mismatch hide the
+child's error: attach captured `stderr` and `stdout` to the exit-status
+assertion (or include exit status and captured streams on an earlier output
+assertion) so the first failing check prints the diagnostics. Register cleanup
+of temporary files, servers or fixtures (`using`, `try...finally`, `afterEach`)
+before assertions so failed tests do not leak on persistent runners.
 
 When a test separates two states, such as fixed and unfixed or live source and
 fallback, name the ruled-out state first. At least one assertion must be false
