@@ -31,6 +31,7 @@ Take each independently complete, verified task as far as § Landing allows when
 ### Several pull requests at once
 
 - A pull request that stands alone lands when its own required checks and review pass. It does not wait for the others.
+- Avoid opening many simultaneous unstacked pull requests against the default branch that modify the same hot files (such as `CHANGELOG.md`, shared public types or core dispatch modules). Sequence or stack overlapping interface changes, land clean pull requests first, and refresh only the next affected branch after each merge to avoid repeated rebase conflicts, cancelled CI bursts and multiplied review rounds.
 - Pull requests that must land together, such as a stack, form a group. In a stack each branch is based on the one before it. Before the group reaches the default branch, run the full test suite once on a branch that holds all of it. Checks the repository requires on each pull request, and its review gate, still run on each.
 - Time changes that affect performance once per batch, before the batch lands, and a stack on its top. In a stack, count the work of each pull request before the next one builds on it. [The implementation-economy procedure](implementation-economy.md) says which changes those are and what to do about a loss.
 - Run waiting work side by side within the host's limits: reviews, reading, tests, and building the next change. A timing that needs a quiet machine follows its isolation rules, and holds up only its own batch and work that would disturb it.

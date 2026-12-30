@@ -137,7 +137,9 @@ linkers, see `hr-rust` when installed:
   Ubuntu `.deb` packages on every CI run, where `azure.archive.ubuntu.com` can
   stall. Run browser tests in a digest-pinned
   `mcr.microsoft.com/playwright:v<ver>-noble@sha256:<digest>` image via
-  `docker run --rm --init --ipc=host --user "$(id -u):$(id -g)"`. Limit
+  `docker run --rm --init --ipc=host --user "$(id -u):$(id -g)"`. Overlap the
+  immutable digest-pinned `docker pull` with independent parallel build steps,
+  joining the pull and propagating any failure before `docker run`. Limit
   `--ipc=host` (for Chromium shared memory) to ephemeral single-job runners.
   Keep Docker's default or Playwright's restricted seccomp profile rather than
   `--security-opt seccomp=unconfined`, unless browser sandboxing fails in an
@@ -177,13 +179,26 @@ linkers, see `hr-rust` when installed:
 - **Cache verified benchmark baselines with SHA-pinned `actions/cache`.** Key
   prebuilt benchmark base libraries on OS, architecture, base commit SHA,
   toolchain version hash (such as `rustc --version`) and build configuration
-  (target, profile, features and compiler flags). Verify the restored file's
-  SHA-256 before use.
+  (target, profile, features and compiler flags). Seed immutable release and
+  benchmark baseline caches from trusted default-branch pushes or manual
+  dispatch rather than only pull-request merge refs, because PR-scoped caches
+  miss on every new pull request and repeatedly rebuild the same baseline.
+  Verify the restored file's exact key, metadata and SHA-256 before use, and
+  never consume an untrusted PR-built cache artifact.
+- **Eliminate single-file bottlenecks in parallel test runners.** Focus CI
+  optimization on jobs that sit on or tie the critical path rather than
+  already-faster sibling jobs. When one large test file runs serially on one of
+  N workers while sibling workers sit idle, split independent fixture groups
+  into separate test files so existing workers stay saturated while preserving
+  identical test discovery across runtimes and OSes and full coverage.
 - **Use prebuilt test runners and configurable test timers.** Install prebuilt
   `cargo-nextest` via SHA-pinned `taiki-e/install-action` where test dispatch
   dominates wall time. Because `cargo nextest run` skips doctests, keep a
   companion `cargo test --doc` step with the same package and feature flags when
-  the suite has doctests. Because nextest runs each test in its own OS process
+  the suite has doctests. Prioritize known slowest integration tests in
+  `.config/nextest.toml` (`[[profile.<name>.overrides]]` with `priority`) so
+  long-running tests start first instead of extending the critical-path tail.
+  Because nextest runs each test in its own OS process
   concurrently, an in-process `static Mutex` no longer serializes
   timing-sensitive or shared-resource tests. Serialize them under nextest via
   `.config/nextest.toml` with `[test-groups.<name>]` (`max-threads = 1`) and

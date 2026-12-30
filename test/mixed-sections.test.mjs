@@ -240,6 +240,7 @@ const MOVED = {
     "### Several pull requests at once",
     "- A pull request that stands alone lands when",
     "It does not wait for the others.",
+    "Sequence or stack overlapping interface changes,",
     "In a stack each branch is based on",
     "Before the group reaches the default branch, run",
     "Checks the repository requires on each pull request,",
