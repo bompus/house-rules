@@ -212,15 +212,19 @@ queued or running turns in the backing thread. Completion also wakes the parent,
 so end the turn instead of polling. `t3_thread_wait` reports run status only and
 waiting does not acknowledge the result.
 
-Do not start a persistent filesystem-polling `monitor` to wait for work owned by
-another T3 thread: end the turn and let the owning thread, coordinator relay or
-`delegate_task` completion wake you via `t3_thread_send` or the task completion
-event. When a `monitor` watches an external local process that has no T3 thread
-(a build, render or downloader) or a log file for the Monitor in "A child that
-finished but still shows running" below, watch only the specific completion
-marker, manifest or filtered event line rather than recursing over a directory
-where intermediate or scratch files are written, so routine progress writes do
-not trigger repeated empty wakes.
+Do not start a persistent recursive filesystem-polling `monitor` to wait for
+work owned by another T3 thread. Before ending the turn, confirm a wake is
+actually arranged: a `delegate_task` completion event, a coordinator relay, or
+the owning thread briefed to `t3_thread_send` this thread on completion. When
+none is arranged, arrange one first; only when that is not possible, use a
+narrow non-recursive watch on the specific completion marker or manifest, or a
+bounded recheck as `plan-files.md` describes for a wait on another thread —
+never a recursive watch over a directory where intermediate or scratch files
+are written. The same scoping applies when a `monitor` watches an external
+local process that has no T3 thread (a build, render or downloader) or a log
+file for the Monitor in "A child that finished but still shows running" below:
+watch only the specific completion marker, manifest or filtered event line, so
+routine progress writes do not trigger repeated empty wakes.
 
 On servers with pingdotgg/t3code #15622, `t3_thread_wait` and `delegate_task`
 `mode=wait` stop observing after 30 seconds by default and at most 45 (the tool

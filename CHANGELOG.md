@@ -6,7 +6,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- Multi-agent guidance prohibits starting persistent filesystem-polling `monitor` watches to wait on another T3 thread (relying on `t3_thread_send`, coordinator relays or `delegate_task` completion wakes instead) and scopes unavoidable external-process monitors to the completion marker, manifest or filtered event line rather than recursive scratch directories.
+- Multi-agent guidance prohibits persistent recursive filesystem-polling `monitor` watches to wait on another T3 thread: confirm a wake is arranged first (`delegate_task` completion, a coordinator relay, or the owning thread briefed to `t3_thread_send` this thread), arrange one when none is, and only otherwise use a narrow non-recursive watch on the specific completion marker or manifest or a bounded recheck. External-process monitors stay scoped to the completion marker, manifest or filtered event line rather than recursive scratch directories.
 
 ## 0.36.0 - 2026-12-31
 
