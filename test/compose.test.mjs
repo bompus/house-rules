@@ -58,6 +58,20 @@ test("every version of the Offers section carries the sentences core's Offers se
   }
 });
 
+test("question-cards carries the same price-disclosure trigger as coded-offers", (t) => {
+  const dir = scratch(t, "question-cards-price-");
+  const composed = composeConfiguration(
+    { modifiers: ["coded-offers", "question-cards"], layers: [] },
+    dir,
+    { referencesDirectory: "house-rules-references" },
+  );
+  const sections = Object.fromEntries(
+    splitSections(composed.rules).sections.map((s) => [s.heading, s.text.replace(/\s+/g, " ")]),
+  );
+  assert.match(sections.Offers ?? "", /spends money or changes billing/);
+  assert.match(sections["Question cards"] ?? "", /spends money or changes billing/);
+});
+
 test("post-landing stopping and goal-reassessment rules stay in core and selected skills", (t) => {
   const dir = scratch(t, "stopping-rules-");
   const composed = composeConfiguration(
