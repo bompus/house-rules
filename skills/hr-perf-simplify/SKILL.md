@@ -148,8 +148,13 @@ focused on measured hot paths and surfaces cross-track conflicts cleanly.
    When either one finds growth, read
    [Repeated scans](references/resource-efficiency.md#repeated-scans). Search
    memory, disk, transfer, communication and builds each by its section in
-   [Resource efficiency](references/resource-efficiency.md), also when another
-   factor limits elapsed time: the waste found there often pays for speed too.
+   [Resource efficiency](references/resource-efficiency.md), and check
+   [Query, filter and ingest shortcuts](references/resource-efficiency.md#query-filter-and-ingest-shortcuts)
+   for partition capability metadata, `OR` outer-scope pushdown, lazy ID-set
+   resolution, streaming chunked imports and sound-superset SQL pushdown, also
+   when another factor limits elapsed time: the waste found there often pays
+   for speed too.
+
    For every factor with a wide
    gap, also propose at least one **redesign** that would close most of
    it, even when it replaces the current format, algorithm, storage layout,
@@ -397,8 +402,14 @@ the following in the final report:
   `unknown` where appropriate).
 - **Verification and limits:** exact commands, test/equivalence checks,
   unmeasured factors and any skipped non-applicable tracks.
-- **Lessons:** what worked, what did not and which measurements were wrong, each
-  with its figure, added to the record that Section 1 reads when this run may
-  write there. Otherwise list them in the report.
+- **Lessons and propagation:** record what worked, what did not and which
+  measurements were wrong, each with its figure, in the record Section 1 reads
+  when this run may write there (otherwise list them in the report).
+  Automatically propagate verified, generalizable performance, memory, build
+  and simplification patterns and traps discovered on any project back into the
+  owning shared skills and checklists (such as `hr-perf-simplify`, stack skills
+  like `hr-rust` and any local findings record) after verification without
+  waiting to be reminded—or hand them up to the shared-rules or portfolio owner
+  when working inside a product repository.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.

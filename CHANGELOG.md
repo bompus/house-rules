@@ -54,6 +54,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` adds non-downgrading `--prefer-quick` build-mode and release-guard rules and the `cc-rs` `RUSTC_WRAPPER` dummy-compiler cross-check trap, splits source-indexing and native JS/TS binding notes into `references/` to keep `SKILL.md` under 38 KB, and repository-work guidance caps concurrent independent PR workers per repository at 3 to 5.
 - Offer and question-card guidance mentions price only when an option spends money or changes billing, omitting `$0`, `free` and `no cost` filler when money is not a factor.
 - `hr-rust` adds WASM zero-copy `Arc<Vec<u8>>` and `reserve_exact` buffer rules, cursor/`VecDeque` pagination over front `Vec::drain`, two-pass streaming archive writes with progressive temp-file unlinking, auto-detected per-segment capability metadata with `const`-generic inner loops, and automatic cross-project pattern propagation.
+- `hr-perf-simplify` adds query, filter and ingest shortcut checklists (partition capability metadata, `OR` outer-scope remainder pushdown, lazy ID-set pre-resolution with cache-pollution guards, streaming chunked imports with `0o600` spools and sound-superset SQL pushdown) and an automatic cross-project pattern propagation rule.
 
 ### Fixed
 

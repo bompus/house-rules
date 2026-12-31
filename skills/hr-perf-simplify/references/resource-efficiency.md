@@ -72,6 +72,50 @@ start one of the first three is a security finding too.
 | Layout thrashing (browser)                        | a loop that changes the page and then reads a size or position, so the browser lays the page out each time                                 | read everything first, then write                                                               |
 | Render storm (browser)                            | one change draws a whole list or page again; a new object or function passed down on every render                                          | keep state near its use, stable values, draw only the visible rows                              |
 
+## Query, filter and ingest shortcuts
+
+1. **Auto-detected data and partition capability shortcuts.** Look for zero-config
+   build-time summaries stored per segment or partition—numeric, date or ID
+   `min..=max` bounds, `single_value` markers for constant filter columns,
+   ASCII/script/accent flags, populated-field masks and max multiplicity
+   (`max_tf == 1`). Keep summaries strictly over-approximating and
+   snapshot-consistent with what queries read: treat missing legacy metadata as
+   unknown (disabling shortcuts rather than defaulting to `0`/`false`), let live
+   writes only widen bounds, clear `single_value` on a second distinct value,
+   set existential flags and raise `max_tf`, and never shrink bounds or clear
+   existential flags on deletes until a merge recomputes them. Use them to skip
+   whole partitions or skip loading secondary filter bitmaps in `O(1)` when a
+   predicate resolves to 0% or 100%, and to specialize the hottest inner loops.
+2. **Outer-scope pushdown and remainder short-circuiting into `OR`/`any` branches.**
+   When an `OR` or `any` filter runs under an outer `AND` or candidate scope
+   `acc`, thread `remaining = acc - group_hits` into each branch (unlocking
+   sparse doc-by-doc or span pruning as hits accumulate) and short-circuit
+   immediately when `remaining` becomes empty. Keep unscoped match-all `OR`
+   results separate from scoped evaluations so a scope-narrowed result never
+   pollutes a shared filter cache.
+3. **Lazy pre-resolution of large ID inclusion/exclusion sets and filter-cache protection.**
+   Defer resolving large external ID lists to internal ordinals until after
+   confirming candidate postings exist, then reuse the resolved set across
+   prefix or multi-term probes within the same request. Check sortedness once
+   per request and clip against each partition's `[min_id, max_id]` bounds
+   before scanning. Skip inserting ephemeral large ID lists (for example `> 64`
+   IDs) into bounded FIFO or LRU filter caches so one-off list queries do not
+   evict reusable low-cardinality filters.
+4. **Streaming chunked array imports with a private `0o600` snapshot spool.**
+   Stream large JSON, NDJSON or CSV array imports in bounded chunks instead of
+   materializing every parsed struct in one `Vec`. When whole-file
+   pre-validation atomicity is required before mutating live state (and the
+   input cannot be safely re-read), spill validated chunks into a private
+   `0o600` temporary snapshot spool on disk, then commit or unlink on success,
+   error or cancellation instead of holding the full parsed dataset in RAM.
+5. **Sound-superset SQL predicate pushdown.** When an authoritative
+   application-level post-filter already enforces exact collation, normalization
+   or type semantics, push provably sound typed SQL superset predicates (such as
+   `=` or `IN` on indexed scalar columns) so database indexes fire and wire
+   transfer drops 10× to 100× with zero false negatives. Verify equivalence
+   against the unpushed path across `NULL`, type coercions and case or Unicode
+   collation edge cases before shipping.
+
 ## Memory
 
 1. **Reconcile live data with the process.** At one moment, add up what the program
