@@ -36,13 +36,22 @@ the result instead of discovering the waste:
 6. **Use hardware width where it pays.** Reach for SIMD (`memchr` and friends)
    or bounded parallelism with runtime dispatch when the hot loop is large
    enough to repay it, measured on the workload; skip both on tiny inputs
-   where their setup costs more than the work.
+   where their setup costs more than the work. Cap in-flight bytes, not item
+   count, when item sizes vary hugely, so a parallel wave cannot overshoot its
+   memory budget on count alone.
 7. **Benchmark at realistic scale before the first pull request.** Time a
    release build at two sizes ten times apart, keep the growth check with the
    project, and record the figures where the next project will find them.
    Leave performance on the table only for a concrete correctness, API or
    complexity trade-off that needs the user's choice, and surface it at once;
    never plan to get there by iterating after v1.
+8. **Check feasibility before pinning lazy state, and prove a cheap path is
+   cheapest.** Test emptiness or another cheap feasibility check before
+   initializing a lazy static, cache or index a path may never use, so work
+   nobody needs is never paid for. Before optimizing a path believed cheapest
+   (smallest-first, early-stop), measure the alternatives on the workload: an
+   already-optimal path gains nothing, and instinct about which path is
+   cheapest is often wrong.
 
 ## Repeated scans
 
@@ -154,6 +163,16 @@ start one of the first three is a security finding too.
    transfer drops 10× to 100× with zero false negatives. Verify equivalence
    against the unpushed path across `NULL`, type coercions and case or Unicode
    collation edge cases before shipping.
+6. **Per-block zonemaps and sparse marks.** Segment-level summaries skip whole
+   segments; per-block `min..=max` marks with sparse entries (offset, count)
+   in the segment header skip individual blocks before decompressing them,
+   which pays on selective or range probes over large segments. It adds little
+   where an index already narrows the probe to one list, so measure both
+   before paying the header cost.
+7. **Partitioned bloom filters, loaded on demand.** Keep bloom filters per
+   partition or block and load only the partition a probe needs; never
+   materialize a full filter in memory for one lookup. Partitioning also lets
+   a filter be rebuilt or widened per partition as that partition grows.
 
 ## Memory
 
@@ -184,6 +203,11 @@ start one of the first three is a security finding too.
    bytes, drop what a later record replaces before the buffer grows, and keep only
    the fields that the next step reads. One import went from 729 to 55 MiB this
    way, in half the time.
+7. **Pin readers to a generation.** Give each reader an immutable snapshot or
+   generation to read from, so background merges and compaction never stall
+   or mutate what it sees; reclaim an old generation only when its last pinned
+   reader lets go. Count pinned generations in the peak: a long-lived reader
+   can pin the very copies a merge is trying to retire.
 
 ## Disk
 
@@ -191,7 +215,9 @@ start one of the first three is a security finding too.
    disk by component: indexes, second copies, logs, old generations, deleted
    records, padding, many small files, temporary files. Test removing the largest
    first, and store repeated keys and small numbers compactly before you tune
-   compression. Compress in blocks where a reader needs only a part.
+   compression. Compress in blocks where a reader needs only a part. Size every
+   part before optimizing any of it, optimize the largest part first, and leave
+   small parts alone however poor their ratio looks.
 2. **Record the peak, not only the size at rest.** Rebuilds, migrations and
    compaction hold the old and the new copy together.
 3. **Compare bytes written with bytes changed,** later maintenance included, and
@@ -199,6 +225,28 @@ start one of the first three is a security finding too.
    without weakening what a caller was promised.
 4. **Compare bytes read with bytes used,** with a cold and a warm cache. Read fewer
    columns or records, and put what is read together next to each other.
+5. **Pick each block's codec, and size blocks on two axes.** Estimate encoded
+   size under the codecs already available, store the smallest, and tag the
+   block with its codec and capability bits, so homogeneous blocks never pay
+   heterogeneous-feature costs. Widen the tag only when the measured saving
+   justifies the format bytes. Choose block size by measuring disk bytes and
+   access-path cost (bytes read and decompressed per probe) as separate rows,
+   not disk alone.
+6. **Trigger maintenance on live ratio, and budget its I/O.** Merge, compact
+   or defragment when dead or tombstoned density crosses a measured threshold,
+   not on a fixed schedule or size alone, so delete-heavy data is reclaimed
+   promptly and clean data is left alone. Cap maintenance bandwidth and
+   concurrency so background work cannot spend the foreground's latency
+   budget; defer or shed maintenance instead of letting query tails pay for it.
+7. **Separate values from handles where values are large.** When maintenance
+   rewrites large values repeatedly, store values apart from small handles and
+   let merges move only handles, cutting write amplification. Prototype the
+   layout and measure the rewrite saved before committing a format to it;
+   small values stay inline.
+8. **Publish generations redundantly, hash-chained.** Where a manifest or
+   directory publishes generations atomically, keep redundant generations and
+   chain each one's hash to its predecessor, so a torn or corrupt newest
+   generation falls back to the newest valid chain tip.
 
 Say whether a figure is what the program asked for or what reached the device. Give
 absolute bytes when nothing was changed or used, since a ratio has no meaning then.
@@ -251,6 +299,21 @@ absolute bytes when nothing was changed or used, since a ratio has no meaning th
 6. **Give each profile one job.** The development build is for fast feedback; the
    release build keeps the speed, size and checks of the product. Take product
    figures only from the release build, and never beside a compile.
+7. **Run CI the way CI runs it, before pushing.** When the repository names its
+   CI invocation, run that exact command locally first, with the same process
+   isolation and optimization level, so a green local run means the same thing
+   CI will see. For synchronous contracts, assert the effect immediately in the
+   test and drive the trigger yourself; a polling loop with a deadline masks a
+   trigger that never fires. Regenerate vendored edits into their patch file
+   rather than editing vendored copies in place, so the patch stays
+   reproducible.
+8. **Audit workflow triggers and stress-harness portability.** A job gated off
+   `pull_request` never surfaces platform failures on the pull request where
+   the change is reviewed; verify a platform-specific job runs on the reviewed
+   event. Keep stress and load harnesses portable: probe CPU sets before
+   pinning, stay safe under older shells (for example `bash` 3.2 empty-array
+   expansion), and pass harness flags after `--` so argument parsing cannot
+   reinterpret them.
 
 Settings of one compiler or bundler belong to its own skill or reference, such as
 `hr-rust` or [web delivery and toolchain](web-delivery-and-tooling.md).

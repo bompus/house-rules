@@ -236,6 +236,11 @@ multiple that no prototype has measured as a projection. When delegation is
 authorized and available, give this recheck to a fresh agent with the raw data
 and source, not your report's reasoning; otherwise do it yourself.
 
+When rejecting an imported pattern, name the constraint it violates—the
+deployment class it cannot fit, such as embedded, memory-mapped, WASM or
+zero-dependency—not only the verdict, so the next reader can tell whether the
+same rejection applies to their project.
+
 Then combine the tracks: check which layers each redesign would make
 unnecessary, and which removals would close a performance gap.
 
@@ -340,7 +345,13 @@ Skip this section in report-only runs. When implementation is authorized:
    while making it. Changing one so it checks less needs the evidence in
    `hr-test-audit`'s audit-mode step 2. For test files, also run
    `bun <hr-test-audit's directory>/scripts/floor-guard.ts --base <baseline>`, and
-   review golden outputs and benchmark inputs in the diff yourself.
+   review golden outputs and benchmark inputs in the diff yourself. Keep the
+   metric families separate: instruction counts are deterministic at fixed
+   input, so even a few instructions per entry is real signal on that gate, but
+   it is not latency, memory or disk evidence, and one blended "faster" number
+   proves nothing. Waive known-variance rows by name in the report instead of
+   dropping them quietly, and where a test is flaky prefer a deterministic floor
+   derived from the input over an empirical threshold.
 5. **When factors conflict, look for the design that needs no trade.** An edit
    that improves one factor and makes another worse beyond noise is not finished.
    Find what causes the regression, test a design without that cause, recover the
@@ -351,6 +362,11 @@ Skip this section in report-only runs. When implementation is authorized:
    trade-off remains, show the measured alternatives beside the original baseline
    and ask. Revert any regression the user has not explicitly approved before
    landing.
+6. **For durable state, test crash safety by simulation.** Where the work
+   touches manifests, merges, compaction or other publish-and-recover machinery,
+   add a deterministic simulation with fault injection—seeded schedules, crash
+   points between steps, torn or corrupt generations—so recovery to a valid
+   generation is proven repeatedly at test cost, not argued once.
 
 Done when every authorized wave passes tests, equivalence checks and all-factor
 milestone verification with no unapproved regression.
