@@ -1,6 +1,6 @@
 ---
 name: hr-lessons-sweep
-description: "Triage captured lesson candidates, re-check staged lessons against current evidence, and find unrecorded durable takeaways in project trackers and handoffs. Use when asked to sweep lessons or review unacted lesson recommendations. General task and backlog reconciliation belongs to hr-what-next."
+description: "Triage captured lesson candidates, re-check staged lessons against current evidence, find unrecorded durable takeaways in project trackers and handoffs, and reflect at session wrap-up to route new learnings. Use when asked to sweep lessons or review unacted lesson recommendations, or at wrap-up for anything worth capturing. General task and backlog reconciliation belongs to hr-what-next."
 argument-hint: "[candidates | staged | project | corrections]; omit for the first three"
 ---
 
@@ -20,6 +20,27 @@ why. The lessons folder is a staging area, not the final home for anything
 load-bearing. When the `hr-agent-guidance-audit` skill is installed, its
 `references/records-and-lessons.md` has the full lifecycle, including
 supersession.
+
+## Quality bar: prune aggressively
+
+A lesson earns its place only when at least one of these holds:
+
+- **High-signal:** an agent would reliably get this wrong without it.
+- **High-frequency:** it comes up in most sessions, or most tasks of a type.
+- **High-impact:** getting it wrong causes significant damage or wasted work.
+
+Everything else is noise: prune it aggressively rather than keeping it just in
+case. The rare, high-impact safeguard exception in Candidates triage is this
+bar's high-impact leg, not a separate path.
+
+Distill a new durable principle or lesson from multiple notes only when it is
+independent of the notes it came from, evidenced by two or more notes or
+cases, and actionable. A principle that merely restates its sources, rests on
+one case, or changes no action stays as evidence on the source lessons, not
+as a lesson of its own.
+
+Early exit: if a sweep finds fewer than three actionable items, record that
+count and stop rather than manufacturing work to fill the sweep.
 
 ## Where lessons live
 
@@ -92,3 +113,23 @@ Only when the argument is `corrections`. Reads recent transcripts for turns
 where the user corrected or steered a session, and proposes guidance or skill
 changes that would have prevented them. Follow `references/correction-pass.md`;
 it edits nothing, and every proposal waits for the user's selection.
+
+## End-of-session Reflect
+
+At wrap-up, before closing, scan the session's conversation for learnings
+worth keeping: mistakes and corrections, preferences, codebase knowledge,
+tool quirks, decisions and their reasons, delegation friction, and repeatable
+manual steps. Route each learning structural-first, strongest mechanism
+first:
+
+1. a lint, script, check or flag that prevents the recurrence;
+2. then an update to the owning skill or guidance file;
+3. then a durable note or lesson candidate;
+4. then a backlog item if it cannot be done now.
+
+Keep it proportional: skip trivial items and anything already captured, and
+do not turn a routine session into a capture exercise. End with a short
+Reflect Summary of one line each for brain (durable notes and lessons),
+skills (skill-file updates), structural (checks and flags added or filed),
+and todos (backlog items), naming `none` where a line has nothing, so
+silence reads as checked rather than skipped.
