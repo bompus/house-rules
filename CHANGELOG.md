@@ -12,6 +12,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` caps parallel waves by in-flight bytes, checks feasibility before pinning lazy state and proves cheap paths are cheapest before optimizing them, keeps instruction, latency, memory and disk metrics separate, tests durable-state crash safety by deterministic simulation with fault injection, runs the exact CI invocation locally, and audits workflow triggers and stress-harness portability.
 - `hr-perf-simplify` states the deployment constraint an imported pattern violates (embedded, memory-mapped, WASM or zero-dependency) when rejecting it, not only the verdict.
 - `hr-rust` packs hot-path structs (`OnceCell<Box<T>>` over `Option<T>` plus a separate length) when smaller on the measured instruction gate, and keeps invariant-linked fields private behind accessors and mutators so derived flags cannot desync from their constraints.
+- `hr-perf-simplify` also shares verified findings live, queue-mode, with peer threads working the same domain at their terminal measured state (figures, exact repro, and what did not work), beside its automatic propagation into shared skills; `hr-rust`'s propagation note carries the same live-sharing path.
 
 ## 0.36.0 - 2026-12-31
 

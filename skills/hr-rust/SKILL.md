@@ -18,9 +18,9 @@ or filter path, or bulk ingest, design v1 for the ceiling: borrowed
 `&[u8]`/`Cow` slices, streaming bounded memory, reused scratch, outer-scope
 pushdown, runtime-dispatched SIMD or bounded parallelism where it pays, and
 zero-copy `Arc<Vec<u8>>` with `reserve_exact` on `wasm32`. Benchmark a release
-build at realistic scale at two sizes before the first pull request (see
-`hr-perf-simplify`). Leave speed on the table only for a concrete correctness,
-API or complexity trade-off needing the user's choice, surfaced at once.
+build at realistic scale before the first pull request (see
+`hr-perf-simplify`). Leave speed on the table only for a concrete trade-off
+needing the user's choice, surfaced at once.
 
 Before designing or tuning a Rust implementation, Cargo profile or build setup,
 CI workflow, test or Miri setup, compiler flags or attributes (`#[cold]`,
@@ -148,4 +148,4 @@ Before building, caching, testing or tuning a Bun `bun:ffi` or Node-API `cdylib`
 - **Native JS/TS bindings (`bun:ffi` and Node-API `cdylib`):** follow [Native JS/TS bindings](references/native-js-bindings.md) for zero-dependency dual-runtime exports, TypedArray batching, buffer pinning and transferability, cross-worktree addon caching, isolated build-wrapper tests, mixed `rlib` + `cdylib` LTO checks and main-thread profiler shutdown.
 - **Port existing code behavior-first with characterization tests and `PORTING.md`.** When porting a script or library from another language to Rust, follow [Porting existing code to Rust](references/porting.md) for the five-step workflow, quirk preservation, proportionate sizing, and UTF-16/UTF-8, `regex`, and float-formatting parity traps (D).
 
-**Propagate verified patterns:** when work on any Rust project uncovers a generalizable build, memory, runtime or simplification pattern or trap, verify it and fold the portable takeaway back into `hr-rust` (and any local findings record) automatically every time rather than waiting to be reminded, using judgment to keep out narrow one-off specifics for the local record—or hand it up to the shared-rules or portfolio owner when working inside a product repository.
+**Propagate verified patterns:** when work on any Rust project uncovers a generalizable build, memory, runtime or simplification pattern or trap, verify it and fold the portable takeaway back into `hr-rust` (and any local findings record) automatically every time rather than waiting to be reminded, using judgment to keep out narrow one-off specifics for the local record, share live queue-mode with peers in the same domain, or hand it up to the shared-rules or portfolio owner when working inside a product repository.

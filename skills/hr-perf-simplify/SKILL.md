@@ -441,5 +441,14 @@ the following in the final report:
   without waiting to be reminded—using judgment to keep out narrow one-off
   project specifics, which belong only in the local record—or hand them up to
   the shared-rules or portfolio owner when working inside a product repository.
+- **Peer sharing, live:** when several threads are actively working the same
+  domain, also share each verified finding directly, queue-mode, with the
+  concerned threads and the manager or coordinator thread. Send it at its
+  terminal verified state—landed or measured, batch-complete, not a stage
+  stream—with before/after figures, the exact commands, profiles and fixture
+  scale to reproduce it, and what was tried and did not work. Queue-mode only:
+  never steer a running turn that has a question pending. Peer sharing
+  informs; ownership, priority and acceptance of ledger or record changes
+  stay with the coordinator, and it never reroutes work.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.
