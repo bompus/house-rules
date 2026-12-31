@@ -131,7 +131,7 @@ Before building, caching, testing or tuning a Bun `bun:ffi` or Node-API `cdylib`
 
 - **Advance a cursor index or use `VecDeque` instead of front `Vec::drain(..k)`** in chunked pagination to avoid `O(N^2 / k)` front shifts (D).
 - **Stream multi-file archive writes and unlink private temp inputs after verify** to avoid whole-payload RAM buffers and 2× peak disk ([write paths](references/indexing-and-write-paths.md#write-paths-and-threads)) (D).
-- **Use auto-detected per-segment capability metadata and `const`-generic inner loops** (conservative `#[serde(default)]` summaries + atomic flags) to skip segments or secondary bitmaps in `O(1)` and specialize hot loops ([search engines](references/search-engines.md#do-less-for-each-candidate)) (D).
+- **Use auto-detected per-segment capability metadata and `const`-generic inner loops** (over-approximating summaries with explicit unknown defaults for legacy segments and monotonic widen/set-only live updates) to skip segments or secondary bitmaps in `O(1)` and specialize hot loops ([search engines](references/search-engines.md#do-less-for-each-candidate)) (D).
 
 ## Native JS/TS bindings and porting
 
