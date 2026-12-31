@@ -35,7 +35,7 @@ test("a replacement keeps the section's position and drops the old text", () => 
 const OFFERS_SENTENCES_EVERY_VERSION_CARRIES = [
   /Ask only what is the user's to decide, such as results, scope, money, risk, security, deploys, public posts, deletions, their time or what another rule leaves to them/,
   /For each decision, recommend an option and say why, then explain in plain words what would change and why it matters to the user/,
-  /says what happens and how, with any cost, interruption or step that cannot be undone/,
+  /says what happens and how, with any interruption or irreversible step; state price only when an option spends money or changes billing/,
   /three or more offers are open and unanswered, present no further offer/,
   /creates a rule, skill, document or script also names the owning repository, whether any project could use it unchanged, and what you searched/,
   /when the goal is met and only optional hardening or repeated validation remains, stopping or returning to the primary goal finishes the work properly/,

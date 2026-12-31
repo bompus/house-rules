@@ -22,10 +22,12 @@ Use § Finishing work to select displayed candidates. Each offer stands alone:
    first, with "(Recommended)" immediately after its code. Mark options you would not
    pick "(Not Recommended)"; name partial combinations, such as "(Combinable with 1a)".
    Keep each to a line or two.
-   Each says what happens and how, with any cost, interruption or step that cannot
-   be undone. Name a tool or model when choosing or changing it is part of the
-   decision, or work moves to another one. Leave out routine run settings and
-   internal names; say what will not happen only when the user would expect it to.
+   Each says what happens and how, with any interruption or irreversible step;
+   state price only when an option spends money or changes billing (never "$0",
+   "free" or "no cost"). Name a tool or model when choosing or changing it is
+   part of the decision, or work moves to another one. Leave out routine run
+   settings and internal names; say what will not happen only when the user
+   would expect it to.
 4. The exact acceptance line, a plain paragraph after the list. One question uses
    "Recommended: reply `<code>` or `go`". Several use "Recommended combination: reply
    `<code>, <code>` or `go`". Nothing follows that line, so a parked-item note, or any
