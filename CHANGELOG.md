@@ -57,14 +57,14 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-rust` adds non-downgrading `--prefer-quick` build-mode and release-guard rules and the `cc-rs` `RUSTC_WRAPPER` dummy-compiler cross-check trap, splits source-indexing and native JS/TS binding notes into `references/` to keep `SKILL.md` under 38 KB, and repository-work guidance caps concurrent independent PR workers per repository at 3 to 5.
 - Offer and question-card guidance mentions price only when an option spends money or changes billing, omitting `$0`, `free` and `no cost` filler when money is not a factor.
 - `hr-rust` adds WASM zero-copy `Arc<Vec<u8>>` and `reserve_exact` buffer rules, cursor/`VecDeque` pagination over front `Vec::drain`, two-pass streaming archive writes with progressive temp-file unlinking, auto-detected per-segment capability metadata with `const`-generic inner loops, and automatic cross-project pattern propagation.
-- `hr-perf-simplify` adds query, filter and ingest shortcut checklists (partition capability metadata, `OR` outer-scope remainder pushdown, lazy ID-set pre-resolution with cache-pollution guards, streaming chunked imports with `0o600` spools and sound-superset SQL pushdown) and an automatic cross-project pattern propagation rule.
+- `hr-perf-simplify` adds query, filter and ingest shortcut checklists (partition capability metadata, `OR` outer-scope remainder pushdown, lazy ID-set pre-resolution with cache-pollution guards, streaming chunked imports with `0o600` spools and sound-superset SQL pushdown).
 
 ### Fixed
 
 - In a Codex session, the stop hooks check only a plan the session changed, not another project's plan that it only read.
 - The landing check no longer stops on another reviewer's note that quotes a CodeRabbit section name.
 - `acp-panel-client.mjs` waits briefly for a killed server to exit before terminating, and private-folder cleanup retries transient lock errors instead of overwriting the exit status on Windows.
-- `hr-usage-report`'s `usage-by-model.ts` scans sibling `~/.codex_*` and `~/.codex-*` directories and `archived_sessions/` (with `--codex-sessions` override and rollout deduplication) and reads OpenCode v2 `session_v2`/`session_message` tables alongside legacy `message` tables without double-counting migrated rows.
+- `hr-usage-report`'s `usage-by-model.ts` scans sibling `~/.codex_*` and `~/.codex-*` directories and `archived_sessions/` (with `--codex-sessions` override and rollout deduplication) and reads OpenCode v2 `session_v2`/`session_message` tables alongside legacy `message` tables, deduplicated by message ID.
 - `acp-panel-client.mjs` treats Git's filesystem-boundary mount-point error (`not a git repository (or any parent up to mount point ...)`) as a non-git directory instead of failing launch.
 
 ## 0.35.0 - 2026-12-27
