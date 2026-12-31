@@ -677,7 +677,8 @@ export function summarize(reqs: Request[], prices: Prices) {
         cacheWrite: g.cacheWrite,
         cost,
         knownCost,
-        sharePct: cost === null || !total ? null : Math.round((1000 * cost) / total) / 10,
+        sharePct:
+          g.costIndeterminate || !total ? null : Math.round((1000 * g.knownCost) / total) / 10,
       };
     })
     .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.knownCost - a.knownCost);

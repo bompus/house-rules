@@ -648,6 +648,28 @@ describe("usage-by-model", () => {
       });
       expect(text).toContain("known list total $10 (full total indeterminate)");
     }
+
+    // Small costs compute sharePct from unrounded knownCost so rounding never exceeds 100%.
+    for (const outputTokens of [490, 500, 510]) {
+      const tiny = summarize(
+        [
+          {
+            provider: "codex",
+            priceProvider: "openai",
+            model: "gpt-6.1-sol",
+            role: "main",
+            session: "s-tiny",
+            t: 1700,
+            fresh: 0,
+            output: outputTokens,
+            cacheRead: 0,
+            cacheWrite: 0,
+          },
+        ],
+        prices,
+      );
+      expect(tiny.rows[0]?.sharePct).toBe(100);
+    }
   });
 });
 
