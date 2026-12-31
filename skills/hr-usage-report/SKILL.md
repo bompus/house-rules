@@ -12,15 +12,20 @@ skill's directory with Bun.
 ## 1. Measure where usage went
 
 ```bash
-bun scripts/usage-by-model.ts --days 7 [--providers claude,codex,opencode] [--claude-projects <dir,dir>] [--prices <api.json>] [--json]
+bun scripts/usage-by-model.ts --days 7 [--providers claude,codex,opencode] [--claude-projects <dir,dir>] [--codex-sessions <dir,dir>] [--opencode-db <path>] [--prices <api.json>] [--json]
 ```
 
 It reads Claude Code transcripts (`projects` under `~/.claude` and under every
 other `~/.claude_*` or `~/.claude-*` configuration directory, so sessions run
 with a separate `CLAUDE_CONFIG_DIR` count; `--claude-projects` replaces that
-list), Codex rollouts
-(`~/.codex/sessions`) and the OpenCode database, all read-only and local. It
-prices each request at [models.dev](https://models.dev) list rates, including
+list), Codex rollouts (`sessions` and `archived_sessions` under `~/.codex` and
+every sibling `~/.codex_*` or `~/.codex-*` configuration directory, so sessions
+run with a separate `CODEX_HOME` count; `--codex-sessions` replaces that list)
+and the OpenCode database (both v2 `session_v2`/`session_message` tables and
+legacy `session`/`message` tables, deduplicated by message id; `--opencode-db`
+overrides the path), all read-only and local.
+
+It prices each request at [models.dev](https://models.dev) list rates, including
 long-context tiers, and splits usage by provider, model and role: main session,
 subagent, advisor. Without `--prices` it downloads `https://models.dev/api.json`;
 that request carries no local data. Use `--since <ISO>` for a fixed start.

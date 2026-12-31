@@ -57,6 +57,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - In a Codex session, the stop hooks check only a plan the session changed, not another project's plan that it only read.
 - The landing check no longer stops on another reviewer's note that quotes a CodeRabbit section name.
 - `acp-panel-client.mjs` waits briefly for a killed server to exit before terminating, and private-folder cleanup retries transient lock errors instead of overwriting the exit status on Windows.
+- `hr-usage-report`'s `usage-by-model.ts` scans sibling `~/.codex_*` and `~/.codex-*` directories and `archived_sessions/` (with `--codex-sessions` override and rollout deduplication) and reads OpenCode v2 `session_v2`/`session_message` tables alongside legacy `message` tables without double-counting migrated rows.
 
 ## 0.35.0 - 2026-12-27
 

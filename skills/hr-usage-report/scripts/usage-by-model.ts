@@ -4,7 +4,8 @@
 // rates, and reports context size per request and at session start.
 //
 //   bun usage-by-model.ts [--days N | --since ISO] [--providers claude,codex,opencode]
-//                         [--prices models-dev.json] [--json]
+//                         [--claude-projects dir,dir] [--codex-sessions dir,dir]
+//                         [--opencode-db path] [--prices models-dev.json] [--json]
 //
 // List price stands in for subscription quota; providers do not publish the
 // conversion. Read the shares beside the provider's live quota readings, not as an
@@ -251,17 +252,70 @@ type CodexLine = {
   };
 };
 
+/**
+ * Codex rollout roots under a home directory: `sessions` and `archived_sessions` under `~/.codex`
+ * and every sibling `~/.codex_*` or `~/.codex-*` configuration directory (such as a separate
+ * `CODEX_HOME`). A directory reached through a link counts once.
+ */
+export function codexSessionRoots(home: string): string[] {
+  const roots = new Map<string, string>();
+  for (const name of (unlessGone(() => readdirSync(home)) ?? []).sort()) {
+    if (name !== ".codex" && !name.startsWith(".codex_") && !name.startsWith(".codex-")) {
+      continue;
+    }
+    for (const sub of ["sessions", "archived_sessions"]) {
+      const root = join(home, name, sub);
+      if (!existsSync(root) || !unlessGone(() => statSync(root))?.isDirectory()) {
+        continue;
+      }
+      const real = unlessGone(() => realpathSync(root));
+      if (real && !roots.has(real)) {
+        roots.set(real, root);
+      }
+    }
+  }
+  return [...roots.values()];
+}
+
+const requestTokenTotal = (r: Request) => r.fresh + r.output + r.cacheRead + r.cacheWrite;
+
 /** Codex rollouts: one row per response record; input tokens include the cached ones. */
 // Codex writes one token_usage_record per response. Builds without it still write
 // token_count events, which repeat when only rate limits change; those count only
 // when the session's running total advances, and only for files with no records.
-export function codexRequests(root: string, since: number): Request[] {
-  const out: Request[] = [];
-  for (const file of jsonlFiles(root, since)) {
+export function codexRequests(roots: string | string[], since: number): Request[] {
+  const seenFiles = new Set<string>();
+  const files: string[] = [];
+  for (const root of Array.isArray(roots) ? roots : [roots]) {
+    for (const file of jsonlFiles(root, since)) {
+      const key = unlessGone(() => realpathSync(file)) ?? file;
+      if (seenFiles.has(key)) {
+        continue;
+      }
+      seenFiles.add(key);
+      files.push(file);
+    }
+  }
+  type ParsedRollout = {
+    requests: Request[];
+    allCount: number;
+    allTokens: number;
+  };
+  const bySession = new Map<string, ParsedRollout>();
+  for (const file of files) {
+    const content = unlessGone(() => readFileSync(file, "utf8"));
+    if (!content) {
+      continue;
+    }
     let model = "unknown";
     let role = "main";
     let session = file;
+    let sessionMetaId: string | undefined;
     let total = 0;
+    let recordCount = 0;
+    let recordTokens = 0;
+    let eventCount = 0;
+    let eventTokens = 0;
     const records: Request[] = [];
     const events: Request[] = [];
     const request = (u: CodexUsage, t: number): Request => {
@@ -279,7 +333,7 @@ export function codexRequests(root: string, since: number): Request[] {
         output: u.output_tokens ?? 0,
       };
     };
-    for (const raw of readFileSync(file, "utf8").split("\n")) {
+    for (const raw of content.split("\n")) {
       if (!raw) {
         continue;
       }
@@ -292,33 +346,64 @@ export function codexRequests(root: string, since: number): Request[] {
       const p = e.payload ?? {};
       const t = Date.parse(e.timestamp ?? "");
       if (e.type === "session_meta") {
-        session = p.id ?? file;
+        if (p.id) {
+          session = p.id;
+          sessionMetaId = p.id;
+        }
         if (p.source && typeof p.source === "object" && "subagent" in p.source) {
           role = "subagent";
         }
       } else if (e.type === "turn_context" && p.model) {
         model = p.model;
       } else if (e.type === "token_usage_record" && p.usage) {
+        const req = request(p.usage, t);
+        recordCount += 1;
+        recordTokens += requestTokenTotal(req);
         if (t >= since) {
-          records.push(request(p.usage, t));
+          records.push(req);
         }
       } else if (e.type === "event_msg" && p.type === "token_count" && p.info?.last_token_usage) {
         const running = p.info.total_token_usage?.total_tokens ?? 0;
         if (running > total) {
           total = running;
+          const req = request(p.info.last_token_usage, t);
+          eventCount += 1;
+          eventTokens += requestTokenTotal(req);
           if (t >= since) {
-            events.push(request(p.info.last_token_usage, t));
+            events.push(req);
           }
         }
       }
     }
-    out.push(...(records.length ? records : events));
+    const chosen = recordCount > 0 ? records : events;
+    const parsed: ParsedRollout = {
+      requests: chosen,
+      allCount: recordCount > 0 ? recordCount : eventCount,
+      allTokens: recordCount > 0 ? recordTokens : eventTokens,
+    };
+    // Deduplicate identical rollouts copied between `sessions/` and `archived_sessions/`
+    // by `session_meta.id`, keeping the fuller transcript.
+    const dedupKey = sessionMetaId ? `id:${sessionMetaId}` : `file:${file}`;
+    const prev = bySession.get(dedupKey);
+    if (
+      !prev ||
+      parsed.allCount > prev.allCount ||
+      (parsed.allCount === prev.allCount && parsed.allTokens > prev.allTokens)
+    ) {
+      bySession.set(dedupKey, parsed);
+    }
+  }
+  const out: Request[] = [];
+  for (const entry of bySession.values()) {
+    out.push(...entry.requests);
   }
   return out;
 }
 
+type OpenCodeModelField = string | { id?: string; providerID?: string } | null;
 type OpenCodeData = {
   role?: string;
+  model?: OpenCodeModelField;
   modelID?: string;
   providerID?: string;
   tokens?: {
@@ -329,37 +414,174 @@ type OpenCodeData = {
   };
 };
 
-/** OpenCode's database: assistant messages; a session with a parent is a subagent. */
+function parseOpenCodeModel(
+  model: OpenCodeModelField | undefined,
+  modelID?: string,
+  providerID?: string,
+): { model?: string; priceProvider?: string } {
+  if (typeof model === "string") {
+    const trimmed = model.trim();
+    if (trimmed.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(trimmed) as { id?: string; providerID?: string };
+        return {
+          model: parsed.id || modelID || undefined,
+          priceProvider: parsed.providerID || providerID || undefined,
+        };
+      } catch {
+        // Fall through to treating the string as a raw model id.
+      }
+    }
+    return { model: trimmed || modelID || undefined, priceProvider: providerID || undefined };
+  }
+  if (model && typeof model === "object") {
+    return {
+      model: model.id || modelID || undefined,
+      priceProvider: model.providerID || providerID || undefined,
+    };
+  }
+  return { model: modelID || undefined, priceProvider: providerID || undefined };
+}
+
+function openCodeMessageRequest(
+  row: { s: string; t: number; d: string; parent: string | null },
+  requireRole: boolean,
+): Request | undefined {
+  let d: OpenCodeData;
+  try {
+    d = JSON.parse(row.d) as OpenCodeData;
+  } catch {
+    return undefined;
+  }
+  if ((requireRole && d.role !== "assistant") || !d.tokens) {
+    return undefined;
+  }
+  const fresh = d.tokens.input ?? 0;
+  const output = (d.tokens.output ?? 0) + (d.tokens.reasoning ?? 0);
+  const cacheRead = d.tokens.cache?.read ?? 0;
+  const cacheWrite = d.tokens.cache?.write ?? 0;
+  const { model, priceProvider } = parseOpenCodeModel(d.model, d.modelID, d.providerID);
+  if (!model && fresh + output + cacheRead + cacheWrite === 0) {
+    return undefined;
+  }
+  return {
+    provider: "opencode",
+    priceProvider,
+    model: model ?? "unknown",
+    role: row.parent ? "subagent" : "main",
+    session: row.s,
+    t: row.t,
+    fresh,
+    output,
+    cacheRead,
+    cacheWrite,
+  };
+}
+
+/**
+ * OpenCode's database: reads v2 (`session_message` + `session_v2`, falling back to `session_v2`
+ * counters only for sessions with no assistant messages) and legacy (`message` + `session`),
+ * deduplicated by message id. A session with a parent is a subagent.
+ */
 export function opencodeRequests(dbPath: string, since: number): Request[] {
   if (!existsSync(dbPath)) {
     return [];
   }
   const db = new Database(dbPath, { readonly: true });
   try {
-    const rows = db
-      .query(
-        "select m.session_id as s, m.time_created as t, m.data as d, s.parent_id as parent from message m join session s on s.id = m.session_id where m.time_created >= ?",
-      )
-      .all(since) as { s: string; t: number; d: string; parent: string | null }[];
+    db.run("PRAGMA busy_timeout = 5000");
+    const tables = new Set(
+      (
+        db.query("select name from sqlite_master where type = 'table'").all() as { name: string }[]
+      ).map((r) => r.name),
+    );
     const out: Request[] = [];
-    for (const row of rows) {
-      const d = JSON.parse(row.d) as OpenCodeData;
-      if (d.role !== "assistant" || !d.modelID || !d.tokens) {
-        continue;
+    const seenMessageIds = new Set<string>();
+
+    if (tables.has("session_message") && tables.has("session_v2")) {
+      const rows = db
+        .query(
+          "select m.id as id, m.session_id as s, m.time_created as t, m.data as d, s.parent_id as parent from session_message m join session_v2 s on s.id = m.session_id where m.type = 'assistant' and m.time_created >= ?",
+        )
+        .all(since) as { id: string; s: string; t: number; d: string; parent: string | null }[];
+      for (const row of rows) {
+        seenMessageIds.add(row.id);
+        const req = openCodeMessageRequest(row, false);
+        if (req) {
+          out.push(req);
+        }
       }
-      out.push({
-        provider: "opencode",
-        priceProvider: d.providerID,
-        model: d.modelID,
-        role: row.parent ? "subagent" : "main",
-        session: row.s,
-        t: row.t,
-        fresh: d.tokens.input ?? 0,
-        output: (d.tokens.output ?? 0) + (d.tokens.reasoning ?? 0),
-        cacheRead: d.tokens.cache?.read ?? 0,
-        cacheWrite: d.tokens.cache?.write ?? 0,
-      });
     }
+
+    if (tables.has("session_v2")) {
+      const cols = new Set(
+        (db.query("pragma table_info(session_v2)").all() as { name: string }[]).map((c) => c.name),
+      );
+      const hasCounters =
+        cols.has("tokens_input") &&
+        cols.has("tokens_output") &&
+        cols.has("tokens_reasoning") &&
+        cols.has("tokens_cache_read") &&
+        cols.has("tokens_cache_write");
+      if (hasCounters) {
+        const modelExpr = cols.has("model") ? "s.model" : "null";
+        const noV2Msg = tables.has("session_message")
+          ? " and not exists (select 1 from session_message sm where sm.session_id = s.id and sm.type = 'assistant')"
+          : "";
+        const noLegacyMsg = tables.has("message")
+          ? " and not exists (select 1 from message m where m.session_id = s.id)"
+          : "";
+        const rows = db
+          .query(
+            `select s.id as id, s.parent_id as parent, s.time_created as t, ${modelExpr} as model, s.tokens_input as tin, s.tokens_output as tout, s.tokens_reasoning as treas, s.tokens_cache_read as tcr, s.tokens_cache_write as tcw from session_v2 s where s.time_created >= ? and (coalesce(s.tokens_input, 0) + coalesce(s.tokens_output, 0) + coalesce(s.tokens_reasoning, 0) + coalesce(s.tokens_cache_read, 0) + coalesce(s.tokens_cache_write, 0)) > 0${noV2Msg}${noLegacyMsg}`,
+          )
+          .all(since) as {
+          id: string;
+          parent: string | null;
+          t: number;
+          model: string | null;
+          tin: number | null;
+          tout: number | null;
+          treas: number | null;
+          tcr: number | null;
+          tcw: number | null;
+        }[];
+        for (const row of rows) {
+          const { model, priceProvider } = parseOpenCodeModel(row.model);
+          out.push({
+            provider: "opencode",
+            priceProvider,
+            model: model ?? "unknown",
+            role: row.parent ? "subagent" : "main",
+            session: row.id,
+            t: row.t,
+            fresh: row.tin ?? 0,
+            output: (row.tout ?? 0) + (row.treas ?? 0),
+            cacheRead: row.tcr ?? 0,
+            cacheWrite: row.tcw ?? 0,
+          });
+        }
+      }
+    }
+
+    if (tables.has("message") && tables.has("session")) {
+      const rows = db
+        .query(
+          "select m.id as id, m.session_id as s, m.time_created as t, m.data as d, s.parent_id as parent from message m join session s on s.id = m.session_id where m.time_created >= ?",
+        )
+        .all(since) as { id: string; s: string; t: number; d: string; parent: string | null }[];
+      for (const row of rows) {
+        if (seenMessageIds.has(row.id)) {
+          continue;
+        }
+        seenMessageIds.add(row.id);
+        const req = openCodeMessageRequest(row, true);
+        if (req) {
+          out.push(req);
+        }
+      }
+    }
+
     return out;
   } finally {
     db.close();
@@ -468,17 +690,23 @@ async function main(args: string[]) {
     pricePath ? JSON.parse(readFileSync(pricePath, "utf8")) : await fetchPrices()
   ) as Prices;
   const home = homedir();
+  const opencodeDb =
+    arg(args, "--opencode-db") ??
+    join(process.env.XDG_DATA_HOME || join(home, ".local", "share"), "opencode", "opencode.db");
   const reqs = [
     ...(providers.includes("claude")
       ? claudeRequests(
-          arg(args, "--claude-projects")?.split(",") ?? claudeProjectRoots(home),
+          arg(args, "--claude-projects")?.split(",").filter(Boolean) ?? claudeProjectRoots(home),
           since,
         )
       : []),
-    ...(providers.includes("codex") ? codexRequests(join(home, ".codex", "sessions"), since) : []),
-    ...(providers.includes("opencode")
-      ? opencodeRequests(join(home, ".local", "share", "opencode", "opencode.db"), since)
+    ...(providers.includes("codex")
+      ? codexRequests(
+          arg(args, "--codex-sessions")?.split(",").filter(Boolean) ?? codexSessionRoots(home),
+          since,
+        )
       : []),
+    ...(providers.includes("opencode") ? opencodeRequests(opencodeDb, since) : []),
   ];
   const report = {
     since: new Date(since).toISOString(),

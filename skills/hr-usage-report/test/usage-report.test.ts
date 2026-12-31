@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, symlinkSync } from "node:fs";
+import { afterEach, describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { check, render, type ReportData } from "../scripts/render-report.ts";
@@ -7,11 +8,25 @@ import {
   claudeProjectRoots,
   claudeRequests,
   codexRequests,
+  codexSessionRoots,
+  opencodeRequests,
   priceFor,
   requestCost,
   summarize,
   type Prices,
 } from "../scripts/usage-by-model.ts";
+
+const tempDirs: string[] = [];
+function tempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
 
 const prices: Prices = {
   anthropic: {
@@ -223,6 +238,245 @@ describe("usage-by-model", () => {
       [...lines, record].map((e) => JSON.stringify(e)).join("\n"),
     );
     expect(codexRequests(dir, 0)).toHaveLength(1);
+  });
+
+  test("Codex roots cover default and sibling config dirs, archived sessions and deduplicate links and copies", () => {
+    const home = tempDir("usage-codex-home-");
+    mkdirSync(join(home, ".codex", "sessions"), { recursive: true });
+    mkdirSync(join(home, ".codex_alt", "sessions"), { recursive: true });
+    mkdirSync(join(home, ".codex_alt", "archived_sessions"), { recursive: true });
+    mkdirSync(join(home, ".codex-other", "archived_sessions"), { recursive: true });
+    mkdirSync(join(home, ".claude", "sessions"), { recursive: true });
+    symlinkSync(join(home, ".codex_alt"), join(home, ".codex_linked"));
+    writeFileSync(join(home, ".codex-note"), "not a directory");
+
+    const roots = codexSessionRoots(home);
+    expect(roots.map((root) => root.slice(home.length))).toEqual([
+      sep + join(".codex", "sessions"),
+      sep + join(".codex-other", "archived_sessions"),
+      sep + join(".codex_alt", "sessions"),
+      sep + join(".codex_alt", "archived_sessions"),
+    ]);
+
+    const rollout = (id: string, input: number) =>
+      [
+        { type: "session_meta", payload: { id } },
+        { type: "turn_context", payload: { model: "gpt-6.1-sol" } },
+        {
+          type: "token_usage_record",
+          timestamp: "2026-10-09T12:00:00Z",
+          payload: { usage: { input_tokens: input, cached_input_tokens: 0, output_tokens: 10 } },
+        },
+      ]
+        .map((e) => JSON.stringify(e))
+        .join("\n");
+
+    writeFileSync(join(home, ".codex", "sessions", "a.jsonl"), rollout("s-a", 100));
+    writeFileSync(join(home, ".codex_alt", "sessions", "b.jsonl"), rollout("s-b", 200));
+    // Duplicate copy of s-b in archived_sessions with a second turn: fuller copy wins once.
+    writeFileSync(
+      join(home, ".codex_alt", "archived_sessions", "b.jsonl"),
+      `${rollout("s-b", 200)}\n${JSON.stringify({
+        type: "token_usage_record",
+        timestamp: "2026-10-09T12:05:00Z",
+        payload: { usage: { input_tokens: 300, cached_input_tokens: 0, output_tokens: 15 } },
+      })}`,
+    );
+    writeFileSync(join(home, ".codex-other", "archived_sessions", "c.jsonl"), rollout("s-c", 400));
+
+    // Passing overlapping roots counts each rollout once.
+    const reqs = codexRequests([...roots, join(home, ".codex_alt")], 0);
+    expect(reqs.map((r) => `${r.session}:${r.fresh}`).sort()).toEqual([
+      "s-a:100",
+      "s-b:200",
+      "s-b:300",
+      "s-c:400",
+    ]);
+  });
+
+  test("OpenCode reads v2 session_message and legacy message without double-counting migrated rows", () => {
+    const dir = tempDir("usage-opencode-mixed-");
+    const dbPath = join(dir, "opencode.db");
+    const db = new Database(dbPath);
+    try {
+      db.run(`
+        create table session (id text primary key, parent_id text);
+        create table message (id text primary key, session_id text not null, time_created integer not null, data text not null);
+        create table session_v2 (
+          id text primary key,
+          parent_id text,
+          model text,
+          time_created integer not null,
+          tokens_input integer default 0,
+          tokens_output integer default 0,
+          tokens_reasoning integer default 0,
+          tokens_cache_read integer default 0,
+          tokens_cache_write integer default 0
+        );
+        create table session_message (
+          id text primary key,
+          session_id text not null,
+          type text not null,
+          time_created integer not null,
+          data text not null
+        );
+      `);
+      // Session migrated from v1 to v2 (same message id in both tables -> must count once).
+      db.run("insert into session (id, parent_id) values ('s-mig', null), ('s-leg', 's-mig')");
+      db.run(
+        "insert into session_v2 (id, parent_id, model, time_created, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          "s-mig",
+          null,
+          JSON.stringify({ id: "gpt-6.1-sol", providerID: "openai" }),
+          1000,
+          500,
+          50,
+          10,
+          100,
+          0,
+        ],
+      );
+      db.run(
+        "insert into session_v2 (id, parent_id, model, time_created, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          "s-sub",
+          "s-mig",
+          JSON.stringify({ id: "unpriced-v2-model", providerID: "opencode-go" }),
+          2000,
+          300,
+          40,
+          20,
+          50,
+          5,
+        ],
+      );
+      // Session with positive v2 counters and no assistant session_message rows -> fallback counts it.
+      db.run(
+        "insert into session_v2 (id, parent_id, model, time_created, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ["s-counter-only", null, null, 3000, 120, 30, 10, 40, 0],
+      );
+
+      // Migrated message present in both legacy `message` and v2 `session_message`.
+      db.run("insert into message (id, session_id, time_created, data) values (?, ?, ?, ?)", [
+        "m-mig",
+        "s-mig",
+        1000,
+        JSON.stringify({
+          role: "assistant",
+          modelID: "gpt-6.1-sol",
+          providerID: "openai",
+          tokens: { input: 500, output: 50, reasoning: 10, cache: { read: 100, write: 0 } },
+        }),
+      ]);
+      db.run(
+        "insert into session_message (id, session_id, type, time_created, data) values (?, ?, ?, ?, ?)",
+        [
+          "m-mig",
+          "s-mig",
+          "assistant",
+          1000,
+          JSON.stringify({
+            model: { id: "gpt-6.1-sol", providerID: "openai" },
+            tokens: { input: 500, output: 50, reasoning: 10, cache: { read: 100, write: 0 } },
+          }),
+        ],
+      );
+      // v2-only assistant message (subagent + unpriced model) and an errored assistant message without tokens.
+      db.run(
+        "insert into session_message (id, session_id, type, time_created, data) values (?, ?, ?, ?, ?)",
+        [
+          "m-v2-sub",
+          "s-sub",
+          "assistant",
+          2000,
+          JSON.stringify({
+            model: { id: "unpriced-v2-model", providerID: "opencode-go" },
+            tokens: { input: 300, output: 40, reasoning: 20, cache: { read: 50, write: 5 } },
+          }),
+        ],
+      );
+      db.run(
+        "insert into session_message (id, session_id, type, time_created, data) values (?, ?, ?, ?, ?)",
+        [
+          "m-v2-err",
+          "s-sub",
+          "assistant",
+          2500,
+          JSON.stringify({ model: { id: "unpriced-v2-model" }, finish: "error" }),
+        ],
+      );
+      // Legacy-only message not present in session_message.
+      db.run("insert into message (id, session_id, time_created, data) values (?, ?, ?, ?)", [
+        "m-leg-only",
+        "s-leg",
+        1500,
+        JSON.stringify({
+          role: "assistant",
+          modelID: "claude-haiku-5-5",
+          providerID: "anthropic",
+          tokens: { input: 70, output: 12, reasoning: 3, cache: { read: 20, write: 4 } },
+        }),
+      ]);
+    } finally {
+      db.close();
+    }
+
+    const reqs = opencodeRequests(dbPath, 500);
+    expect(
+      reqs.map((r) => `${r.session}/${r.model}/${r.role}/${r.fresh}/${r.output}`).sort(),
+    ).toEqual([
+      "s-counter-only/unknown/main/120/40",
+      "s-leg/claude-haiku-5-5/subagent/70/15",
+      "s-mig/gpt-6.1-sol/main/500/60",
+      "s-sub/unpriced-v2-model/subagent/300/60",
+    ]);
+    const summary = summarize(reqs, prices);
+    expect(summary.unpriced.sort()).toEqual(["unknown", "unpriced-v2-model"]);
+  });
+
+  test("OpenCode handles v2-only and legacy-only schemas without crashing", () => {
+    const dir = tempDir("usage-opencode-schemas-");
+
+    const v2Path = join(dir, "v2.db");
+    const v2 = new Database(v2Path);
+    try {
+      v2.run(`
+        create table session_v2 (id text primary key, parent_id text, time_created integer not null);
+        create table session_message (id text primary key, session_id text not null, type text not null, time_created integer not null, data text not null);
+      `);
+      v2.run("insert into session_v2 values ('s1', null, 1000)");
+      v2.run("insert into session_message values ('m1', 's1', 'assistant', 1000, ?)", [
+        JSON.stringify({
+          model: { id: "gpt-6.1-sol", providerID: "openai" },
+          tokens: { input: 200, output: 20, reasoning: 5, cache: { read: 80, write: 0 } },
+        }),
+      ]);
+    } finally {
+      v2.close();
+    }
+    expect(opencodeRequests(v2Path, 0)).toHaveLength(1);
+
+    const legPath = join(dir, "legacy.db");
+    const leg = new Database(legPath);
+    try {
+      leg.run(`
+        create table session (id text primary key, parent_id text);
+        create table message (id text primary key, session_id text not null, time_created integer not null, data text not null);
+      `);
+      leg.run("insert into session values ('s1', null)");
+      leg.run("insert into message values ('m1', 's1', 1000, ?)", [
+        JSON.stringify({
+          role: "assistant",
+          modelID: "gpt-6.1-sol",
+          providerID: "openai",
+          tokens: { input: 100, output: 10, cache: { read: 50, write: 0 } },
+        }),
+      ]);
+    } finally {
+      leg.close();
+    }
+    expect(opencodeRequests(legPath, 0)).toHaveLength(1);
   });
 });
 
