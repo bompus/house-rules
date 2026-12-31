@@ -23,6 +23,16 @@ When asked to look, audit or find opportunities, keep the repository read-only
 and report the verified findings and ceiling table. Implement changes only when
 authorized. Core reply rules decide whether the report ends with an offer.
 
+**Standard cadence:** as the release-batching reference sets out, run a
+read-only `hr-perf-simplify` audit before every initial, minor or major release
+(skipping routine patch bug-fix releases unless performance, resource use or
+bundle or binary size regressed), and on continuously deployed or untagged
+repositories after a multi-PR feature wave or build, publish or runtime
+pipeline burst before calling the wave done. Land verified zero-tradeoff fixes
+through normal authorization and review before cutting the release commit or
+closing the wave, or record an explicit user-approved deferral; leave
+tradeoff-bearing options for explicit user selection.
+
 Delegate specialist rules rather than restating them here, respecting each
 skill's availability, authorization and invocation policy (suggest explicit-only
 skills rather than invoking them unasked): `hr-benchmarking` for measurement

@@ -52,6 +52,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Release batching requires checking and updating pinned CI workflows, container images, runtimes, toolchains and build tools alongside package dependencies before every release commit, and re-running affected benchmarks when compiler, runtime or linker updates change measured behavior.
 - `hr-rust` adds non-downgrading `--prefer-quick` build-mode and release-guard rules and the `cc-rs` `RUSTC_WRAPPER` dummy-compiler cross-check trap, splits source-indexing and native JS/TS binding notes into `references/` to keep `SKILL.md` under 38 KB, and repository-work guidance caps concurrent independent PR workers per repository at 3 to 5.
 - Offer and question-card guidance mentions price only when an option spends money or changes billing, omitting `$0`, `free` and `no cost` filler when money is not a factor.
+- Release batching and `hr-perf-simplify` add a standard read-only `hr-perf-simplify` audit cadence before initial, minor and major releases (and after multi-PR feature or pipeline bursts on continuously deployed or untagged repositories), landing verified zero-tradeoff fixes or recording an explicit user-approved deferral.
 
 ### Fixed
 

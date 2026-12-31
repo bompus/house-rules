@@ -9,6 +9,7 @@ wrong or stale claim. Record there too what was checked and what changed.
 - **Benchmarks:** published figures, charts and compared versions come from a run that still holds.
 - **Dependencies and tooling:** each dependency, pinned runtime, CI workflow, container and build-tool update, open update pull request and audit finding is landed, or kept back with an explicit recorded reason.
 - **Documentation site:** its own text, examples and demos match, not only the pages it copies from the repository.
+- **Performance and simplification audit:** before every initial, minor or major release (skipping routine patch bug-fix releases unless performance, resource use or bundle or binary size regressed), a read-only `hr-perf-simplify` audit has run on the changes and codebase, with verified zero-tradeoff fixes landed before the release commit or an explicit user-approved deferral recorded in the task plan (and release notes where appropriate).
 
 After the release commit lands and before the tag, confirm that the live documentation
 site shows that commit's pages. When the site publishes only tagged versions, confirm it
@@ -78,6 +79,24 @@ evidence first. Strictly CI, lint or formatter-only bumps that cannot affect
 runtime or benchmark behavior do not require a benchmark rerun. Where a rerun
 needs separate authorization, record the stale metrics as an unresolved accuracy
 blocker rather than publishing them unchecked.
+
+Before every initial, minor or major release, run a read-only `hr-perf-simplify`
+audit covering the release changes and affected codebase paths. Land verified
+zero-tradeoff fixes through the repository's normal authorization, review and
+landing path before cutting the release commit (re-running affected benchmarks
+if a fix changes runtime, build or measured behavior), and leave
+tradeoff-bearing options for explicit user selection. Routine patch bug-fix
+releases may skip this audit unless performance, resource use, or bundle or
+binary size regressed; otherwise defer it only with an explicit user-approved
+reason recorded in the task plan (and release notes where appropriate).
+
+On continuously deployed or untagged repositories that ship pull-request bursts
+directly to the default branch or production without version tags, run the same
+read-only `hr-perf-simplify` audit after a multi-PR feature wave or build,
+publish or runtime pipeline burst before calling the wave done. Land verified
+zero-tradeoff fixes through normal authorization and review (or record an
+explicit user-approved deferral in the task plan), and leave tradeoff-bearing
+options for explicit user selection.
 
 Before any release or public announcement, audit every public-facing
 material against the intended revision or artifact and current verified state:
