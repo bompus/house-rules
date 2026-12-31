@@ -178,6 +178,44 @@ test("a GIT_DIR that cannot be opened is a failure to check, not a non-checkout"
   assert.equal(r.code, 1);
   assert.match(r.error, /FATAL: git status failed at launch/);
 });
+test("a GIT_DIR whose path quotes a discovery message is still a failure to check", () => {
+  const r = run(
+    {
+      env: {
+        GIT_DIR: join(tmpdir(), "acp-not a git repository (or any parent up to mount point )"),
+      },
+    },
+    [],
+    gitRepoWithTracked,
+  );
+  assert.equal(r.code, 1, r.error);
+  assert.match(r.error, /FATAL: git status failed at launch/);
+});
+test(
+  "a non-git root at a mount-point boundary is a non-checkout, not a failure to check",
+  POSIX_ONLY,
+  () => {
+    const prepare = (/** @type {string} */ _root, /** @type {string} */ dir) => {
+      writeFileSync(
+        join(dir, "fake-git"),
+        [
+          "#!/bin/sh",
+          `: > "${join(dir, "git-ran")}"`,
+          "printf '%s\\n' \\",
+          "  'fatal: not a git repository (or any parent up to mount point /)' \\",
+          "  'Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).' >&2",
+          "exit 128",
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+    };
+    const r = run({ shimLinks: { git: "%DIR%/fake-git" }, readBack: ["git-ran"] }, [], prepare);
+    assert.notEqual(r.read["git-ran"], null, "the fake git ran");
+    assert.equal(r.code, 0, r.error);
+    assert.match(r.text, /VERDICT:/);
+  },
+);
 test("an enclosing checkout found after the launch checkout is gone does not make a change look clean", () => {
   const prepare = (/** @type {string} */ root, /** @type {string} */ dir) => {
     // The launch directory is a clean checkout inside an ignored directory of another clean checkout.

@@ -236,9 +236,14 @@ function inGitCheckout() {
     if (code === "ENOENT") {
       return false;
     }
-    // Git's own discovery message names the parent directories it searched; "not a git repository: <path>"
-    // is a GIT_DIR or --git-dir that cannot be opened, which is a failure to check.
-    if (/not a git repository \(or any of the parent directories\)/i.test(stderr)) {
+    // Git's own discovery message names the parent directories it searched (or the mount point it
+    // stopped at); "not a git repository: <path>" is a GIT_DIR or --git-dir that cannot be opened,
+    // which is a failure to check.
+    if (
+      /^fatal: not a git repository \(or any (?:of the parent directories\): \.git|parent up to mount point [^\r\n]*\))\r?(?:\n|$)/i.test(
+        stderr,
+      )
+    ) {
       return false;
     }
     throw e;
