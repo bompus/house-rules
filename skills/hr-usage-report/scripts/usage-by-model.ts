@@ -23,6 +23,8 @@ export type Request = Tokens & {
   role: string;
   session: string;
   t: number;
+  /** True for session-level counter fallbacks that lack a per-request breakdown. */
+  aggregate?: boolean;
 };
 type Rate = { input: number; output: number; cache_read?: number; cache_write?: number };
 type PriceEntry = Rate & { tiers?: (Rate & { tier: { type: string; size: number } })[] };
@@ -375,7 +377,7 @@ export function codexRequests(roots: string | string[], since: number): Request[
         }
       }
     }
-    const chosen = recordCount > 0 ? records : events;
+    const chosen = records.length > 0 ? records : events;
     const parsed: ParsedRollout = {
       requests: chosen,
       allCount: recordCount > 0 ? recordCount : eventCount,
@@ -526,11 +528,12 @@ export function opencodeRequests(dbPath: string, since: number): Request[] {
       if (hasCounters) {
         const modelExpr = cols.has("model") ? "s.model" : "null";
         const noV2Msg = tables.has("session_message")
-          ? " and not exists (select 1 from session_message sm where sm.session_id = s.id and sm.type = 'assistant')"
+          ? " and not exists (select 1 from session_message sm where sm.session_id = s.id and sm.type = 'assistant' and json_valid(sm.data) and json_extract(sm.data, '$.tokens') is not null)"
           : "";
-        const noLegacyMsg = tables.has("message")
-          ? " and not exists (select 1 from message m where m.session_id = s.id)"
-          : "";
+        const noLegacyMsg =
+          tables.has("message") && tables.has("session")
+            ? " and not exists (select 1 from message m join session ls on ls.id = m.session_id where m.session_id = s.id and json_valid(m.data) and json_extract(m.data, '$.role') = 'assistant' and json_extract(m.data, '$.tokens') is not null)"
+            : "";
         const rows = db
           .query(
             `select s.id as id, s.parent_id as parent, s.time_created as t, ${modelExpr} as model, s.tokens_input as tin, s.tokens_output as tout, s.tokens_reasoning as treas, s.tokens_cache_read as tcr, s.tokens_cache_write as tcw from session_v2 s where s.time_created >= ? and (coalesce(s.tokens_input, 0) + coalesce(s.tokens_output, 0) + coalesce(s.tokens_reasoning, 0) + coalesce(s.tokens_cache_read, 0) + coalesce(s.tokens_cache_write, 0)) > 0${noV2Msg}${noLegacyMsg}`,
@@ -559,6 +562,7 @@ export function opencodeRequests(dbPath: string, since: number): Request[] {
             output: (row.tout ?? 0) + (row.treas ?? 0),
             cacheRead: row.tcr ?? 0,
             cacheWrite: row.tcw ?? 0,
+            aggregate: true,
           });
         }
       }
@@ -616,14 +620,24 @@ export function summarize(reqs: Request[], prices: Prices) {
       cacheWrite: 0,
       cost: 0,
     };
-    g.requests += 1;
+    if (!r.aggregate) {
+      g.requests += 1;
+    }
     g.fresh += r.fresh;
     g.output += r.output;
     g.cacheRead += r.cacheRead;
     g.cacheWrite += r.cacheWrite;
     const price = priceFor(prices, r.model, r.priceProvider);
     if (price && g.cost !== null) {
-      g.cost += requestCost(price, r);
+      const ctx = r.fresh + r.cacheRead + r.cacheWrite;
+      const contextTiers = (price.tiers ?? []).filter((tier) => tier.tier.type === "context");
+      const tierAmbiguous =
+        Boolean(r.aggregate) && contextTiers.some((tier) => ctx > tier.tier.size);
+      if (tierAmbiguous) {
+        g.cost = null;
+      } else {
+        g.cost += requestCost(price, r);
+      }
     } else if (!price) {
       g.cost = null;
       unpriced.add(r.model);
@@ -644,7 +658,7 @@ export function summarize(reqs: Request[], prices: Prices) {
   > = {};
   for (const provider of new Set(reqs.map((r) => r.provider))) {
     const main = reqs
-      .filter((r) => r.provider === provider && r.role === "main")
+      .filter((r) => r.provider === provider && r.role === "main" && !r.aggregate)
       .sort((a, b) => a.t - b.t);
     const ctx = main.map((r) => r.fresh + r.cacheRead + r.cacheWrite).sort((a, b) => a - b);
     const first = new Map<string, number>();
@@ -711,7 +725,7 @@ async function main(args: string[]) {
   const report = {
     since: new Date(since).toISOString(),
     providers,
-    requests: reqs.length,
+    requests: reqs.filter((r) => !r.aggregate).length,
     ...summarize(reqs, prices),
   };
   if (args.includes("--json")) {

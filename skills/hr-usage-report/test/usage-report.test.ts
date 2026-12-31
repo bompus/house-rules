@@ -238,6 +238,21 @@ describe("usage-by-model", () => {
       [...lines, record].map((e) => JSON.stringify(e)).join("\n"),
     );
     expect(codexRequests(dir, 0)).toHaveLength(1);
+
+    // An older token_usage_record before `since` does not suppress an advancing in-window token_count event.
+    const cutoff = Date.parse("2026-10-09T12:00:00Z");
+    const resumed = [
+      { type: "turn_context", payload: { model: "gpt-6.1-sol" } },
+      {
+        type: "token_usage_record",
+        timestamp: "2026-10-09T11:59:59Z",
+        payload: { usage },
+      },
+      event(2100),
+    ];
+    writeFileSync(join(dir, "rollout-2.jsonl"), resumed.map((e) => JSON.stringify(e)).join("\n"));
+    expect(codexRequests(dir, cutoff)).toHaveLength(1);
+    expect(codexRequests(dir, cutoff)[0]?.fresh).toBe(200);
   });
 
   test("Codex roots cover default and sibling config dirs, archived sessions and deduplicate links and copies", () => {
@@ -351,10 +366,32 @@ describe("usage-by-model", () => {
           5,
         ],
       );
-      // Session with positive v2 counters and no assistant session_message rows -> fallback counts it.
+      // Session with positive v2 counters, no assistant messages, and a retained legacy user prompt.
+      db.run("insert into session (id, parent_id) values ('s-counter-only', null)");
       db.run(
         "insert into session_v2 (id, parent_id, model, time_created, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ["s-counter-only", null, null, 3000, 120, 30, 10, 40, 0],
+      );
+      db.run("insert into message (id, session_id, time_created, data) values (?, ?, ?, ?)", [
+        "m-counter-user",
+        "s-counter-only",
+        3000,
+        JSON.stringify({ role: "user", text: "prompt only" }),
+      ]);
+      // Session with legacy assistant message and also positive v2 counters -> legacy message wins, no double count.
+      db.run(
+        "insert into session_v2 (id, parent_id, model, time_created, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read, tokens_cache_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          "s-leg",
+          "s-mig",
+          JSON.stringify({ id: "claude-haiku-5-5", providerID: "anthropic" }),
+          1500,
+          70,
+          12,
+          3,
+          20,
+          4,
+        ],
       );
 
       // Migrated message present in both legacy `message` and v2 `session_message`.
@@ -477,6 +514,79 @@ describe("usage-by-model", () => {
       leg.close();
     }
     expect(opencodeRequests(legPath, 0)).toHaveLength(1);
+  });
+
+  test("OpenCode counter-only sessions keep token totals without inventing requests, context, or tiered rates", () => {
+    const dir = tempDir("usage-opencode-aggregate-");
+    const dbPath = join(dir, "agg.db");
+    const db = new Database(dbPath);
+    try {
+      db.run(`
+        create table session_v2 (
+          id text primary key,
+          parent_id text,
+          model text,
+          time_created integer not null,
+          tokens_input integer default 0,
+          tokens_output integer default 0,
+          tokens_reasoning integer default 0,
+          tokens_cache_read integer default 0,
+          tokens_cache_write integer default 0
+        );
+      `);
+      // 120k total input exceeds claude-haiku-5-5's 100k context tier: cost is indeterminate, not higher-tier.
+      db.run("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        "s-tiered",
+        null,
+        JSON.stringify({ id: "claude-haiku-5-5", providerID: "anthropic" }),
+        1000,
+        120_000,
+        10_000,
+        0,
+        0,
+        0,
+      ]);
+      // Non-tiered model can still be priced linearly while excluding request/context counts.
+      db.run("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        "s-linear",
+        null,
+        JSON.stringify({ id: "gpt-6.1-sol", providerID: "openai" }),
+        2000,
+        500_000,
+        100_000,
+        0,
+        0,
+        0,
+      ]);
+    } finally {
+      db.close();
+    }
+
+    const reqs = opencodeRequests(dbPath, 0);
+    expect(reqs.every((r) => r.aggregate === true)).toBe(true);
+    const summary = summarize(reqs, prices);
+    const tiered = summary.rows.find((r) => r.model === "claude-haiku-5-5")!;
+    expect(tiered).toMatchObject({
+      requests: 0,
+      fresh: 120_000,
+      output: 10_000,
+      cost: null,
+      sharePct: null,
+    });
+    const linear = summary.rows.find((r) => r.model === "gpt-6.1-sol")!;
+    expect(linear).toMatchObject({
+      requests: 0,
+      fresh: 500_000,
+      output: 100_000,
+      cost: 2,
+    });
+    expect(summary.unpriced).toEqual([]);
+    expect(summary.context.opencode).toEqual({
+      requestP50: 0,
+      requestP90: 0,
+      sessionStartP50: 0,
+      sessions: 0,
+    });
   });
 });
 
