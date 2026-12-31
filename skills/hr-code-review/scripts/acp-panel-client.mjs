@@ -916,6 +916,9 @@ try {
     if (failure) {
       throw failure;
     }
+    if (res?.usage && typeof res.usage === "object" && !Array.isArray(res.usage)) {
+      log(`[client] turn ${turn} usage ${JSON.stringify(res.usage)}`);
+    }
     if (deadlineHit) {
       break;
     }

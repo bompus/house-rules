@@ -56,12 +56,12 @@ if(cfg.noEffort) options=options.filter(o=>!o.id.includes('effort'));
 if(cfg.unsupported) options[0].options=[];
 const send=m=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',...m})+'\\n');
 const log=m=>fs.appendFileSync(process.env.FAKE_LOG,JSON.stringify(m)+'\\n');
-let next=1000;const waiting=new Map();
+let next=1000,promptTurn=0;const waiting=new Map();
 const ask=(method,params)=>new Promise(resolve=>{const id=next++;waiting.set(id,resolve);send({id,method,params});});
 readline.createInterface({input:process.stdin}).on('line',async line=>{
  const m=JSON.parse(line);log(m);
  if(cfg.deaf)return;
- if(m.method==='session/cancel'&&cfg.honorCancel&&cfg.promptId)return send({id:cfg.promptId,result:{stopReason:'cancelled'}});
+ if(m.method==='session/cancel'&&cfg.honorCancel&&cfg.promptId)return send({id:cfg.promptId,result:{stopReason:'cancelled',...(cfg.usage!==undefined?{usage:cfg.usage}:{})}});
  if(!m.method){waiting.get(m.id)?.(m);return;}
  if(m.method==='initialize')return send({id:m.id,result:{protocolVersion:cfg.protocol||1,agentInfo:{name:cfg.agentName||(cfg.codex?'codex-acp':'fake-agent'),title:cfg.agentTitle}}});
  if(m.method==='session/new'){if(m.params&&m.params.cwd)process.chdir(m.params.cwd);if(cfg.helperExit){spawn('sleep',['4'],{stdio:['ignore','inherit','inherit'],detached:true}).unref();process.exit(3);}
@@ -98,7 +98,7 @@ readline.createInterface({input:process.stdin}).on('line',async line=>{
   for(const update of cfg.toolUpdates||[])send({method:'session/update',params:{sessionId:'s',update}});
   if(cfg.afterReply)setTimeout(()=>{for(let i=0;i<34;i++)send({method:'session/update',params:{sessionId:'s',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'z'.repeat(1<<20)}}}});},50);
   const chunk=text=>send({method:'session/update',params:{sessionId:'s',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text}}}});
-  const finish=()=>{chunk(JSON.stringify({results,options,env:cfg.reportEnv?Object.keys(process.env):undefined})+(cfg.noVerdict?'':'\\nVERDICT: A'));send({id:m.id,result:{stopReason:cfg.cancelled?'cancelled':'end_turn'}});};
+  const finish=()=>{const usage=cfg.turnUsages?cfg.turnUsages[promptTurn++]:cfg.usage;chunk(JSON.stringify({results,options,env:cfg.reportEnv?Object.keys(process.env):undefined})+(cfg.noVerdict?'':'\\nVERDICT: A'));send({id:m.id,result:{stopReason:cfg.cancelled?'cancelled':'end_turn',...(usage!==undefined?{usage}:{})}});};
   if(cfg.chatty){const timer=setInterval(()=>chunk('.'),100);setTimeout(()=>{clearInterval(timer);finish();},1800);}else finish();
  }
 });

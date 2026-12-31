@@ -8,6 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - `hr-browser-extensions` skill covering vanilla vs WXT/Vite+ Manifest V3 extension architecture, non-debug `manifest.json` self-auto-reload, CDP reload and tab refresh, zero-jank popup UI, native messaging and bundling/testing traps.
 - `HR_PRIVATE_REVIEW_WAIVED` lets the landing check accept one commit without the private reviewer's review, while that reviewer's unanswered findings on earlier commits still stop the landing.
+- `acp-panel-client.mjs` logs per-turn ACP `usage` objects to stderr (`[client] turn <n> usage <json>`) when a `session/prompt` response includes them.
 
 ### Changed
 

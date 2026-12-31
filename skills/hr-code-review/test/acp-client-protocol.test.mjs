@@ -714,3 +714,37 @@ test("an exactly advertised model wins over a spelling-tolerant one, and two tol
     false,
   );
 });
+test("logs per-turn ACP usage JSON on stderr when present and omits it when absent or non-object", () => {
+  const usage1 = { inputTokens: 1200, cachedReadTokens: 800, outputTokens: 150 };
+  const usage2 = { inputTokens: 600, cachedReadTokens: 400, outputTokens: 90 };
+  const single = run({ usage: usage1 });
+  assert.equal(single.code, 0, single.error);
+  const singleLines = single.error.split(/\r?\n/);
+  const sessionIdx = singleLines.findIndex((l) =>
+    /^\[client\] session \S+, maxTurns=\d+\b/.test(l),
+  );
+  const usageIdx = singleLines.findIndex((l) => l.startsWith("[client] turn 1 usage {"));
+  assert.ok(sessionIdx >= 0 && usageIdx > sessionIdx, single.error);
+  assert.deepEqual(
+    JSON.parse((singleLines[usageIdx] ?? "").replace(/^\[client\] turn 1 usage /, "")),
+    usage1,
+  );
+
+  const multi = run({ noVerdict: true, turnUsages: [usage1, usage2] }, ["--max-turns", "2"]);
+  assert.equal(multi.code, 3, multi.error);
+  const multiUsage = multi.error
+    .split(/\r?\n/)
+    .map((l) => /^\[client\] turn (\d+) usage (\{.*\})$/.exec(l))
+    .filter((m) => m !== null)
+    .map((m) => [Number(m[1]), JSON.parse(m[2] ?? "")]);
+  assert.deepEqual(multiUsage, [
+    [1, usage1],
+    [2, usage2],
+  ]);
+
+  for (const config of [{}, { usage: null }, { usage: [1, 2] }, { usage: 42 }]) {
+    const r = run(config);
+    assert.equal(r.code, 0, r.error);
+    assert.doesNotMatch(r.error, /\[client\] turn \d+ usage /);
+  }
+});
