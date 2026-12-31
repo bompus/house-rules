@@ -54,11 +54,14 @@ At the same point, check and update pinned build, CI, runtime and host tooling u
 to build or verify the release:
 
 - Pinned GitHub Actions, CI workflows and workflow tool pins (such as installer-action
-  tool versions).
+  tool versions and build or publish runtimes, while preserving CI jobs that test a
+  declared minimum supported runtime).
 - Pinned container images in workflows and `Dockerfile*` (such as Playwright or runtime
   test containers).
-- Toolchain and runtime version pins (`rust-toolchain.toml`, `packageManager`,
-  `engines`, `.tool-versions`, `.nvmrc` or equivalent).
+- Toolchain and runtime currency pins (`rust-toolchain.toml`, `packageManager`,
+  `.tool-versions`, `.nvmrc` or equivalent); treat compatibility lower bounds (such as
+  `engines` or MSRV) and minimum-version test jobs as support contracts, keeping them
+  aligned with declared support rather than bumping them for currency.
 - Pinned linters, formatters, compilers, linkers and host build tools used to build or
   verify the release.
 
