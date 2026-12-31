@@ -422,7 +422,9 @@ which factors still have a wide gap and what would close each. Include all of
 the following in the final report:
 
 - **Before/after table and chart:** every tracked factor before and after,
-  framed against the previously released version of the package or project,
+  each row showing both absolute values with units (before -> after), the
+  delta, and the delta %—never a percentage alone—for every metric family
+  reported, framed against the previously released version of the package or project,
   not only the immediate pre-change tree; when both framings exist, show
   both—the pre-change tree for this change's own effect and the released
   version for cumulative progress or regression—plus a chart by
@@ -433,7 +435,8 @@ the following in the final report:
 - **Release-over-release delta:** at each release, diff the
   benchmarks/results record against the previous release and produce a
   per-release version-delta summary (artifact or table) of per-change bench
-  rows versus the last released version; show it to the owner with the release
+  rows versus the last released version, each as absolute values with units
+  (before -> after) plus delta and delta %; show it to the owner with the release
   report. Publishing chart embeds in public docs stays the project's call.
 - **Simplifications and ergonomics:** deleted layers, modes, obsolete
   scaffolding or lines of code, developer and agent experience fixes and
