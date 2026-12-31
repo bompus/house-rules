@@ -1,14 +1,15 @@
 ---
 name: hr-lessons-sweep
 description: "Triage captured lesson candidates, re-check staged lessons against current evidence, find unrecorded durable takeaways in project trackers and handoffs, and reflect at session wrap-up to route new learnings. Use when asked to sweep lessons or review unacted lesson recommendations, or at wrap-up for anything worth capturing. General task and backlog reconciliation belongs to hr-what-next."
-argument-hint: "[candidates | staged | project | corrections]; omit for the first three"
+argument-hint: "[candidates | staged | project | corrections | reflect]; omit for the first three"
 ---
 
 # Lessons sweep
 
-Three independent phases; run all three unless the argument names one. A fourth,
-`corrections`, runs only when named. A lessons-only request runs only the
-selected phases.
+Three independent phases; run all three unless the argument names one.
+`corrections` and `reflect` are standalone modes that run only when named (or,
+for `reflect`, invoked at session wrap-up): neither runs phases 1-3. A
+lessons-only request runs only the selected phases.
 
 Each lesson is one file with a status of `candidate`, `staged`, `accepted`,
 `rejected` or `retired`, and the fields condition, recommendation, reason,
@@ -39,8 +40,10 @@ cases, and actionable. A principle that merely restates its sources, rests on
 one case, or changes no action stays as evidence on the source lessons, not
 as a lesson of its own.
 
-Early exit: if a sweep finds fewer than three actionable items, record that
-count and stop rather than manufacturing work to fill the sweep.
+Early exit: if a sweep finds fewer than three actionable items across the
+selected phases, still process the verified items it found (none, one or
+two), record the count, and stop without widening the search or manufacturing
+filler work.
 
 ## Where lessons live
 
@@ -116,7 +119,8 @@ it edits nothing, and every proposal waits for the user's selection.
 
 ## End-of-session Reflect
 
-At wrap-up, before closing, scan the session's conversation for learnings
+When invoked as `reflect` or at session wrap-up, run only this step, not
+phases 1-3. Before closing, scan the session's conversation for learnings
 worth keeping: mistakes and corrections, preferences, codebase knowledge,
 tool quirks, decisions and their reasons, delegation friction, and repeatable
 manual steps. Route each learning structural-first, strongest mechanism
@@ -126,6 +130,11 @@ first:
 2. then an update to the owning skill or guidance file;
 3. then a durable note or lesson candidate;
 4. then a backlog item if it cannot be done now.
+
+Apply steps 1-2 directly only inside a canonical source repository you are
+authorized to edit, never in an installed or composed skill or guidance
+copy; elsewhere capture the learning as a lesson candidate, durable note or
+backlog item and propose the edit to the user.
 
 Keep it proportional: skip trivial items and anything already captured, and
 do not turn a routine session into a capture exercise. End with a short
