@@ -27,6 +27,14 @@ many decisions from the conversation that a brief would be long or lose them;
 a fork costs more context and time than a brief. Never fork a reviewer or panel
 seat: it inherits the author's reasoning, so it is not independent.
 
+Briefing implementation of a new parser, hot loop, query or filter path, or
+bulk ingest or export also states its ceiling-first constraints: zero-copy
+borrowed slices, streaming bounded memory, reusable scratch, and a
+realistic-scale release benchmark before the first pull request. A worker
+that finds a concrete correctness, API or complexity trade-off against them
+surfaces it in its report instead of silently shipping a slower first
+version.
+
 A brief or plan you hand to another agent to carry out in a Git repository also
 states the commit it was written against (short SHA and date). The executor first
 runs, from the repository root, `git diff --stat <sha> -- <in-scope paths>` (it

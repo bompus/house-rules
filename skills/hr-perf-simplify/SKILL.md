@@ -19,6 +19,19 @@ work for this result is and which design would do only that. These sizes direct
 the search and are never a result to claim: report measured gains, and when the
 math rules out 100x, pursue the largest gain it allows.
 
+**Design ceiling-first, on the first pass.** Treat hardware and algorithmic
+ceiling discipline as a design-time gate before writing v1, not a post-hoc
+audit: the audit stays as a backstop, not the plan. On a new parser, hot loop,
+query or filter path, bulk ingest or export, or a worker brief for one, design
+pass one as [Ceiling-first design](references/resource-efficiency.md#ceiling-first-design)
+sets out, and run a realistic-scale release benchmark before the first pull
+request.
+
+Leave performance on the table in v1 only when a concrete correctness, API or
+complexity trade-off genuinely requires the user's choice. Surface that
+trade-off at once, with what it costs, rather than shipping a slower first
+version and iterating toward the ceiling later.
+
 When asked to look, audit or find opportunities, keep the repository read-only
 and report the verified findings and ceiling table. Implement changes only when
 authorized. Core reply rules decide whether the report ends with an offer.
@@ -405,11 +418,12 @@ the following in the final report:
 - **Lessons and propagation:** record what worked, what did not and which
   measurements were wrong, each with its figure, in the record Section 1 reads
   when this run may write there (otherwise list them in the report).
-  Automatically propagate verified, generalizable performance, memory, build
-  and simplification patterns and traps discovered on any project back into the
-  owning shared skills and checklists (such as `hr-perf-simplify`, stack skills
-  like `hr-rust` and any local findings record) after verification without
-  waiting to be reminded—or hand them up to the shared-rules or portfolio owner
-  when working inside a product repository.
+  Automatically propagate every verified, generalizable performance, memory,
+  build and simplification pattern and trap discovered on any project back into
+  the owning shared skills and checklists (such as `hr-perf-simplify`, stack
+  skills like `hr-rust` and any local findings record) after verification,
+  without waiting to be reminded—using judgment to keep out narrow one-off
+  project specifics, which belong only in the local record—or hand them up to
+  the shared-rules or portfolio owner when working inside a product repository.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.

@@ -161,6 +161,15 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     chose it, and label any unmeasured candidate unmeasured. When asked to audit
     dependencies a project already has, `hr-dependency-audit` (manual
     invocation) covers it.
+- Design a new parser, hot loop, query or filter path, or bulk ingest or
+  export ceiling-first in pass one, rather than making it work first and fast
+  later: zero-copy borrowed slices, streaming bounded memory, no per-item
+  intermediate wrappers, reusable scratch buffers, outer-scope pushdown on
+  compound filters, SIMD or bounded parallelism where it fits, and a
+  realistic-scale release benchmark before the first pull request
+  (`hr-perf-simplify`'s ceiling-first checklist). Leave performance on the
+  table only for a concrete correctness, API or complexity trade-off that
+  needs the user's choice, and surface it at once, not after v1 ships.
 - Do not regress tuned, hot-path or per-request code with speculative guards,
   `Object.hasOwn`, extra `Set` or array-copy allocations, or unnecessary
   `async`/`await` wrapper frames on internal or trusted data: keep the fastest

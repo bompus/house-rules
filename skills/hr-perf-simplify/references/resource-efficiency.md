@@ -5,6 +5,45 @@ section of each resource the codebase uses, before proposing a fix for it, and
 [Repeated scans](#repeated-scans) when time grows faster than the input. Go through
 [Named patterns](#named-patterns) in every audit of a whole codebase.
 
+## Ceiling-first design
+
+Design pass one for the ceiling before writing v1; a later audit then checks
+the result instead of discovering the waste:
+
+1. **Borrow, do not copy per item.** Work on zero-copy slices (`&[u8]`, `Cow`,
+   borrowed fields and keys) and avoid per-item intermediate wrappers such as
+   a parsed map value, a `Vec<char>` or a freshly built `String` for every tag,
+   field or record; materialize only what an API or caller must own.
+2. **Stream in bounded memory.** Process bulk ingest, export and archive
+   writes in chunks through hashing or summarizing writers instead of
+   accumulating a whole-file `Vec` of parsed structs; spool to a private
+   `0o600` temp file only when whole-file pre-validation atomicity requires
+   it, and unlink each temp source right after use.
+3. **Reuse scratch.** Keep reusable buffers and scratch spaces across items
+   and requests instead of allocating per item, and trim oversized buffers
+   that outlive the largest request.
+4. **Push scope down early.** Thread outer filters and remaining candidate
+   scope into compound `OR`/`any` branches, with auto-detected capability
+   metadata (bounds, constant-column markers, script flags, populated-field
+   masks), so whole partitions and secondary bitmap loads are skipped in
+   `O(1)` when a predicate resolves to nothing or everything.
+   [Query, filter and ingest shortcuts](#query-filter-and-ingest-shortcuts)
+   gives the patterns.
+5. **Mind unshrinkable memory.** On `wasm32`, prefer zero-copy
+   `Arc<Vec<u8>>` (`Arc::new(vec)`) over `Arc::from(vec)`, which copies into
+   a second full-size allocation while the source is live, and `reserve_exact`
+   on large ingress buffers.
+6. **Use hardware width where it pays.** Reach for SIMD (`memchr` and friends)
+   or bounded parallelism with runtime dispatch when the hot loop is large
+   enough to repay it, measured on the workload; skip both on tiny inputs
+   where their setup costs more than the work.
+7. **Benchmark at realistic scale before the first pull request.** Time a
+   release build at two sizes ten times apart, keep the growth check with the
+   project, and record the figures where the next project will find them.
+   Leave performance on the table only for a concrete correctness, API or
+   complexity trade-off that needs the user's choice, and surface it at once;
+   never plan to get there by iterating after v1.
+
 ## Repeated scans
 
 1. **Look for a scan inside a loop over the same data.** Code that goes through a
