@@ -13,6 +13,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` states the deployment constraint an imported pattern violates (embedded, memory-mapped, WASM or zero-dependency) when rejecting it, not only the verdict.
 - `hr-rust` packs hot-path structs (`OnceCell<Box<T>>` over `Option<T>` plus a separate length) when smaller on the measured instruction gate, and keeps invariant-linked fields private behind accessors and mutators so derived flags cannot desync from their constraints.
 - `hr-perf-simplify` also shares verified findings live, queue-mode, with peer threads working the same domain at their terminal measured state (figures, exact repro, and what did not work), beside its automatic propagation into shared skills; `hr-rust`'s propagation note carries the same live-sharing path.
+- `hr-perf-simplify` frames before/after visuals against the previously released version as well as the pre-change tree, diffs bench results release-over-release into a per-release delta summary shown to the owner, names variance waivers and regressed-row ceilings instead of passing silently, and makes baseline-versus-release rows part of the first metric-affecting change when no release or harness exists yet.
 
 ## 0.36.0 - 2026-12-31
 

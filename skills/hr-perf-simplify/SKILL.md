@@ -65,6 +65,12 @@ harnesses and do not re-test already-settled dead ends. When the user, host or
 project keeps a record of past measurements, read its entries for this stack
 first: what paid, what did not, and which figures were measuring mistakes.
 
+If no released version or benchmark harness exists yet, establishing the
+baseline-versus-release rows is part of the first metric-affecting change
+itself (ceiling-first); state the absence in the report rather than skipping
+it silently. Once a released version exists, frame the baseline against it,
+not only the immediate pre-change tree.
+
 Measure with inputs that real users send: several values for each filter, the
 bytes a real client writes, and the plainest installation as well as the largest.
 
@@ -415,9 +421,20 @@ Lead with the largest gains and removals, landed or proposed, and say plainly
 which factors still have a wide gap and what would close each. Include all of
 the following in the final report:
 
-- **Before/after table and chart:** every tracked factor before and after, plus
-  a chart by `hr-benchmarking`'s chart and fallback rules when one moved outside
-  noise.
+- **Before/after table and chart:** every tracked factor before and after,
+  framed against the previously released version of the package or project,
+  not only the immediate pre-change tree; when both framings exist, show
+  both—the pre-change tree for this change's own effect and the released
+  version for cumulative progress or regression—plus a chart by
+  `hr-benchmarking`'s chart and fallback rules when one moved outside noise.
+  Keep metric families separate (instructions are not latency, memory or disk
+  evidence), waive known-variance rows by name with the reason recorded, and
+  give a regressed row an explicit ceiling and reason, never silent passage.
+- **Release-over-release delta:** at each release, diff the
+  benchmarks/results record against the previous release and produce a
+  per-release version-delta summary (artifact or table) of per-change bench
+  rows versus the last released version; show it to the owner with the release
+  report. Publishing chart embeds in public docs stays the project's call.
 - **Simplifications and ergonomics:** deleted layers, modes, obsolete
   scaffolding or lines of code, developer and agent experience fixes and
   verified toolchain/config updates (naming exact versions checked).
