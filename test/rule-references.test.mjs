@@ -77,6 +77,7 @@ test("copied rules retain the full procedure with no skills or source checkout",
   execFileSync(process.execPath, [join(source, "compose.mjs"), "--config", config, "--out", out]);
   rmSync(source, { recursive: true });
   const rules = readFileSync(out, "utf8");
+  assert.match(rules, /closing an untagged PR wave, read \[the release procedure\]/);
   const link = /\[the release procedure\]\(([^)]+)\)/.exec(rules)?.[1] ?? "";
   const landing = /\[the landing procedure\]\(([^)]+)\)/.exec(rules)?.[1] ?? "";
   const agents = /\[the agent-work procedure\]\(([^)]+)\)/.exec(rules)?.[1] ?? "";
