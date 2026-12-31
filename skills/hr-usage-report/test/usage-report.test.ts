@@ -9,11 +9,13 @@ import {
   claudeRequests,
   codexRequests,
   codexSessionRoots,
+  formatReport,
   opencodeRequests,
   priceFor,
   requestCost,
   summarize,
   type Prices,
+  type Request,
 } from "../scripts/usage-by-model.ts";
 
 const tempDirs: string[] = [];
@@ -239,20 +241,30 @@ describe("usage-by-model", () => {
     );
     expect(codexRequests(dir, 0)).toHaveLength(1);
 
-    // An older token_usage_record before `since` does not suppress an advancing in-window token_count event.
+    // An older token_usage_record before `since` does not suppress an advancing in-window token_count event,
+    // and deduplication keeps the extended copy in either root scan order.
     const cutoff = Date.parse("2026-10-09T12:00:00Z");
-    const resumed = [
+    const prefixDir = tempDir("usage-codex-prefix-");
+    const extendedDir = tempDir("usage-codex-extended-");
+    const prefixLines = [
+      { type: "session_meta", payload: { id: "s-resumed" } },
       { type: "turn_context", payload: { model: "gpt-6.1-sol" } },
       {
         type: "token_usage_record",
         timestamp: "2026-10-09T11:59:59Z",
         payload: { usage },
       },
-      event(2100),
     ];
-    writeFileSync(join(dir, "rollout-2.jsonl"), resumed.map((e) => JSON.stringify(e)).join("\n"));
-    expect(codexRequests(dir, cutoff)).toHaveLength(1);
-    expect(codexRequests(dir, cutoff)[0]?.fresh).toBe(200);
+    writeFileSync(
+      join(prefixDir, "rollout-prefix.jsonl"),
+      prefixLines.map((e) => JSON.stringify(e)).join("\n"),
+    );
+    writeFileSync(
+      join(extendedDir, "rollout-extended.jsonl"),
+      [...prefixLines, event(2100)].map((e) => JSON.stringify(e)).join("\n"),
+    );
+    expect(codexRequests([prefixDir, extendedDir], cutoff).map((r) => r.fresh)).toEqual([200]);
+    expect(codexRequests([extendedDir, prefixDir], cutoff).map((r) => r.fresh)).toEqual([200]);
   });
 
   test("Codex roots cover default and sibling config dirs, archived sessions and deduplicate links and copies", () => {
@@ -581,12 +593,61 @@ describe("usage-by-model", () => {
       cost: 2,
     });
     expect(summary.unpriced).toEqual([]);
+    expect(summary.costIndeterminate).toBe(true);
+    expect(summary.listCostTotal).toBe(2);
     expect(summary.context.opencode).toEqual({
       requestP50: 0,
       requestP90: 0,
       sessionStartP50: 0,
       sessions: 0,
     });
+
+    // Adding a tier-ambiguous aggregate before or after a $4 priced request keeps the $4 known subtotal
+    // in listCostTotal and denominator, while flagging full total as indeterminate in JSON and text.
+    const pricedReq: Request = {
+      provider: "opencode",
+      priceProvider: "anthropic",
+      model: "claude-haiku-5-5",
+      role: "main",
+      session: "s-priced",
+      t: 1500,
+      fresh: 0,
+      output: 8_000_000,
+      cacheRead: 0,
+      cacheWrite: 0,
+    };
+    const otherGroup: Request = {
+      provider: "codex",
+      priceProvider: "openai",
+      model: "gpt-6.1-sol",
+      role: "main",
+      session: "s-other",
+      t: 1600,
+      fresh: 0,
+      output: 600_000,
+      cacheRead: 0,
+      cacheWrite: 0,
+    };
+    const tieredAgg = reqs.find((r) => r.model === "claude-haiku-5-5")!;
+    for (const ordered of [
+      [pricedReq, tieredAgg, otherGroup],
+      [tieredAgg, pricedReq, otherGroup],
+    ]) {
+      const mixed = summarize(ordered, prices);
+      expect(mixed.listCostTotal).toBe(10);
+      expect(mixed.costIndeterminate).toBe(true);
+      const haikuRow = mixed.rows.find((r) => r.model === "claude-haiku-5-5")!;
+      expect(haikuRow).toMatchObject({ requests: 1, cost: null, knownCost: 4, sharePct: null });
+      const codexRow = mixed.rows.find((r) => r.model === "gpt-6.1-sol")!;
+      expect(codexRow).toMatchObject({ cost: 6, sharePct: 60 });
+      const text = formatReport({
+        since: "2026-10-09T00:00:00.000Z",
+        providers: ["codex", "opencode"],
+        requests: ordered.filter((r) => !r.aggregate).length,
+        ...mixed,
+      });
+      expect(text).toContain("known list total $10 (full total indeterminate)");
+    }
   });
 });
 

@@ -300,8 +300,22 @@ export function codexRequests(roots: string | string[], since: number): Request[
   }
   type ParsedRollout = {
     requests: Request[];
-    allCount: number;
-    allTokens: number;
+    recordCount: number;
+    eventCount: number;
+    recordTokens: number;
+    eventTokens: number;
+  };
+  const isFullerRollout = (next: ParsedRollout, prev: ParsedRollout): boolean => {
+    if (next.recordCount !== prev.recordCount) {
+      return next.recordCount > prev.recordCount;
+    }
+    if (next.eventCount !== prev.eventCount) {
+      return next.eventCount > prev.eventCount;
+    }
+    if (next.recordTokens !== prev.recordTokens) {
+      return next.recordTokens > prev.recordTokens;
+    }
+    return next.eventTokens > prev.eventTokens;
   };
   const bySession = new Map<string, ParsedRollout>();
   for (const file of files) {
@@ -380,18 +394,16 @@ export function codexRequests(roots: string | string[], since: number): Request[
     const chosen = records.length > 0 ? records : events;
     const parsed: ParsedRollout = {
       requests: chosen,
-      allCount: recordCount > 0 ? recordCount : eventCount,
-      allTokens: recordCount > 0 ? recordTokens : eventTokens,
+      recordCount,
+      eventCount,
+      recordTokens,
+      eventTokens,
     };
     // Deduplicate identical rollouts copied between `sessions/` and `archived_sessions/`
-    // by `session_meta.id`, keeping the fuller transcript.
+    // by `session_meta.id`, keeping the fuller transcript across both usage formats.
     const dedupKey = sessionMetaId ? `id:${sessionMetaId}` : `file:${file}`;
     const prev = bySession.get(dedupKey);
-    if (
-      !prev ||
-      parsed.allCount > prev.allCount ||
-      (parsed.allCount === prev.allCount && parsed.allTokens > prev.allTokens)
-    ) {
+    if (!prev || isFullerRollout(parsed, prev)) {
       bySession.set(dedupKey, parsed);
     }
   }
@@ -603,10 +615,12 @@ export function summarize(reqs: Request[], prices: Prices) {
       model: string;
       role: string;
       requests: number;
-      cost: number | null;
+      knownCost: number;
+      costIndeterminate: boolean;
     }
   >();
   const unpriced = new Set<string>();
+  let costIndeterminate = false;
   for (const r of reqs) {
     const key = `${r.provider}|${r.model}|${r.role}`;
     const g = groups.get(key) ?? {
@@ -618,7 +632,8 @@ export function summarize(reqs: Request[], prices: Prices) {
       output: 0,
       cacheRead: 0,
       cacheWrite: 0,
-      cost: 0,
+      knownCost: 0,
+      costIndeterminate: false,
     };
     if (!r.aggregate) {
       g.requests += 1;
@@ -628,30 +643,44 @@ export function summarize(reqs: Request[], prices: Prices) {
     g.cacheRead += r.cacheRead;
     g.cacheWrite += r.cacheWrite;
     const price = priceFor(prices, r.model, r.priceProvider);
-    if (price && g.cost !== null) {
+    if (price) {
       const ctx = r.fresh + r.cacheRead + r.cacheWrite;
       const contextTiers = (price.tiers ?? []).filter((tier) => tier.tier.type === "context");
       const tierAmbiguous =
         Boolean(r.aggregate) && contextTiers.some((tier) => ctx > tier.tier.size);
       if (tierAmbiguous) {
-        g.cost = null;
+        g.costIndeterminate = true;
+        costIndeterminate = true;
       } else {
-        g.cost += requestCost(price, r);
+        g.knownCost += requestCost(price, r);
       }
-    } else if (!price) {
-      g.cost = null;
+    } else {
+      g.costIndeterminate = true;
+      costIndeterminate = true;
       unpriced.add(r.model);
     }
     groups.set(key, g);
   }
-  const total = [...groups.values()].reduce((s, g) => s + (g.cost ?? 0), 0);
+  const total = [...groups.values()].reduce((s, g) => s + g.knownCost, 0);
   const rows = [...groups.values()]
-    .map((g) => ({
-      ...g,
-      cost: g.cost === null ? null : Math.round(g.cost * 100) / 100,
-      sharePct: g.cost === null || !total ? null : Math.round((1000 * g.cost) / total) / 10,
-    }))
-    .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1));
+    .map((g) => {
+      const knownCost = Math.round(g.knownCost * 100) / 100;
+      const cost = g.costIndeterminate ? null : knownCost;
+      return {
+        provider: g.provider,
+        model: g.model,
+        role: g.role,
+        requests: g.requests,
+        fresh: g.fresh,
+        output: g.output,
+        cacheRead: g.cacheRead,
+        cacheWrite: g.cacheWrite,
+        cost,
+        knownCost,
+        sharePct: cost === null || !total ? null : Math.round((1000 * cost) / total) / 10,
+      };
+    })
+    .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.knownCost - a.knownCost);
   const context: Record<
     string,
     { requestP50: number; requestP90: number; sessionStartP50: number; sessions: number }
@@ -675,7 +704,45 @@ export function summarize(reqs: Request[], prices: Prices) {
       sessions: starts.length,
     };
   }
-  return { listCostTotal: Math.round(total * 100) / 100, rows, context, unpriced: [...unpriced] };
+  return {
+    listCostTotal: Math.round(total * 100) / 100,
+    costIndeterminate,
+    rows,
+    context,
+    unpriced: [...unpriced],
+  };
+}
+
+export type UsageReport = ReturnType<typeof summarize> & {
+  since: string;
+  providers: string[];
+  requests: number;
+};
+
+/** Format a usage report as aligned plain-text lines. */
+export function formatReport(report: UsageReport): string {
+  const M = (n: number) => (n / 1e6).toFixed(2);
+  const totalText = report.costIndeterminate
+    ? `known list total $${report.listCostTotal} (full total indeterminate)`
+    : `list total $${report.listCostTotal}`;
+  const lines = [
+    `since ${report.since}; ${report.requests} requests; ${totalText}`,
+    "provider  model                          role      reqs   fresh(M) out(M) cacheR(M) cacheW(M)   list$  share",
+  ];
+  for (const r of report.rows) {
+    lines.push(
+      `${r.provider.padEnd(9)} ${r.model.slice(0, 30).padEnd(30)} ${r.role.padEnd(9)} ${String(r.requests).padStart(6)} ${M(r.fresh).padStart(9)} ${M(r.output).padStart(6)} ${M(r.cacheRead).padStart(9)} ${M(r.cacheWrite).padStart(9)} ${String(r.cost ?? "n/a").padStart(8)} ${r.sharePct === null ? "  n/a" : `${r.sharePct}%`.padStart(6)}`,
+    );
+  }
+  for (const [p, c] of Object.entries(report.context)) {
+    lines.push(
+      `${p}: main-request context p50 ${c.requestP50}, p90 ${c.requestP90}; session start p50 ${c.sessionStartP50} over ${c.sessions} sessions`,
+    );
+  }
+  if (report.unpriced.length) {
+    lines.push(`no models.dev price: ${report.unpriced.join(", ")}`);
+  }
+  return lines.join("\n");
 }
 
 function arg(args: string[], name: string): string | undefined {
@@ -722,7 +789,7 @@ async function main(args: string[]) {
       : []),
     ...(providers.includes("opencode") ? opencodeRequests(opencodeDb, since) : []),
   ];
-  const report = {
+  const report: UsageReport = {
     since: new Date(since).toISOString(),
     providers,
     requests: reqs.filter((r) => !r.aggregate).length,
@@ -732,26 +799,7 @@ async function main(args: string[]) {
     console.log(JSON.stringify(report, null, 1));
     return;
   }
-  const M = (n: number) => (n / 1e6).toFixed(2);
-  console.log(
-    `since ${report.since}; ${report.requests} requests; list total $${report.listCostTotal}`,
-  );
-  console.log(
-    "provider  model                          role      reqs   fresh(M) out(M) cacheR(M) cacheW(M)   list$  share",
-  );
-  for (const r of report.rows) {
-    console.log(
-      `${r.provider.padEnd(9)} ${r.model.slice(0, 30).padEnd(30)} ${r.role.padEnd(9)} ${String(r.requests).padStart(6)} ${M(r.fresh).padStart(9)} ${M(r.output).padStart(6)} ${M(r.cacheRead).padStart(9)} ${M(r.cacheWrite).padStart(9)} ${String(r.cost ?? "n/a").padStart(8)} ${r.sharePct === null ? "  n/a" : `${r.sharePct}%`.padStart(6)}`,
-    );
-  }
-  for (const [p, c] of Object.entries(report.context)) {
-    console.log(
-      `${p}: main-request context p50 ${c.requestP50}, p90 ${c.requestP90}; session start p50 ${c.sessionStartP50} over ${c.sessions} sessions`,
-    );
-  }
-  if (report.unpriced.length) {
-    console.log(`no models.dev price: ${report.unpriced.join(", ")}`);
-  }
+  console.log(formatReport(report));
 }
 
 if (import.meta.main) {
