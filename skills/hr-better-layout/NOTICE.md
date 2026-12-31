@@ -4,7 +4,7 @@ This notice accompanies the hr-better-layout bundle when copied on its own.
 
 ## jakubkrehel/skills
 
-Source: https://github.com/jakubkrehel/skills (compared at revision `f8457b0f6c786ae1342d20ecd85ef8e332d652a2`)
+Source: https://github.com/jakubkrehel/skills (compared at revision `46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6`)
 
 - `skills/hr-better-accessibility/`, `skills/hr-better-colors/`, `skills/hr-better-layout/`,
   `skills/hr-better-typography/` and `skills/hr-better-writing/`: adapted skill bundles,

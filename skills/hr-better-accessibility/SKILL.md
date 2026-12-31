@@ -4,7 +4,7 @@ description: "Accessibility rules for web UI: native elements, keyboard and focu
 license: MIT
 metadata:
   upstream: https://github.com/jakubkrehel/skills
-  upstream_ref: f8457b0f6c786ae1342d20ecd85ef8e332d652a2
+  upstream_ref: 46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6
   upstream_path: skills/better-accessibility/
   local_patches: 'Use-when description; reduced-motion kill switch spares spinners and keeps opacity cross-fade fallback (better-motion not vendored); 320px reflow keeps the 2D-content exception; carousel pan-y, touch-callout and real-hardware check (from emilkowalski/skills mobile-native); keeps hover gating, overscroll-behavior, rem breakpoints and translate="no" guidance that upstream moved to unvendored better-ui or dropped'
   house_rules_patches: "Portable provenance and review verdict; unique SVG title and desc ids"
@@ -36,6 +36,8 @@ Use native `disabled` when a control is genuinely unavailable. Reach for `aria-d
 Style `:focus-visible`, not bare `:focus`. Keyboard users get a ring and mouse users usually don't. Prefer the browser's unmodified indicator.
 
 A custom ring needs a project focus token or another explicit color. It must reach 3:1 against every adjacent color it crosses under 1.4.11, and a ring drawn in `currentColor` gets the same check. A `2px` solid perimeter with a 3:1 change of contrast is the 2.4.13 AAA target. Never use `outline: none` without a verified replacement, and preserve system colors in forced-colors mode.
+
+Submitting moves focus to the first invalid field, so its focused style is how people first see the error. Give that state a ring in the error color. An accent ring over a red border contradicts the message.
 
 A focused element must never sit fully hidden behind a sticky header, footer or banner (2.4.11). Pad the scroller by the sticky chrome's height, a fix `hr-better-layout` owns.
 
