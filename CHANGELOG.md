@@ -53,6 +53,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Release batching requires checking and updating pinned CI workflows, container images, runtimes, toolchains and build tools alongside package dependencies before every release commit, and re-running affected benchmarks when compiler, runtime or linker updates change measured behavior.
 - `hr-rust` adds non-downgrading `--prefer-quick` build-mode and release-guard rules and the `cc-rs` `RUSTC_WRAPPER` dummy-compiler cross-check trap, splits source-indexing and native JS/TS binding notes into `references/` to keep `SKILL.md` under 38 KB, and repository-work guidance caps concurrent independent PR workers per repository at 3 to 5.
 - Offer and question-card guidance mentions price only when an option spends money or changes billing, omitting `$0`, `free` and `no cost` filler when money is not a factor.
+- `hr-rust` adds WASM zero-copy `Arc<Vec<u8>>` and `reserve_exact` buffer rules, cursor/`VecDeque` pagination over front `Vec::drain`, two-pass streaming archive writes with progressive temp-file unlinking, auto-detected per-segment capability metadata with `const`-generic inner loops, and automatic cross-project pattern propagation.
 
 ### Fixed
 

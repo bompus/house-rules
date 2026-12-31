@@ -63,6 +63,7 @@ Before building, caching, testing or tuning a Bun `bun:ffi` or Node-API `cdylib`
 - **Judge WASM size tools by compressed wire bytes (Brotli-11), not raw `.wasm`.** Measure Brotli-11 wire bytes before adding a Binaryen build dependency, because raw `.wasm` cuts do not guarantee compressed wire savings. On a Rust search library compiled to WASM, `wasm-opt -Oz` shrank raw `.wasm` by over 10%, mostly via LEB128 index compaction, while saving about 1% or slightly growing Brotli-11 (M).
 - **Benchmark `opt-level = "z"` against `"s"` on real runtime workloads, not size or compile time alone.** Switching from `"s"` to `"z"` can cut wire bytes and compile time, while slowing hot loops. On a Rust search library compiled to WASM, `"z"` added `+25%` to `+55%` indexing and query latency, whereas pruning dead code at `"s"` beat `"z"` on both size and latency (M).
 - **Watch `core::slice::sort` monomorphization bloat and no-op platform guards across native, mobile and WASM targets.** As in item 28, unique comparator closures can stamp out separate `driftsort` or `ipnsort` copies (D). On a pruned search library binary, individual copies added about 4 to 8 KiB each and combined to 15% to 20% of the binary (M). Share comparator helpers or sort keys, and use `#[cfg]` to compile out no-op timeout or clock wrappers on targets without a clock (D).
+- **Keep large WASM buffers zero-copy with `Arc<Vec<u8>>` and `reserve_exact`.** Because `wasm32` `WebAssembly.Memory` cannot shrink, `Arc::from(vec)` (`Arc<[u8]>`) copies into a second full-size allocation while `vec` is live, permanently doubling linear memory (D). Prefer `Arc::new(vec)` (`Arc<Vec<u8>>`, zero payload copy) and `Vec::with_capacity` or `reserve_exact` on large WASM ingress buffers (D).
 
 ## Lints, `unsafe`, and examples
 
@@ -128,7 +129,13 @@ Before building, caching, testing or tuning a Bun `bun:ffi` or Node-API `cdylib`
     - Sort for the feature with element types that the program already sorts, such as `(key, index)` tuples. Each new element type or closure makes another copy of the sort (M: 34 kB less in the library).
     - Count instructions with the feature off, before and after each step, and drop a step that gains nothing. Losses this small hide in timing noise.
 
+- **Advance a cursor index or use `VecDeque` instead of front `Vec::drain(..k)`** in chunked pagination to avoid `O(N^2 / k)` front shifts (D).
+- **Stream multi-file archive writes and unlink private temp inputs after verify** to avoid whole-payload RAM buffers and 2× peak disk ([write paths](references/indexing-and-write-paths.md#write-paths-and-threads)) (D).
+- **Use auto-detected per-segment capability metadata and `const`-generic inner loops** (conservative `#[serde(default)]` summaries + atomic flags) to skip segments or secondary bitmaps in `O(1)` and specialize hot loops ([search engines](references/search-engines.md#do-less-for-each-candidate)) (D).
+
 ## Native JS/TS bindings and porting
 
 - **Native JS/TS bindings (`bun:ffi` and Node-API `cdylib`):** follow [Native JS/TS bindings](references/native-js-bindings.md) for zero-dependency dual-runtime exports, TypedArray batching, buffer pinning and transferability, cross-worktree addon caching, isolated build-wrapper tests, mixed `rlib` + `cdylib` LTO checks and main-thread profiler shutdown.
 - **Port existing code behavior-first with characterization tests and `PORTING.md`.** When porting a script or library from another language to Rust, follow [Porting existing code to Rust](references/porting.md) for the five-step workflow, quirk preservation, proportionate sizing, and UTF-16/UTF-8, `regex`, and float-formatting parity traps (D).
+
+**Propagate verified patterns:** when work on any Rust project uncovers a generalizable build, memory, runtime or simplification pattern or trap, verify it and fold the portable takeaway back into `hr-rust` (and any local findings record) automatically rather than waiting to be reminded—or hand it up to the shared-rules or portfolio owner when working inside a product repository.
