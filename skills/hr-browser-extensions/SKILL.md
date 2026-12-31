@@ -37,7 +37,7 @@ Pick the simplest tier that fits the extension's UI and build needs:
    - `tab.url` and `tab.pendingUrl` silently return `undefined` without `tabs` (or host permission matching the tab).
    - After a browser restart, restored tabs have status `"unloaded"` (not `"discarded"`), and scripts cannot run in them until reloaded.
    - For side panels, wire `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` (not `openPanelOnActionIconClick`, which throws a synchronous `TypeError` and aborts the SW) and omit `default_popup`, or open the panel from a popup button.
-5. **Respect MV3 CSP and real icon assets.** Extension pages block `eval`, `new Function` and inline `<script>`; isolate dynamic code in a manifest `sandbox` page via `postMessage` or a `Blob` URL iframe. Every icon path in `manifest.json` must exist at its declared pixel dimensions (`16`, `32`, `48`, `128`), or be generated with `@wxt-dev/auto-icons`, or be omitted.
+5. **Respect MV3 CSP and real icon assets.** Extension pages block `eval`, `new Function` and inline `<script>`; isolate dynamic code in a manifest `sandbox` page (declared under `"sandbox": { "pages": [...] }` with `content_security_policy.sandbox`) communicating via `postMessage`. Every icon path in `manifest.json` must exist at its declared pixel dimensions (`16`, `32`, `48`, `128`), or be generated with `@wxt-dev/auto-icons`, or be omitted.
 6. **Never bypass logins or anti-bot gates.** Track login state passively from real tabs, warn clearly in the popup/badge when a required site is logged out, and hand human checks to the user.
 
 ## Unpacked reload and deployment
@@ -46,7 +46,7 @@ Pick the simplest tier that fits the extension's UI and build needs:
 2. **Keep the unpacked folder path stable.** Renaming or moving an unpacked directory changes the extension ID, wipes `chrome.storage`, and breaks native-messaging `allowed_origins`.
 3. **Support both non-debug and debug reload paths.** See [reload-and-deploy.md](references/reload-and-deploy.md):
    - In non-debug browsers, have any native helper or local companion report disk `manifest.json`'s `version` (`diskVersion`), compare with `isNewerVersion()`, guard against cooldowns and in-flight work (downloads, recordings, live sessions), and call `chrome.runtime.reload()`.
-   - In debug browsers (CDP), run a single script (`scripts/reload.js`) that triggers `chrome.runtime.reload()`, waits for the new service worker target, verifies `running version === disk manifest.json` and loaded module symbols, and optionally refreshes open tabs matching `host_permissions` so orphaned content scripts recover.
+   - In debug browsers (CDP), run a single script (`scripts/reload.js`) that triggers `chrome.runtime.reload()`, waits for the new service worker target, verifies `running version === disk manifest.json` and loaded module symbols, and optionally refreshes open tabs matching the union of `content_scripts[].matches` and `host_permissions` so orphaned content scripts recover.
 4. **Keep only one unpacked build enabled per browser.** When an extension ships multiple build modes (`HMR`, `Built`, `Profile`), tag each manifest name and action title by mode, disable the other modes, wait for builds to finish before reloading, and canary-check the built output before testing.
 
 ## Native messaging and cross-profile sync
