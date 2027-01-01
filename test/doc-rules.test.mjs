@@ -189,8 +189,9 @@ test("no skill text has a prose block over the ceiling beyond the known ones", (
   assert.deepEqual(over, [], "split the block into shorter paragraphs or a list");
 });
 
-test("no skill text carries a dated label outside the logs", () => {
-  const dated = markdownFiles(join(root, "skills"))
+test("no doc, rule or skill carries a dated label outside the logs", () => {
+  const dated = ["docs", "rules", "skills"]
+    .flatMap((dir) => markdownFiles(join(root, dir)))
     .map(repoPath)
     .filter((name) => !DATED_LOGS.some((log) => log.test(`/${name}`) || log.test(name)))
     .flatMap((name) =>
