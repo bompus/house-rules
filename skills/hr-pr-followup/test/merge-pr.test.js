@@ -1132,15 +1132,19 @@ test("--explain does not install or run a package.json check while review is ope
     [{ fork: true }, false],
     [{}, true],
   ])) {
-    const outside = mkdtempSync(join(tmpdir(), "merge-pr-marker-"));
-    roots.push(outside);
-    const marker = join(outside, "ran.marker");
-    const r = fixture({ check: `touch "${marker}"`, ...state }).run("--explain");
-    expect(existsSync(marker)).toBe(runs);
+    const { pmLog, run } = fixture({
+      packageJson: pnpmPackage({ devDependencies: { x: "1" } }),
+      ...state,
+    });
+    const r = run("--explain");
+    // The stub pnpm logs every call, so an empty log means neither an install nor a check.
+    expect(existsSync(pmLog) ? readFileSync(pmLog, "utf8") : "").toBe(
+      runs ? "install --frozen-lockfile --ignore-scripts\nrun check\n" : "",
+    );
     expect(r.code).toBe(runs ? 0 : 1);
     expect(r.out).toContain(
       runs
-        ? "met    repository check passed: bun run check at"
+        ? "met    repository check passed: pnpm run check at"
         : "UNMET  repository check passed: unevaluated: the head's check command at",
     );
   }
