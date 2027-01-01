@@ -157,8 +157,9 @@ Authoring rejects new tests that match; audits hunt for existing ones that do.
   every caller
 - tests that exist only to keep test-only exports, globals or wrappers alive,
   and production code whose only callers are tests
-- mocks that re-implement the asserted behavior, or one mock standing in for
-  different APIs
+- mocks that re-implement the asserted behavior, one mock standing in for
+  different APIs, or a mock that returns, throws or orders things in a way the
+  real dependency never does
 - negative tests that pass for an unrelated reason (a different guard rejects
   the input, or the production path never reaches the check)
 - tests that only assert a removed feature, file, export or option is gone,

@@ -13,6 +13,10 @@ Don't mock:
 - Internal collaborators
 - Anything you control
 
+## Keep mocks true to the real dependency
+
+A mock returns, throws and orders things only in ways the real dependency can. Take its behavior from the dependency's docs, types or a recorded response, not from what the code under test expects. A test that passes on a reply the dependency never sends says nothing about production.
+
 ## Designing for mockability
 
 At system boundaries, design interfaces that are easy to mock:
