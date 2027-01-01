@@ -82,7 +82,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   capability flags or unused optional schema variants), or implausible low-frequency or millisecond races
   that cannot realistically occur under actual usage and data patterns. Size
   code for a rare case (a lost reply, same-second events, a simultaneous resend)
-  by real frequency, not by whether a review raised it.
+  by real frequency, not by whether a review raised it. An action that must
+  happen only once, such as a charge, follows its own rules under "Performance,
+  queries and data".
 - Internal read-only reports, catalogs and pickers tolerate millisecond read
   skew: do not add `REPEATABLE READ` snapshot transactions, per-statement lock
   rechecks or cache-bypassing raw SQL solely to prevent point-in-time read skew
@@ -277,6 +279,21 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   tables) justified against write overhead; and check worst-case input and
   deep-pagination (`OFFSET` vs. keyset) scaling rather than small fixtures
   alone.
+- When code can repeat an action that must happen only once (a charge, a refund,
+  an account set up, a message sent), however rarely:
+  - Give every attempt at the same action the same request ID, built from what
+    identifies it (such as the subscription and its due date), not generated
+    per attempt, and send it to the service. Read in the service's docs how long
+    it recognizes a repeated ID.
+  - Treat a timeout, a dropped connection or an unreadable reply as unknown, not
+    failed. Look the request up, or resend it under the same ID while the service
+    still recognizes it. Until the result is known, do not record a failure or
+    start a new attempt under a new ID.
+- When a write is right only while something is true (still unpaid, still open,
+  not yet claimed), put that condition in the write itself
+  (`UPDATE … WHERE id = ? AND status = 'open'`) and check how many rows changed.
+  Zero means another run got there first: skip what would follow, such as the
+  charge or the message. A check in an earlier read lets two runs both pass it.
 - Before building code, metrics or analysis on an API, log stream, dataset or
   telemetry feed, check what it was designed to record and how its pipeline
   transforms, filters, samples, truncates or flags signals (sampling windows,
