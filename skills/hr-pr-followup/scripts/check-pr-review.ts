@@ -55,7 +55,8 @@
 //   Head: <full head SHA the reason was written for>
 //   Reason: <why each finding is fixed or does not apply>
 // It must be posted after that review and its latest body edit. It keeps counting after later
-// pushes: the next review judges those, and its own findings need their own acknowledgement.
+// pushes: the next review judges those. Its own findings need their own acknowledgement, and when it
+// lists an acknowledged summary finding as found again, that one needs a new acknowledgement.
 // Minimized comments and edits by another account do not count. The check
 // validates association and nonblank reason; the agent or maintainer judges the explanation.
 // Missing permission evidence cannot clear body findings. Generic later replies never clear them.
@@ -64,19 +65,20 @@
 // The reader makes a final head check, not an atomic snapshot of changing review feedback.
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
+import { unansweredReviewBodies } from "./review-bodies.ts";
 import { readReviewSettings } from "./review-settings.ts";
-import { author, date, record, requiredCheckNames, text } from "./review-values.ts";
+import {
+  author,
+  CODERABBIT,
+  date,
+  isBot,
+  record,
+  requiredCheckNames,
+  text,
+} from "./review-values.ts";
 
-const CODERABBIT = /coderabbit/i;
 const CUBIC = /^cubic · AI code reviewer$/i;
 const REVIEW_BOT_CONFIG = ".coderabbit.yaml";
-// CodeRabbit's names for the sections of its review that hold findings without a thread.
-const BODY_FINDINGS = /Outside diff range comments|Nitpick comments|Duplicate comments/;
-// The private reviewer's summary holds the findings it could not post as threads: each under a heading line of its own
-// ("**high: <title>** · `ref 0a1b2c`"), or only counted when the summary would be too long. Its follow-up notes and
-// its list of findings an earlier review already posted have neither line, so they do not match.
-const SUMMARY_FINDINGS =
-  /^\*\*(?:critical|high|medium|low): .+\*\* · `ref [0-9a-f]+`|^\d+ finding\(s\) are not shown in full here\b/m;
 const REVIEWED = /^Review completed/;
 const FOLLOW_UP = "check the review integration and repository review policy";
 // Check-run conclusions that do not block a merge; every other conclusion does.
@@ -477,68 +479,12 @@ function readReviewState(
   };
 }
 
-const isBot = (author: Author) => author?.__typename === "Bot";
-
 const botText = (comment: ReviewState["comments"]["nodes"][number]) =>
   comment.body
     .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-
-/** Review bodies from bots that carry findings GitHub cannot show as threads and have no acknowledgement. */
-function unansweredReviewBodies(
-  pr: ReviewState,
-  isPrivateReviewer: (login: string) => boolean,
-): OpenItem[] {
-  const unanswered: OpenItem[] = [];
-  for (const review of pr.reviews.nodes) {
-    if (
-      isBot(review.author) &&
-      ((CODERABBIT.test(review.author!.login) && BODY_FINDINGS.test(review.body)) ||
-        (isPrivateReviewer(review.author!.login) && SUMMARY_FINDINGS.test(review.body)))
-    ) {
-      const reviewedAt = Math.max(
-        Date.parse(review.submittedAt ?? ""),
-        Date.parse(review.lastEditedAt ?? review.submittedAt ?? ""),
-      );
-      const authorized =
-        pr.viewer?.__typename === "User" &&
-        ["WRITE", "MAINTAIN", "ADMIN"].includes(pr.viewerPermission ?? "");
-      const answered =
-        authorized &&
-        pr.comments.nodes.some((comment) => {
-          if (
-            comment.author?.__typename !== "User" ||
-            comment.author.login !== pr.viewer?.login ||
-            comment.isMinimized !== false ||
-            Date.parse(comment.createdAt) <= reviewedAt ||
-            !Number.isFinite(reviewedAt)
-          ) {
-            return false;
-          }
-          if (
-            comment.lastEditedAt &&
-            (comment.editor?.__typename !== "User" || comment.editor.login !== pr.viewer.login)
-          ) {
-            return false;
-          }
-          const ack =
-            /^Review: (\S+)\r?\nHead: (?:[a-f0-9]{40}|[a-f0-9]{64})\r?\nReason: ([\s\S]+)$/.exec(
-              comment.body.trim(),
-            );
-          return ack?.[1] === review.url && Boolean(ack[2]?.trim());
-        });
-      if (!answered) {
-        unanswered.push({
-          kind: "thread",
-          text: `unanswered findings in a review body: ${review.url} (answer them in one PR comment of three lines: "Review: ${review.url}", "Head: ${pr.headRefOid}", "Reason: <why each finding is fixed or does not apply>")`,
-        });
-      }
-    }
-  }
-  return unanswered;
-}
 
 /**
  * What a bare CodeRabbit "Review failed." on the head commit means. The first one needs a single

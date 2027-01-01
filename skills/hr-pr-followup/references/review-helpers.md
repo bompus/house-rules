@@ -139,8 +139,9 @@ Reason: WHY_EACH_FINDING_IS_FIXED_OR_DOES_NOT_APPLY
 
 The refusal prints these lines with the permalink and head filled in. The
 acknowledgement must follow the review and its latest edit. It answers that
-review only and keeps counting after later pushes; a later review with findings
-of its own needs another. A minimized comment, another account's edit or a
+review only and keeps counting after later pushes. A later review with findings
+of its own needs another, and a finding the private reviewer's later summary
+lists as found again needs a new answer. A minimized comment, another account's edit or a
 comment in any other form does not qualify. The helper verifies association and
 a nonblank reason; the caller judges whether the explanation answers the
 findings.

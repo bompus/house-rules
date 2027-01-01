@@ -20,9 +20,12 @@ delete process.env.HR_PRIVATE_REVIEW_WAIVED;
 const bot = { __typename: "Bot", login: "coderabbitai" };
 const user = { __typename: "User", login: "maintainer" };
 
+/** @param {string} url */
+const answerLines = (url) =>
+  `Review: ${url}\nHead: ${"a".repeat(40)}\nReason: <why each finding is fixed or does not apply>`;
 /** The open item for a review body nobody answered, with the comment to post. @param {{ url: string }} review */
 const unansweredBody = ({ url }) =>
-  `unanswered findings in a review body: ${url} (answer them in one PR comment of three lines: "Review: ${url}", "Head: ${"a".repeat(40)}", "Reason: <why each finding is fixed or does not apply>")`;
+  `unanswered findings in a review body: ${url}\n  answer them in one PR comment of these three lines:\n${answerLines(url)}`;
 
 // Resolved threads can coexist with an unanswered outside-diff review finding.
 // Returns `any`: tests pass partial nodes that omit fields the real query always returns.
@@ -683,6 +686,37 @@ test("blocks a private reviewer's finding that is only in its summary until it i
     expect(openFeedback(pr({ reviews: [review] }))).toEqual(blocked);
     expect(openFeedback(pr({ reviews: [review], comments: [ack()] }))).toEqual([]);
   }
+});
+
+test("the printed answer works once its reason is written, and not before", () => {
+  const printed = answerLines(outsideDiff.url);
+  const written = printed.replace(/<why.*>/, "Fixed in the last commit.");
+  const open = (/** @type {string} */ body) =>
+    openFeedback(pr({ reviews: [outsideDiff], comments: [ack({ body })] }));
+  expect(open(printed)).toEqual([unansweredBody(outsideDiff)]);
+  expect(open(written)).toEqual([]);
+});
+
+test("an answered summary finding blocks again only when a later summary finds it again", () => {
+  const first = summaryReview(...summaryFinding);
+  const answer = ack({ body: ack().body.replace("a".repeat(40), "b".repeat(40)) });
+  const later = (/** @type {string[]} */ ...parts) => ({
+    ...summaryReview(...parts),
+    url: "https://example.test/review/later",
+    submittedAt: "2026-10-03T18:00:00Z",
+  });
+  const again = (/** @type {string} */ ref) =>
+    later(
+      "1 finding(s) found again and not posted again: an earlier review already carries each one.",
+      `- \`ref ${ref}\` · \`src/cache.ts:42\` high: A stale cache is served`,
+    );
+  for (const clean of [later(), later(...followUps), again("ffffff")]) {
+    expect(openFeedback(pr({ reviews: [first, clean], comments: [answer] }))).toEqual([]);
+  }
+  const reviews = [first, again("0a1b2c")];
+  expect(openFeedback(pr({ reviews, comments: [answer] }))).toEqual([unansweredBody(first)]);
+  const fresh = ack({ createdAt: "2026-10-03T18:05:00Z" });
+  expect(openFeedback(pr({ reviews, comments: [answer, fresh] }))).toEqual([]);
 });
 
 test("a private reviewer's summary without a finding of its own does not block", () => {

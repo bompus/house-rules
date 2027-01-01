@@ -1,5 +1,8 @@
 // Shape checks for GitHub API values and the required-check list, shared by check-pr-review.ts.
 
+export const CODERABBIT = /coderabbit/i;
+export const isBot = (author: { __typename: string } | null) => author?.__typename === "Bot";
+
 export function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("malformed API object");
