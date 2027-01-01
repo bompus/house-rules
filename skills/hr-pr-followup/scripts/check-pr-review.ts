@@ -925,12 +925,8 @@ if (import.meta.main) {
     console.log(`skipped review bot ${line}`);
   }
   if (open.length > 0 && values.records) {
-    for (const { kind, text: reason, answer } of open) {
-      // A record is one line, so it names the command that prints the comment.
-      const hint = answer
-        ? ` (check-pr-review.ts ${pr}${values.repo ? ` --repo ${values.repo}` : ""} prints the comment that answers it)`
-        : "";
-      console.log(`open\t${kind}\t${reason.replace(/\s+/g, " ")}${hint}`);
+    for (const { kind, text: reason } of open) {
+      console.log(`open\t${kind}\t${reason.replace(/\s+/g, " ")}`);
     }
     process.exit(1);
   }

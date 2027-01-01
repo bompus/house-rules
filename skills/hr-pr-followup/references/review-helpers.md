@@ -138,14 +138,14 @@ Reason: WHY_EACH_FINDING_IS_FIXED_OR_DOES_NOT_APPLY
 ```
 
 The refusal prints these lines with the permalink and head filled in;
-`merge-pr.sh --explain` names the command that prints them. The acknowledgement
-must follow the review and its latest edit. It answers that review only and
-keeps counting after later pushes. A later review with findings of its own
-needs another, and a finding the private reviewer's later summary lists as
-found again needs a new answer. A summary too long to show its findings in full
-has no codes to match, so any finding found again later asks for one. A
-minimized comment, another account's edit or a comment in any other form does
-not qualify. The helper verifies association and a nonblank reason; the caller
+`merge-pr.sh --explain` prints only the permalink. The acknowledgement must
+follow the review and its latest edit. It answers that review only and keeps
+counting after later pushes. A later review with findings of its own needs
+another, and a finding the private reviewer's later summary lists as found
+again needs a new answer. A summary too long to show its findings in full has
+no codes to match, so any finding found again later asks for one. A minimized
+comment, another account's edit or a comment in any other form does not
+qualify. The helper verifies association and a nonblank reason; the caller
 judges whether the explanation answers the findings.
 
 `--expect-head <full commit id>` pins the head the caller means to land. Every read, at every
