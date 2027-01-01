@@ -141,10 +141,11 @@ The refusal prints these lines with the permalink and head filled in. The
 acknowledgement must follow the review and its latest edit. It answers that
 review only and keeps counting after later pushes. A later review with findings
 of its own needs another, and a finding the private reviewer's later summary
-lists as found again needs a new answer. A minimized comment, another account's edit or a
-comment in any other form does not qualify. The helper verifies association and
-a nonblank reason; the caller judges whether the explanation answers the
-findings.
+lists as found again needs a new answer. A summary too long to show its
+findings in full has no codes to match, so any finding found again later asks
+for one. A minimized comment, another account's edit or a comment in any other
+form does not qualify. The helper verifies association and a nonblank reason;
+the caller judges whether the explanation answers the findings.
 
 `--expect-head <full commit id>` pins the head the caller means to land. Every read, at every
 poll, is compared with it: a read of any other head ends the wait with the open item `head moved

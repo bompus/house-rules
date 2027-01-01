@@ -715,7 +715,17 @@ test("an answered summary finding blocks again only when a later summary finds i
   }
   const reviews = [first, again("0a1b2c")];
   expect(openFeedback(pr({ reviews, comments: [answer] }))).toEqual([unansweredBody(first)]);
+  // A shortened summary names no codes, so any finding found again asks for a new answer.
+  const shortened = summaryReview(
+    "2 finding(s) are not shown in full here: this review would be too long.",
+    "- `src/cache.ts:42` high: A stale cache is served",
+  );
+  const short = (/** @type {any} */ next, /** @type {any[]} */ ...comments) =>
+    openFeedback(pr({ reviews: [shortened, next], comments }));
   const fresh = ack({ createdAt: "2026-10-03T18:05:00Z" });
+  expect(short(later(), answer)).toEqual([]);
+  expect(short(again("0a1b2c"), answer)).toEqual([unansweredBody(shortened)]);
+  expect(short(again("0a1b2c"), answer, fresh)).toEqual([]);
   expect(openFeedback(pr({ reviews, comments: [answer, fresh] }))).toEqual([]);
 });
 

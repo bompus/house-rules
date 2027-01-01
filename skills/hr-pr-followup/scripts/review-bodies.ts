@@ -12,6 +12,8 @@ const SUMMARY_FINDINGS =
   /^\*\*(?:critical|high|medium|low): .+\*\* · `ref [0-9a-f]+`|^\d+ finding\(s\) are not shown in full here\b/m;
 // The code of a finding in such a heading, and of an earlier finding a later summary only lists as found again.
 const SUMMARY_REF = /^\*\*(?:critical|high|medium|low): .+\*\* · `ref ([0-9a-f]+)`/gm;
+// A summary that was too long lists findings without their codes, so any finding found again may be one of them.
+const SHORTENED = /^\d+ finding\(s\) are not shown in full here\b/m;
 const FOUND_AGAIN = /^- `ref ([0-9a-f]+)` · /gm;
 const REASON_TO_WRITE = "<why each finding is fixed or does not apply>";
 
@@ -36,6 +38,7 @@ export function unansweredReviewBodies(
         (isPrivateReviewer(review.author!.login) && SUMMARY_FINDINGS.test(review.body)))
     ) {
       const refs = refsIn(review.body, SUMMARY_REF);
+      const shortened = SHORTENED.test(review.body);
       // A later summary that finds one of these again asks for a new answer.
       const reviewedAt = Math.max(
         postedAt(review),
@@ -44,7 +47,7 @@ export function unansweredReviewBodies(
             (later) =>
               later.author?.login === review.author!.login &&
               postedAt(later) > postedAt(review) &&
-              refsIn(later.body, FOUND_AGAIN).some((ref) => refs.includes(ref)),
+              refsIn(later.body, FOUND_AGAIN).some((ref) => shortened || refs.includes(ref)),
           )
           .map(postedAt),
       );
