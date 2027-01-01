@@ -20,6 +20,10 @@ delete process.env.HR_PRIVATE_REVIEW_WAIVED;
 const bot = { __typename: "Bot", login: "coderabbitai" };
 const user = { __typename: "User", login: "maintainer" };
 
+/** The open item for a review body nobody answered, with the comment to post. @param {{ url: string }} review */
+const unansweredBody = ({ url }) =>
+  `unanswered findings in a review body: ${url} (answer them in one PR comment of three lines: "Review: ${url}", "Head: ${"a".repeat(40)}", "Reason: <why each finding is fixed or does not apply>")`;
+
 // Resolved threads can coexist with an unanswered outside-diff review finding.
 // Returns `any`: tests pass partial nodes that omit fields the real query always returns.
 /**
@@ -87,9 +91,7 @@ test("blocks an outside-diff finding with no human reply after it", () => {
       { author: bot, createdAt: "2026-10-03T17:07:00Z" },
     ],
   });
-  expect(openFeedback(state)).toEqual([
-    "unanswered findings in a review body: https://example.test/review/2",
-  ]);
+  expect(openFeedback(state)).toEqual([unansweredBody({ url: "https://example.test/review/2" })]);
 });
 
 test("an unknown App search still requires a review when the App already reviewed this PR", () => {
@@ -169,7 +171,7 @@ test("duplicate body findings still need acknowledgement after the earlier threa
     threads: [{ isResolved: true, comments: { nodes: [{ url: "u1" }] } }],
     reviews: [duplicate],
   });
-  expect(openFeedback(state)).toEqual([`unanswered findings in a review body: ${duplicate.url}`]);
+  expect(openFeedback(state)).toEqual([unansweredBody(duplicate)]);
   expect(openFeedback({ ...state, comments: { nodes: [ack()] } })).toEqual([]);
 });
 
@@ -595,13 +597,14 @@ function ack(overrides = {}) {
   };
 }
 
-test("only an explicit acknowledgement by the authorized viewer clears its review and head", () => {
+test("only an explicit acknowledgement by the authorized viewer clears its review", () => {
   const valid = ack();
   expect(openFeedback(pr({ reviews: [outsideDiff], comments: [valid] }))).toEqual([]);
   for (const invalid of [
     ack({ body: "Thanks, I will look at it." }),
     ack({ body: valid.body.replace(outsideDiff.url, "https://example.test/review/other") }),
-    ack({ body: valid.body.replace("a".repeat(40), "b".repeat(40)) }),
+    ack({ body: valid.body.replace("a".repeat(40), "aaaaaaa") }),
+    ack({ body: valid.body.replace(/Head:.*\n/, "") }),
     ack({ body: valid.body.replace(/Reason:.*/, "Reason: ") }),
     ack({ author: { __typename: "User", login: "stranger" } }),
     ack({ author: bot }),
@@ -624,10 +627,27 @@ test("only an explicit acknowledgement by the authorized viewer clears its revie
   expect(openFeedback(pr({ reviews: [outsideDiff], comments: [selfEdited] }))).toEqual([]);
 });
 
+test("an acknowledgement from an earlier head keeps counting, and a later review needs its own", () => {
+  const earlier = ack({ body: ack().body.replace("a".repeat(40), "b".repeat(40)) });
+  expect(openFeedback(pr({ reviews: [outsideDiff], comments: [earlier] }))).toEqual([]);
+  const later = {
+    ...outsideDiff,
+    url: "https://example.test/review/later",
+    submittedAt: "2026-10-03T18:00:00Z",
+  };
+  expect(openFeedback(pr({ reviews: [outsideDiff, later], comments: [earlier] }))).toEqual([
+    unansweredBody(later),
+  ]);
+  const edited = { ...outsideDiff, lastEditedAt: "2026-10-03T18:00:00Z" };
+  expect(openFeedback(pr({ reviews: [edited], comments: [earlier] }))).toEqual([
+    unansweredBody(edited),
+  ]);
+});
+
 test("one acknowledgement does not clear another body review", () => {
   const other = { ...outsideDiff, url: "https://example.test/review/other" };
   expect(openFeedback(pr({ reviews: [outsideDiff, other], comments: [ack()] }))).toEqual([
-    `unanswered findings in a review body: ${other.url}`,
+    unansweredBody(other),
   ]);
 });
 
@@ -652,7 +672,7 @@ const followUps = [
 ];
 
 test("blocks a private reviewer's finding that is only in its summary until it is acknowledged", () => {
-  const blocked = [`unanswered findings in a review body: ${outsideDiff.url}`];
+  const blocked = [unansweredBody(outsideDiff)];
   const notShown = "2 finding(s) are not shown in full here: this review would be too long.";
   for (const review of [
     summaryReview(...summaryFinding),
@@ -693,7 +713,7 @@ test("CodeRabbit's section names count only in a CodeRabbit review", () => {
 test("a waived private review is not waited for, and findings on earlier heads still block", () => {
   const head = "a".repeat(40);
   const earlier = { ...summaryReview(...summaryFinding), commit: { oid: "b".repeat(40) } };
-  const unanswered = `unanswered findings in a review body: ${earlier.url}`;
+  const unanswered = unansweredBody(earlier);
   const pending = "app review pending: the private reviewer has not reviewed aaaaaaa";
   const state = pr({ appActive: true, reviews: [earlier] });
   // The reviewer's own check counts like any other: neutral passes, a failure refuses.
@@ -1146,7 +1166,7 @@ test("capacity comments cannot clear pending, failed, missing or unrelated revie
   expect(result.open).toEqual([
     "unresolved thread: unresolved",
     "check check concluded FAILURE",
-    `unanswered findings in a review body: ${outsideDiff.url}`,
+    unansweredBody(outsideDiff),
   ]);
   expect(result.skipped).toHaveLength(1);
 });

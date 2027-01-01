@@ -23,6 +23,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Fixed
 
+- The `hr-pr-followup` landing check keeps counting an answer to findings in a review's summary after later pushes, and a refusal prints the comment to post.
 - `hr-agent-guidance-audit`'s link check reads headings, anchors and links written as HTML, whatever their quotes and attributes.
 
 ## 0.36.0 - 2026-12-31

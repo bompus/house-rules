@@ -3,7 +3,7 @@
 // review bot (CodeRabbit or cubic) whose check is still running, or a bot review whose body carries findings
 // GitHub cannot show as threads (CodeRabbit's "Outside diff range comments", "Nitpick comments" and "Duplicate comments", or a finding
 // the reviewer named by HR_PRIVATE_REVIEWER put only in its summary) with no human
-// explicit acknowledgement for that review and the current head. Run only when the repository
+// explicit acknowledgement for that review. Run only when the repository
 // selects this gate. It also refuses when CodeRabbit's status on the head commit says anything but "Review completed": CodeRabbit marks a skipped review (for example
 // on a non-default base) as success with "Review skipped: …". When the head commit has
 // `.coderabbit.yaml` but no CodeRabbit check, it refuses too. A cubic check ("cubic · AI code
@@ -52,10 +52,11 @@
 // A review-body acknowledgement is one PR conversation comment by the authenticated human
 // viewer, who must have WRITE, MAINTAIN or ADMIN permission. Use this exact format:
 //   Review: <exact review permalink>
-//   Head: <current full head SHA>
+//   Head: <full head SHA the reason was written for>
 //   Reason: <why each finding is fixed or does not apply>
-// It must be posted after that review and its latest body edit. A changed head needs a new
-// acknowledgement. Minimized comments and edits by another account do not count. The check
+// It must be posted after that review and its latest body edit. It keeps counting after later
+// pushes: the next review judges those, and its own findings need their own acknowledgement.
+// Minimized comments and edits by another account do not count. The check
 // validates association and nonblank reason; the agent or maintainer judges the explanation.
 // Missing permission evidence cannot clear body findings. Generic later replies never clear them.
 // Connections are paginated; partial/malformed API results and head changes exit 2.
@@ -523,15 +524,15 @@ function unansweredReviewBodies(
             return false;
           }
           const ack =
-            /^Review: (\S+)\r?\nHead: ((?:[a-f0-9]{40}|[a-f0-9]{64}))\r?\nReason: ([\s\S]+)$/.exec(
+            /^Review: (\S+)\r?\nHead: (?:[a-f0-9]{40}|[a-f0-9]{64})\r?\nReason: ([\s\S]+)$/.exec(
               comment.body.trim(),
             );
-          return ack?.[1] === review.url && ack[2] === pr.headRefOid && Boolean(ack[3]?.trim());
+          return ack?.[1] === review.url && Boolean(ack[2]?.trim());
         });
       if (!answered) {
         unanswered.push({
           kind: "thread",
-          text: `unanswered findings in a review body: ${review.url}`,
+          text: `unanswered findings in a review body: ${review.url} (answer them in one PR comment of three lines: "Review: ${review.url}", "Head: ${pr.headRefOid}", "Reason: <why each finding is fixed or does not apply>")`,
         });
       }
     }

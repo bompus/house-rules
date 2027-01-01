@@ -133,14 +133,17 @@ authenticated human account with WRITE, MAINTAIN or ADMIN permission:
 
 ```text
 Review: EXACT_REVIEW_PERMALINK
-Head: CURRENT_FULL_HEAD_SHA
+Head: FULL_HEAD_SHA_THE_REASON_WAS_WRITTEN_FOR
 Reason: WHY_EACH_FINDING_IS_FIXED_OR_DOES_NOT_APPLY
 ```
 
-The acknowledgement must follow the review and its latest edit. It is specific
-to that review and head. A minimized comment or another account's edit does not
-qualify. The helper verifies association and a nonblank reason; the caller
-judges whether the explanation answers the findings.
+The refusal prints these lines with the permalink and head filled in. The
+acknowledgement must follow the review and its latest edit. It answers that
+review only and keeps counting after later pushes; a later review with findings
+of its own needs another. A minimized comment, another account's edit or a
+comment in any other form does not qualify. The helper verifies association and
+a nonblank reason; the caller judges whether the explanation answers the
+findings.
 
 `--expect-head <full commit id>` pins the head the caller means to land. Every read, at every
 poll, is compared with it: a read of any other head ends the wait with the open item `head moved
