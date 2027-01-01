@@ -799,7 +799,7 @@ test("--explain names each unmet condition, exits 1 and still lands nothing", ()
   expect(r.out).toContain("UNMET  review threads and review-body findings are resolved");
   expect(r.out).toContain("unresolved thread: https://example.test/t1");
   expect(r.out).toContain("UNMET  bot review rounds: 7 of 6");
-  expect(r.out).toContain("UNMET  repository check passed: refused: `bun run check` exited 7");
+  expect(r.out).toContain("UNMET  repository check passed: unevaluated: the head's check command");
   expect(r.out).toContain("UNMET  base is an ancestor of the head");
   expect(r.out).not.toContain("all conditions met");
   expect(readFileSync(fx.log, "utf8")).not.toContain("pr merge");
@@ -1122,6 +1122,33 @@ test("scripts/check.sh is found from a subdirectory and skipped under --explain 
   expect(r3.code).toBe(0);
   expect(r3.out).toContain("met    repository check passed: ./scripts/check.sh at");
   expect(existsSync(marker)).toBe(true);
+});
+
+test("--explain does not install or run a package.json check while review is open or on a fork PR", () => {
+  const threadUrl = "https://github.com/owner/app/pull/7#discussion_r1";
+  const openThread = [{ isResolved: false, comments: { nodes: [{ url: threadUrl }] } }];
+  for (const [state, runs] of /** @type {[any, boolean][]} */ ([
+    [{ threads: openThread }, false],
+    [{ fork: true }, false],
+    [{}, true],
+  ])) {
+    const outside = mkdtempSync(join(tmpdir(), "merge-pr-marker-"));
+    roots.push(outside);
+    const marker = join(outside, "ran.marker");
+    const r = fixture({ check: `touch "${marker}"`, ...state }).run("--explain");
+    expect(existsSync(marker)).toBe(runs);
+    expect(r.code).toBe(runs ? 0 : 1);
+    expect(r.out).toContain(
+      runs
+        ? "met    repository check passed: bun run check at"
+        : "UNMET  repository check passed: unevaluated: the head's check command at",
+    );
+  }
+  const failing = fixture({ check: "exit 7" }).run("--explain");
+  expect(failing.code).toBe(1);
+  expect(failing.out).toContain(
+    "UNMET  repository check passed: refused: `bun run check` exited 7",
+  );
 });
 
 test("the check runs at the pushed head, so a local edit cannot make it pass", () => {

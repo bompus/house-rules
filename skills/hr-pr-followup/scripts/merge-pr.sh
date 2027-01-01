@@ -59,15 +59,16 @@
 # is that repository's; the script uses that remote, `origin` first, unless --remote names one.
 # With no such remote it refuses.
 #
-# --explain runs the same conditions and lands nothing, but still runs the head's check command (and
-# its dependency install), and prints one line per condition,
+# --explain runs the same conditions and lands nothing, and prints one line per condition,
 # `met` or `UNMET`: the pull request is open, no open PR targets its head branch, review threads
 # and review-body findings are resolved, the private reviewer has reviewed the current head, the
 # bot review rounds so far against HR_REVIEW_ROUND_CAP (default 6; advisory, a landing never
 # refuses on it), the other checks on the head, the head equals the fetched commit, the
 # repository's own check passes, and, where the repository lands by push, the base is an ancestor
 # of the head and the head branch is still at the reviewed commit (the lease the push holds). It
-# runs the repository's check as a landing does. Exit 0 when every condition is met, 1 otherwise.
+# runs the repository's check (and its dependency install) as a landing does, except while review
+# feedback is open or on a fork PR: then none of the head's code runs and the check is `UNMET`.
+# Exit 0 when every condition is met, 1 otherwise.
 #
 # The first read of the PR is the pin: its head commit, base branch and base commit. The review check runs with
 # --expect-head on that head and must report it back as the head it judged; a head that differs at any poll
@@ -518,16 +519,17 @@ run_repo_check() {
       return 1
     fi
     if [ "${CHECK_SCRIPT_ENTRY%% *}" = 100755 ]; then
-      if [ "$EXPLAIN" = 1 ] && { [ "${REVIEW_CODE:-0}" != 0 ] || [ "$FORK" = true ]; }; then
-        CHECK_FAILED="unevaluated: ./scripts/check.sh at ${OID:0:12} is not run under --explain while review feedback is open or on a fork PR"
-        return 1
-      fi
       CHECK_SCRIPT=1
       NEEDS_INSTALL=0
     else
       echo "warning: no check command at ${OID:0:12} (package.json has no scripts.check and no executable scripts/check.sh); merging without one. A later release will refuse this." >&2
       return 0
     fi
+  fi
+  # The install and the check run the head's own code. A landing gets here only after the review gate; --explain always does.
+  if [ "$EXPLAIN" = 1 ] && { [ "${REVIEW_CODE:-0}" != 0 ] || [ "$FORK" = true ]; }; then
+    CHECK_FAILED="unevaluated: the head's check command at ${OID:0:12} is not run under --explain while review feedback is open or on a fork PR"
+    return 1
   fi
   in_head() { git cat-file -e "$OID:$1" 2>/dev/null; }
   if [ "$HAS_CHECK" = 1 ]; then

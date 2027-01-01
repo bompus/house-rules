@@ -219,8 +219,8 @@ reset, switch or delete a checkout.
   belongs to, since a fork checkout's upstream remote makes gh answer with the upstream. It
   fetches and pushes through the checkout's remote whose URL (https or ssh, any case) is that
   repository's, `origin` first, unless `--remote` names one, and refuses when none matches.
-  `--explain` runs the same conditions and lands nothing, but it does run the head's `check` command
-  (installing dependencies first when needed), so it is not free of side effects. It prints one `met` or `UNMET`
+  `--explain` runs the same conditions and lands nothing. It does run the head's check command
+  (installing dependencies first when needed), except while review feedback is open or on a fork PR. It prints one `met` or `UNMET`
   line for each and exits 0 only when all are met. It deletes the remote head without `gh pr merge --delete-branch`, which
   removes other sessions' linked worktrees, and with `git push --no-verify`, so a failing
   pre-push hook cannot stop the landing report; a delete that fails anyway leaves the branch
@@ -247,7 +247,7 @@ reset, switch or delete a checkout.
   under `nice -n 10` with `RAYON_NUM_THREADS` and `UV_THREADPOOL_SIZE` at half the
   CPUs unless already set. A failing install or check, an invalid package.json, or a
   head pushed after the review refuses the merge and names the failing command and its
-  exit code. Under `--explain`, `scripts/check.sh` is skipped and reported unmet while review feedback is open or on a fork PR. A head with neither `scripts.check` nor executable `scripts/check.sh` gets a warning and merges for now. A GitHub
+  exit code. Under `--explain`, neither the install nor the check runs, and the check is reported unmet, while review feedback is open or on a fork PR. A head with neither `scripts.check` nor executable `scripts/check.sh` gets a warning and merges for now. A GitHub
   merge passes `--match-head-commit`. It lists worktrees still on the merged branch so
   their owners clean up. The merge never waits on a local checkout; the local default is
   synchronized afterwards as `verify-landed.sh` describes.
