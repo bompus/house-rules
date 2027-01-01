@@ -76,6 +76,20 @@ test("headings, anchors and links written as HTML are read whatever their quotes
   ]);
 });
 
+test("a character reference is decoded once, whatever its form", () => {
+  const text = [
+    '<a id="&#38;amp;"></a><a id="a&#x26;b"></a><a id="&nosuch;"></a>',
+    "",
+    "<h2>Cr&egrave;me&nbsp;&lt;br&gt; &apos;s</h2>",
+    "",
+    "[once](#%26amp%3B) [twice](#%26) [named](#crèmebr-s)",
+  ].join("\n");
+  expect([...anchors(text)]).toEqual(["&amp;", "a&b", "&nosuch;", "crèmebr-s"]);
+  expect(brokenAnchors(["a.md"], () => text)).toEqual([
+    "a.md links to #&, which a.md has no heading for",
+  ]);
+});
+
 test("a link that leaves the checkout is never read", () => {
   const read: string[] = [];
   const text = "[x](../../outside.md#nope)";

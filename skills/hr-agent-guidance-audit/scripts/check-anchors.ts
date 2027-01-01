@@ -15,14 +15,18 @@ import { dirname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
 const FIXTURES = /(?:^|\/)fixtures?\//;
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const ESCAPED: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+};
+/** HTML text or an attribute with each character reference decoded once; Bun's Markdown parser knows all the names. */
 const plain = (html: string): string =>
-  html
-    .replace(/&#(x[\da-f]{1,6}|\d{1,7});/gi, (whole, code: string) => {
-      const point = Number(/^x/i.test(code) ? `0${code}` : code);
-      return point <= 0x10ffff ? String.fromCodePoint(point) : whole;
-    })
-    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => ENTITIES[name]!);
+  html.replace(/&(?:#x?[\da-f]+|[a-z][\da-z]*);/gi, (reference) => {
+    const shown = Bun.markdown.html(`x${reference}x`).slice("<p>x".length, -"x</p>\n".length);
+    return ESCAPED[shown] ?? (shown.startsWith("&") ? reference : shown);
+  });
 
 /** Every anchor a Markdown file offers, worked out from the rendered headings as GitHub does. */
 export function anchors(text: string): Set<string> {
