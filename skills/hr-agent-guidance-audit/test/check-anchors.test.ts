@@ -52,6 +52,30 @@ test("a repeated heading takes the next free number, as on GitHub", () => {
   expect([...anchors("## Foo\n## Foo\n## Foo 1")]).toEqual(["foo", "foo-1", "foo-1-1"]);
 });
 
+test("headings, anchors and links written as HTML are read whatever their quotes and attributes", () => {
+  const text = [
+    '<h2 align="center">Q&#39;s &amp; <em>answers</em></h2>',
+    '<h3 id="own">With an id</h3>',
+    "",
+    '<a id=\'single\' name="both"></a><a data-id="not-one" id=bare></a>',
+    "",
+    '<!-- <a id="commented"></a> -->',
+    "",
+    '<a class="x" href=\'#gone\'>x</a> <a data-href="#ignored">y</a>',
+  ].join("\n");
+  expect([...anchors(text)].sort()).toEqual([
+    "bare",
+    "both",
+    "own",
+    "qs--answers",
+    "single",
+    "with-an-id",
+  ]);
+  expect(brokenAnchors(["a.md"], () => text)).toEqual([
+    "a.md links to #gone, which a.md has no heading for",
+  ]);
+});
+
 test("a link that leaves the checkout is never read", () => {
   const read: string[] = [];
   const text = "[x](../../outside.md#nope)";

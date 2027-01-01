@@ -8,28 +8,50 @@
 // folder that has neither. Reads the Markdown of the checkout that git does not ignore (default: the current folder) except test fixtures, rendered with Bun's
 // parser, so it needs Bun. `--skip` leaves out a folder, such as dated records. Headings
 // become anchors as GitHub makes them (Bun's own heading ids differ): lower case, punctuation dropped, spaces to
-// hyphens, repeats numbered; `<a id="…">` and `name="…"` count too.
+// hyphens, repeats numbered. Headings written as HTML count, and so do any element's `id` and an `<a name="…">`.
 // A link to a missing file is not reported here. Exit 0: every anchor exists; 1: one line per broken link.
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
 const FIXTURES = /(?:^|\/)fixtures?\//;
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"' };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const plain = (html: string): string =>
-  html.replace(/&(amp|lt|gt|quot);/g, (_, name: string) => ENTITIES[name]!);
+  html
+    .replace(/&#(x[\da-f]{1,6}|\d{1,7});/gi, (whole, code: string) => {
+      const point = Number(/^x/i.test(code) ? `0${code}` : code);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+    })
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => ENTITIES[name]!);
 
 /** Every anchor a Markdown file offers, worked out from the rendered headings as GitHub does. */
 export function anchors(text: string): Set<string> {
-  const html = Bun.markdown.html(text);
   const seen = new Map<string, number>();
   const taken = new Set<string>();
   const found = new Set<string>();
-  for (const [, id] of html.matchAll(/<a\s[^>]*(?:id|name)="([^"]+)"/g)) {
-    found.add(plain(id!));
-  }
-  for (const heading of html.matchAll(/<h([1-6])>([\s\S]*?)<\/h\1>/g)) {
-    const slug = plain(heading[2]!.replace(/<[^>]+>/g, ""))
+  const headings: string[] = [];
+  new HTMLRewriter()
+    .on("[id], a[name]", {
+      element(element) {
+        for (const name of element.tagName === "a" ? ["id", "name"] : ["id"]) {
+          const id = element.getAttribute(name);
+          if (id) {
+            found.add(plain(id));
+          }
+        }
+      },
+    })
+    .on("h1, h2, h3, h4, h5, h6", {
+      element() {
+        headings.push("");
+      },
+      text(chunk) {
+        headings[headings.length - 1] += chunk.text;
+      },
+    })
+    .transform(Bun.markdown.html(text));
+  for (const heading of headings) {
+    const slug = plain(heading)
       .trim()
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, "")
@@ -57,9 +79,20 @@ function decoded(text: string): string {
 
 /** Relative links with an anchor, as rendered, so code is never read as a link. */
 export function anchorLinks(text: string): { path: string; anchor: string }[] {
-  return [...Bun.markdown.html(text).matchAll(/<a\s[^>]*href="([^"#]*)#([^"]+)"/g)]
-    .filter(([, path]) => !/^(?:[a-z][a-z+.-]*:|~|\/)/i.test(path!))
-    .map(([, path, anchor]) => ({ path: decoded(plain(path!)), anchor: decoded(plain(anchor!)) }));
+  const links: { path: string; anchor: string }[] = [];
+  new HTMLRewriter()
+    .on("a[href]", {
+      element(element) {
+        const href = plain(element.getAttribute("href")!);
+        const hash = href.indexOf("#");
+        const path = href.slice(0, hash);
+        if (hash !== -1 && hash < href.length - 1 && !/^(?:[a-z][a-z+.-]*:|~|\/)/i.test(path)) {
+          links.push({ path: decoded(path), anchor: decoded(href.slice(hash + 1)) });
+        }
+      },
+    })
+    .transform(Bun.markdown.html(text));
+  return links;
 }
 
 export function brokenAnchors(files: string[], read: (file: string) => string | null): string[] {
