@@ -75,7 +75,7 @@ result before claiming a pass, and do not hide failures by filtering output. A p
 from a run after your last edit to what it covers: after a later edit, rerun the check or report
 it as not rerun. Report changes,
 verification, failed or unrun checks and remaining uncertainty. At task or session closeout,
-save reusable lessons with their condition, action and evidence in the project's record or notes.
+save any reusable lesson not saved yet, with its condition, action and evidence, in the project's record or notes.
 Link existing rules or checks. When none emerged, no lesson entry is needed.
 
 An identifier a tool hands you is not proof that the thing is gone, and one error

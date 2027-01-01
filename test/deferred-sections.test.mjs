@@ -142,8 +142,11 @@ const SECTIONS = [
     reference: "durable-notes.md",
     excerpt: [
       /remote-backed repo unless a skill owns the path/,
-      /ephemeral plans, handoffs, logs and scratch in a committed project path, else notes dir/,
+      /plans, handoffs, logs and scratch in a committed project path, else notes dir/,
       /Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded/,
+      /When stuck on an error, blocker or unknown, search saved records first/,
+      /save a reusable fix once found, in the record that owns it \(symptom words, cause, fix, evidence, date\)/,
+      /Put better fixes first and keep earlier ones with their evidence/,
       /before saving durable data, closing or handing off/,
     ],
     full: [
@@ -152,6 +155,9 @@ const SECTIONS = [
       /Keep large binaries, licensed third-party assets, secrets and live databases out of Git and in encrypted backups/,
       /project's documented location when they will be committed there, and keep skill-owned record paths/,
       /reserve the local notes directory for ephemeral execution plans, handoffs, run logs and working scratch/,
+      /search the saved records .* by its symptom words/,
+      /save it then, not at closeout, in the record that owns the subject/,
+      /Keep the earlier one below it with its evidence/,
       /committed and pushed to a remote repository, or covered by an active backup/,
       /Apply the same check to durable records written at skill-owned notes paths/,
       /flag any local-only Git repository with no configured remote/,

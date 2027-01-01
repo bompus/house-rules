@@ -189,7 +189,7 @@ result before claiming a pass, and do not hide failures by filtering output. A p
 from a run after your last edit to what it covers: after a later edit, rerun the check or report
 it as not rerun. Report changes,
 verification, failed or unrun checks and remaining uncertainty. At task or session closeout,
-save reusable lessons with their condition, action and evidence in the project's record or notes.
+save any reusable lesson not saved yet, with its condition, action and evidence, in the project's record or notes.
 Link existing rules or checks. When none emerged, no lesson entry is needed.
 
 An identifier a tool hands you is not proof that the thing is gone, and one error
@@ -273,7 +273,7 @@ Reuse first (existing code, standard library, installed dependencies, supported 
 
 ## Durable notes
 
-Notes: `house-rules/` in your user data dir (`${XDG_DATA_HOME:-~/.local/share}`, `~/Library/Application Support`, `%LOCALAPPDATA%`), unless layered. Put lasting catalogs, inventories, research and decisions in a remote-backed repo unless a skill owns the path; keep ephemeral plans, handoffs, logs and scratch in a committed project path, else notes dir (never temp, cache or removable worktrees). Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded. Read [durable notes](references/durable-notes.md) before saving durable data, closing or handing off.
+Notes: `house-rules/` in your user data dir, unless layered. Lasting records (research, data, decisions) go in a remote-backed repo unless a skill owns the path; plans, handoffs, logs and scratch in a committed project path, else notes dir (never temp, cache or removable worktrees). Before an unsafe-to-repeat external action, record intent and ID, then result; check before retry if unrecorded. When stuck on an error, blocker or unknown, search saved records first; save a reusable fix once found, in the record that owns it (symptom words, cause, fix, evidence, date). Put better fixes first and keep earlier ones with their evidence. Read [durable notes](references/durable-notes.md) for paths and before saving durable data, closing or handing off.
 
 ## Safety and privacy
 
