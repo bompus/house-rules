@@ -23,6 +23,8 @@ const SECTIONS = [
       /never hold it until an earlier one is timed, fully tested or merged/,
       /For finishing, splitting, several PRs, slow work, review stops, exemptions and PR writing, read/,
       /review the change once with `hr-code-review`/,
+      /Before each push, run affected CI checks locally/,
+      /Batch fixes and report what needs remote CI/,
       /never piped into `head`, `tail` or `grep`/,
       /Never rewrite history others may rely on/,
     ],

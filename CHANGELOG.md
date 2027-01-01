@@ -6,6 +6,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
+- Agents run affected CI checks locally before each push where possible, batch fixes and flag checks that need a remote runner.
 - Multi-agent guidance prohibits persistent recursive filesystem-polling `monitor` watches to wait on another T3 thread: confirm a wake is arranged first (`delegate_task` completion, a coordinator relay, or the owning thread briefed to `t3_thread_send` this thread), arrange one when none is, and only otherwise use a narrow non-recursive watch on the specific completion marker or manifest or a bounded recheck. External-process monitors stay scoped to the completion marker, manifest or filtered event line rather than recursive scratch directories.
 - `hr-perf-simplify` picks each block's codec by measured encoded size under existing codecs, sizes blocks on disk and access cost together, triggers maintenance on live ratio with capped maintenance I/O, separates large values from handles, and publishes hash-chained redundant generations.
 - `hr-perf-simplify` skips blocks with per-block zonemaps and sparse marks, loads partitioned bloom filters on demand, and pins readers to generations during background merges.
