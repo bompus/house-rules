@@ -15,6 +15,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` also shares verified findings live, queue-mode, with peer threads working the same domain at their terminal measured state (figures, exact repro, and what did not work), beside its automatic propagation into shared skills; `hr-rust`'s propagation note carries the same live-sharing path.
 - `hr-perf-simplify` frames before/after visuals against the previously released version as well as the pre-change tree, diffs bench results release-over-release into a per-release delta summary shown to the owner, names variance waivers and regressed-row ceilings instead of passing silently, and makes baseline-versus-release rows part of the first metric-affecting change when no release or harness exists yet.
 - `hr-perf-simplify` shows absolute values with units (before -> after), the delta, and the delta % in every metric visual—never a percentage alone—for every metric family reported, including the per-release delta summary.
+- `hr-perf-simplify` peer shares name their recipients in the header and go one direct queue send per recipient (never assuming hub fan-out), recipients ack briefly (possibly riding their next terminal `done:` naming the batch), senders re-send missing acks at their next wake, and the batch, recipients and acks are recorded on the coordinating ledger line.
 
 ## 0.36.0 - 2026-12-31
 

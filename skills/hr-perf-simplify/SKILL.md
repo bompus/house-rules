@@ -469,6 +469,11 @@ the following in the final report:
   scale to reproduce it, and what was tried and did not work. Queue-mode only:
   never steer a running turn that has a question pending. Peer sharing
   informs; ownership, priority and acceptance of ledger or record changes
-  stay with the coordinator, and it never reroutes work.
+  stay with the coordinator, and it never reroutes work. Name the recipients
+  in the share's header and send one direct queue message to each—never assume
+  a hub will fan it out. Each recipient acks briefly, which may ride its next
+  terminal `done:` naming the batch. The sender re-sends to any recipient
+  whose ack is missing at its next wake. Record the batch, its recipients and
+  their acks on the coordinating ledger line.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.
