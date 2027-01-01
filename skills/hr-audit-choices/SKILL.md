@@ -57,6 +57,10 @@ directory (§ Durable notes) when there is no plan file. Each entry carries:
   the diff: the triggering event, what the work does now, and what the
   alternative would do. Define any term of art where it first appears.
 - **Gap**: what the baseline left unspecified.
+- **Principle**: the rule or principle that shaped the choice, and the
+  alternative it ruled out—the choice it changed. Name it only where a real
+  principle did the shaping; a preference or accident is recorded as such,
+  not dressed up as one.
 - **Reach**: what later work this constrains or enables.
 - **Verdict**, with a one-line reason, plus the corrected decision or the
   provisional call and how to reverse it.
