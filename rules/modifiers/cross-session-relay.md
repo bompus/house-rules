@@ -1,7 +1,7 @@
 ---
 description: Relayed work between sessions keeps its source and authorized scope, and an authorized push that changes inherited guidance or tooling is announced to the affected sessions.
 after: Coordination and isolation
-requires: hr-agent-guidance-refresh
+requires: hr-agent-guidance-refresh, hr-perf-simplify
 core: true
 reference: ../references/cross-session-relays.md
 ---

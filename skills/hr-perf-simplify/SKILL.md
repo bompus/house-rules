@@ -472,8 +472,12 @@ the following in the final report:
   stay with the coordinator, and it never reroutes work. Name the recipients
   in the share's header and send one direct queue message to each—never assume
   a hub will fan it out. Each recipient acks briefly, which may ride its next
-  terminal `done:` naming the batch. The sender re-sends to any recipient
-  whose ack is missing at its next wake. Record the batch, its recipients and
-  their acks on the coordinating ledger line.
+  terminal `done:` naming the batch; that ack is the peer-share exception to
+  the usual no-reply `informs` contract. The sender records the open share,
+  its recipients and a `recheck:` date in its own ledger, and re-sends once to
+  a recipient whose ack is still missing after that recipient's terminal
+  boundary or the `recheck:` date—never duplicating on an unrelated
+  wake—noting the resend on its item. The coordinator records the batch,
+  recipients and acks on its own coordinating ledger line.
 - **Next step:** continue already-authorized work, or offer the next wave,
   remaining trade-offs, a panel or stopping, as core reply rules say.
