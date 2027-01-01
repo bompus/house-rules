@@ -103,6 +103,13 @@ original, normalizing twice changes nothing, both paths agree. Seed the generato
 and print the seed and input on failure. A property that repeats the code's own
 logic, or a filter that rejects nearly every input, proves nothing.
 
+Turn a fixed bug into a property when generated inputs fit the failure class:
+state the invariant the bug broke (a round-trip, idempotence, an ordering, a
+bound) and test it over generated cases with the project's own framework, not
+only the one reproducing example. When auditing, also hunt implicit
+invariants the code relies on but never states, and try to counterexample
+each with generated or adversarial inputs before trusting it.
+
 Then check the test against the junk patterns below. Tautological unit tests
 always fail the gate; any other match fails unless the retention bar names the
 contract it independently guards. For external boundary vs internal stub rules,
