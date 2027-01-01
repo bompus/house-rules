@@ -123,11 +123,24 @@ Search for the same fault elsewhere and fix every instance the task covers. When
 the deciding fact took a long dig to find, offer the cheap, always-on signal (a
 log line, a metric, an assertion) that would have shown it at once.
 
-Make the smallest fix supported by the evidence. Use a regression assertion that
-exercises the actual failure when a suitable seam exists and the change warrants
-it under project guidance. It must fail on the pre-fix code for the intended
-reason and pass after the fix, as `hr-test-audit` requires. Test-first ordering is optional
-unless requested or required by the project.
+When a fix is authorized, **aim to end the class, not the report.** Set the goal
+that no input, state or caller can cause this kind of failure again. Name the
+broken requirement in one sentence, then list every way this code can violate
+it, far beyond the reported case, and the nearby cases that must keep working.
+Look first for a design in which no violation can happen, such as a real parser,
+one shared rule or a type, then for one check that covers them all, and only
+then for a fix to the reported case. Check each listed case before and after the
+fix where feasible, and add generated or hostile cases that fit the failure and
+its trust boundary. Stay within the code that owns the failure, add no features
+and weaken no test. This goal directs the search and is never a result to claim:
+report each case that still fails or was not checked.
+
+Make the smallest evidence-supported fix that covers every confirmed case within
+the task. Use a regression assertion that exercises the actual failure when a
+suitable seam exists and the change warrants it under project guidance. It must
+fail on the pre-fix code for the intended reason and pass after the fix, as
+`hr-test-audit` requires. Test-first ordering is optional unless requested or
+required by the project.
 
 Recheck the original symptom, including the original scenario if a minimized
 case was used. For intermittent or performance issues, compare measurements and
