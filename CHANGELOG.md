@@ -19,6 +19,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-test-audit` turns a fixed bug into a generated-input property test when the failure class fits (the project framework stays the project's), and hunts implicit invariants the code relies on with counterexample attempts.
 - `hr-audit-choices` ledger entries name the principle that shaped each choice and the alternative it ruled out, where a real principle did the shaping.
 - `hr-perf-simplify` peer shares name their recipients in the header and go one direct queue send per recipient (never assuming hub fan-out), recipients ack briefly (possibly riding their next terminal `done:` naming the batch), senders track an open item with a `recheck:` date in their own ledger and re-send once after the recipient's terminal boundary or that date, and the coordinator records the batch, recipients and acks on its coordinating ledger line; the relay reference carries the same peer-share exception to the no-reply `informs` rule.
+- `hr-better-accessibility`, `hr-better-layout` and `hr-better-typography` updated to upstream `jakubkrehel/skills` `46f3c57`: an invalid field keeps its error color while focused, repeated actions in their own table column need no border, and text width starts at `55ch`.
 
 ### Fixed
 
