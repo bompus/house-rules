@@ -122,6 +122,8 @@ const NO_CHECK_GRACE_MS = 180_000;
  * clear by itself: `running` is polled until the timeout, `appear` only for a short grace after a push.
  */
 export type OpenItem = {
+  /** The PR comment that answers it, ready to paste once its reason is written. */
+  answer?: string;
   kind: "thread" | "bot" | "check" | "other";
   text: string;
   wait?: "running" | "appear";
@@ -923,8 +925,12 @@ if (import.meta.main) {
     console.log(`skipped review bot ${line}`);
   }
   if (open.length > 0 && values.records) {
-    for (const { kind, text: reason } of open) {
-      console.log(`open\t${kind}\t${reason.replace(/\s+/g, " ")}`);
+    for (const { kind, text: reason, answer } of open) {
+      // A record is one line, so it names the command that prints the comment.
+      const hint = answer
+        ? ` (check-pr-review.ts ${pr}${values.repo ? ` --repo ${values.repo}` : ""} prints the comment that answers it)`
+        : "";
+      console.log(`open\t${kind}\t${reason.replace(/\s+/g, " ")}${hint}`);
     }
     process.exit(1);
   }
@@ -932,6 +938,9 @@ if (import.meta.main) {
     console.error(`PR ${pr} has open review feedback; fix or answer each, then resolve threads:`);
     for (const item of open) {
       console.error(`  ${item.text}`);
+      if (item.answer) {
+        console.error(`  answer it in one PR comment of these three lines:\n${item.answer}`);
+      }
     }
     if (reviewRunning(open) && !values.wait) {
       console.error("  rerun with --wait to poll until the review finishes");

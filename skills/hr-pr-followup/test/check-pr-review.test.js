@@ -20,12 +20,8 @@ delete process.env.HR_PRIVATE_REVIEW_WAIVED;
 const bot = { __typename: "Bot", login: "coderabbitai" };
 const user = { __typename: "User", login: "maintainer" };
 
-/** @param {string} url */
-const answerLines = (url) =>
-  `Review: ${url}\nHead: ${"a".repeat(40)}\nReason: <why each finding is fixed or does not apply>`;
-/** The open item for a review body nobody answered, with the comment to post. @param {{ url: string }} review */
-const unansweredBody = ({ url }) =>
-  `unanswered findings in a review body: ${url}\n  answer them in one PR comment of these three lines:\n${answerLines(url)}`;
+/** The open item for a review body nobody answered. @param {{ url: string }} review */
+const unansweredBody = ({ url }) => `unanswered findings in a review body: ${url}`;
 
 // Resolved threads can coexist with an unanswered outside-diff review finding.
 // Returns `any`: tests pass partial nodes that omit fields the real query always returns.
@@ -688,12 +684,12 @@ test("blocks a private reviewer's finding that is only in its summary until it i
   }
 });
 
-test("the printed answer works once its reason is written, and not before", () => {
-  const printed = answerLines(outsideDiff.url);
-  const written = printed.replace(/<why.*>/, "Fixed in the last commit.");
+test("the answer offered works once its reason is written, and not before", () => {
+  const offered = feedbackRecords(pr({ reviews: [outsideDiff] })).open[0]?.answer ?? "";
+  const written = offered.replace(/<why.*>/, "Fixed in the last commit.");
   const open = (/** @type {string} */ body) =>
     openFeedback(pr({ reviews: [outsideDiff], comments: [ack({ body })] }));
-  expect(open(printed)).toEqual([unansweredBody(outsideDiff)]);
+  expect(open(offered)).toEqual([unansweredBody(outsideDiff)]);
   expect(open(written)).toEqual([]);
 });
 

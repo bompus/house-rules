@@ -82,13 +82,8 @@ export function unansweredReviewBodies(
       if (!answered) {
         unanswered.push({
           kind: "thread",
-          text: [
-            `unanswered findings in a review body: ${review.url}`,
-            "  answer them in one PR comment of these three lines:",
-            `Review: ${review.url}`,
-            `Head: ${pr.headRefOid}`,
-            `Reason: ${REASON_TO_WRITE}`,
-          ].join("\n"),
+          text: `unanswered findings in a review body: ${review.url}`,
+          answer: `Review: ${review.url}\nHead: ${pr.headRefOid}\nReason: ${REASON_TO_WRITE}`,
         });
       }
     }

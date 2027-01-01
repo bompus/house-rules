@@ -157,7 +157,14 @@ test("CLI reads later review, acknowledgement and status pages", () => {
     ]),
   ];
   const reviews = [page([], true, "next"), page([review])];
-  expect(run({ reviews }).code).toBe(1);
+  const refused = run({ reviews });
+  expect(refused.code).toBe(1);
+  const reason = "<why each finding is fixed or does not apply>";
+  expect(refused.err).toContain(`\nReview: ${review.url}\nHead: ${head}\nReason: ${reason}\n`);
+  // A record stays on one line and names the command that prints the comment.
+  expect(run({ reviews, args: ["--records"] }).out).toContain(
+    `open\tthread\tunanswered findings in a review body: ${review.url} (check-pr-review.ts 7 --repo owner/app prints the comment that answers it)\n`,
+  );
   expect(run({ reviews, comments }).code).toBe(0);
   const r = run({
     contexts: [
