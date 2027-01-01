@@ -82,8 +82,14 @@ Record missing counters and preserve the run plan's declared pressure criteria.
 
 A project can compare a change with the default branch in a minute or two on a busy machine, and fail when a row grows. This finds losses that hide in timed runs; it does not replace them.
 
+**Make it the default for CPU-bound native or library code whose speed matters to its users.** Compare instructions with the default branch on every pull request that can affect speed. At each release, record instructions, time, peak memory and disk size for the same rows, beside those of the release before. Leave counting out where the time goes to the network, a disk, a database or waiting, and for web pages and small scripts; measure time, requests or bytes there.
+
 - **Count around the call, not around the process.** Read the processor's counter in a small loop right before and after each call, in a process that is held to one core and to one thread, and keep the least of several hundred calls. The counter sees only the thread that reads it: work that a pool does on other threads is missing in every run, so an A/A run does not show the gap. Where a call cannot run on one thread, count all threads that take part. Counting a whole process with `perf stat` differed by up to 8% between runs of one build; this way two builds of the same source stay within 0.2%, so a limit of 0.5% works.
 - **Give the data every shape the program meets:** a large part, several small ones and data still in memory. With one part alone, work that is done once for each part did not show.
+- **Judge every row, not the one the change is for.** One change saved instructions in its own row and cost another row 1.7%, which only the full check showed.
+- **Count the work that comes later too.** One storage layout made the first merge 33% cheaper, and the rewrite after a quarter of the records were deleted 66% dearer.
+- **Equal counts do not mean equal time.** Two builds with the same count differed by about 10% in time, because a hot loop lay differently in memory. Time what a claim of speed rests on. When the time moves and the count does not, compare branch misses before you blame the change.
+- **Find the cause of a row just over the limit before redesigning.** When repeated runs of the same code differ as much, pass that row by name, with its figure and the reason. Fix a loss that repeats, or ask the user to decide.
 - **Measure peak memory in a new process for each row** (`VmHWM` on Linux), with a fixed number of threads in every pool, the program's own and global ones. Let the two builds take turns.
 - **Compare the upper quarter, not the least or the middle.** On a busy machine threads wait, less is in memory at once, and low values say little; the highest one is chance. Repeat a row that is over its limit with more rounds before it fails.
 - **Include an input of millions of tiny records and one with the same record over and over.** Limits in bytes do not hold there.

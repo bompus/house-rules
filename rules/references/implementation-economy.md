@@ -191,7 +191,9 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
     more fields to read.
   - Start with the cheapest figure that would show a loss. Counts (bytes,
     queries, allocations, processor instructions, bundle size) need no quiet
-    machine and can run as a check. Where a count cannot show the loss, and for a
+    machine and can run as a check. In CPU-bound native or library code, count
+    instructions on each pull request that can affect speed (`hr-benchmarking`,
+    its `references/tools.md`). Where a count cannot show the loss, and for a
     claimed gain in speed or memory, measure time or peak memory as
     `hr-benchmarking` describes.
   - Where the change can move peak memory (an import, a build, a merge, a

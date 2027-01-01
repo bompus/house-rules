@@ -22,6 +22,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - `hr-perf-simplify` peer shares name their recipients in the header and go one direct queue send per recipient (never assuming hub fan-out), recipients ack briefly (possibly riding their next terminal `done:` naming the batch), senders track an open item with a `recheck:` date in their own ledger and re-send once after the recipient's terminal boundary or that date, and the coordinator records the batch, recipients and acks on its coordinating ledger line; the relay reference carries the same peer-share exception to the no-reply `informs` rule.
 - `hr-better-accessibility`, `hr-better-layout` and `hr-better-typography` updated to upstream `jakubkrehel/skills` `46f3c57`: an invalid field keeps its error color while focused, repeated actions in their own table column need no border, and text width starts at `55ch`.
 - `hr-tdd` and `hr-test-audit` ask that a mock behave only in ways the real dependency can.
+- `hr-benchmarking` makes counting instructions the default for CPU-bound native and library code, says where not to use it and what to record beside it at each release.
 
 ### Fixed
 

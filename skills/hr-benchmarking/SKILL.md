@@ -337,6 +337,9 @@ such counters did not reliably predict changes of about 5%, and allocation
 counts did not predict peak memory. A correctness-only check can use one
 candidate run; report its coverage.
 
+For CPU-bound native or library code, also
+[count instructions on each pull request that can affect speed, and at each release](references/tools.md#instructions-and-peak-memory-as-a-check).
+
 Before exploratory runs, define the decision-relevant signal for selecting
 comparisons for confirmation. Choose comparisons that meet that signal, plus
 decision-critical comparisons, for repeated confirmation; keep necessary controls.
