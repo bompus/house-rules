@@ -16,6 +16,8 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - `merge-pr.sh` refuses a draft pull request. Where a repository lands by fast-forward push, it used to land one.
 - `merge-pr.sh` no longer asks for a rebase when another fetch runs at the same time, and it says when it could not read the reviews instead of calling them open.
+- The handoff check counts checklist lines written as `- []`, `- [wip]` or `- [ ]x`, which it used to skip while it reported complete coverage.
+- The handoff check ignores examples in code blocks and numbered citations, and it accepts a plan kept as JSON.
 
 ## 0.37.0 - 2027-01-01
 

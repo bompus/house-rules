@@ -4,6 +4,7 @@
 // Exit 0: mechanically complete; 1: invalid/unreadable; 2: valid but partial.
 // `covered N/M` counts the open and deferred plan lines mapped to items (N) over every such line the plan
 // files hold (M), including lines outside the `## Ledger` section and table rows that are not read as items.
+// A JSON source with `"plan": true` is a plan too: each of its records carries the `mark` a Markdown item has.
 // A receipt that read no plan file is partial unless its `plan` field says "none: <reason>".
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -109,11 +110,18 @@ function unique(entries, label) {
 // Open (`- [ ]`) and deferred (`- [~]`) lines are remembered: they must carry over as items.
 // Item lines elsewhere in the file are not records either, but they are counted and reported as a gap.
 // Lines that look like plan items but are not read as records are counted, so they cannot vanish from the
-// total: a checklist line with another mark (`- [?]`; `+ [ ]` and `1. [ ]` are read like `- [ ]`), and the
+// total: a checklist line written another way (`- [?]`, `- [wip]`, `- []`, `- [ ]x`; `+ [ ]` and `1. [ ]` are
+// read like `- [ ]`), and the
 // body rows of a Markdown table anywhere in the file (its header row and first separator row excluded). A
-// table runs until a blank line, a heading or a list item, and a row may omit its pipes. Fenced code is
-// skipped for tables; a fence closes only with the same character, at least as long, and no text after it.
+// table runs until a blank line, a heading or a list item, and a row may omit its pipes. Fenced code is an
+// example, so nothing in it counts; a fence closes only with the same character, at least as long, and no text
+// after it. One that never closes would hide the rest of the plan, so it is a gap.
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+\[(.)\](?:\s+(.*))?$/u;
+// Any bracket that opens a list item, except a link (`- [text](url)`, `- [text][ref]`).
+const BRACKET = /^\s*(?:[-*+]|\d+[.)])\s*\[([^[\]]*)\](?![([])/;
+// A date or a number in the brackets is a log entry or a citation. A plain number in the ledger still counts.
+const DATED = /^\s*\d+[-/:.]/;
+const NUMBER = /^\s*\d+\s*$/;
 const SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 // Up to three spaces of indent; the text after a backtick fence cannot contain a backtick.
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -126,14 +134,8 @@ const isSeparator = (line) => line !== undefined && line.includes("|") && SEPARA
 /** @param {string} raw */
 function ledgerRecords(raw) {
   const lines = raw.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^#{1,6}\s+Ledger\s*$/i.test(line));
-  if (start < 0) {
-    return null;
-  }
-  const heading = /** @type {RegExpMatchArray} */ (
-    /** @type {string} */ (lines[start]).match(/^#+/)
-  );
-  const level = heading[0].length;
+  // The ledger heading's level, once it is found.
+  let level = 0;
   /** @type {{ id: string, text: string, mark: string }[]} */
   const records = [];
   /** @type {OutsideLine[]} */
@@ -143,16 +145,13 @@ function ledgerRecords(raw) {
   let fence = null;
   // How many block quotes deep the open fence began; a line with fewer `>` ends it with the quote.
   let fenceDepth = 0;
+  let fenceLine = 0;
   let tableRows = 0;
-  let oddMarks = 0;
+  /** @type {string[]} */
+  const oddMarks = [];
   let inTable = false;
   for (let i = 0; i < lines.length; i++) {
     const line = /** @type {string} */ (lines[i]);
-    if (i === start) {
-      inside = true;
-    } else if (inside && new RegExp(`^#{1,${level}}\\s`).test(line)) {
-      inside = false;
-    }
     const text = unquote(line);
     const depth = (line.slice(0, line.length - text.length).match(/>/g) ?? []).length;
     if (fence !== null && depth < fenceDepth) {
@@ -165,6 +164,7 @@ function ledgerRecords(raw) {
     if (fence === null && marker) {
       fence = /** @type {string} */ (marker[1]);
       fenceDepth = depth;
+      fenceLine = i + 1;
       inTable = false;
     } else if (
       fence !== null &&
@@ -176,36 +176,62 @@ function ledgerRecords(raw) {
     ) {
       fence = null;
     }
-    const match = text.match(ITEM);
-    if (fence === null && !marker) {
-      if (inTable && (text.trim() === "" || /^#{1,6}\s/.test(text) || match)) {
-        inTable = false;
-      }
-      if (inTable) {
-        tableRows++;
-        continue;
-      }
-      if (!match && !isSeparator(text) && isSeparator(unquote(lines[i + 1] ?? ""))) {
-        // The header row; the separator after it is skipped with it.
-        inTable = true;
-        i++;
-        continue;
-      }
+    if (fence !== null || marker) {
+      continue;
     }
-    if (!match) {
+    if (level === 0 && /^#{1,6}\s+Ledger\s*$/i.test(line)) {
+      level = /** @type {RegExpMatchArray} */ (line.match(/^#+/))[0].length;
+      inside = true;
+    } else if (inside && new RegExp(`^#{1,${level}}\\s`).test(line)) {
+      inside = false;
+    }
+    const match = text.match(ITEM);
+    const bracket = match ? null : BRACKET.exec(text);
+    if (inTable && (text.trim() === "" || /^#{1,6}\s/.test(text) || match || bracket)) {
+      inTable = false;
+    }
+    if (inTable) {
+      tableRows++;
+      continue;
+    }
+    if (!match && !bracket && !isSeparator(text) && isSeparator(unquote(lines[i + 1] ?? ""))) {
+      // The header row; the separator after it is skipped with it.
+      inTable = true;
+      i++;
+      continue;
+    }
+    const label = match?.[1] ?? bracket?.[1];
+    if (label === undefined) {
+      continue;
+    }
+    if (!match || !/^[ x~-]$/i.test(label)) {
+      if (!DATED.test(label) && (inside || !NUMBER.test(label))) {
+        oddMarks.push(`L${i + 1}`);
+      }
       continue;
     }
     // The mark always participates in a match; the body may be absent.
     const [, mark = "", body = ""] = match;
-    if (!/^[ x~-]$/i.test(mark)) {
-      oddMarks++;
-    } else if (inside) {
+    if (inside) {
       records.push({ id: `L${i + 1}`, text: body, mark });
     } else {
       outside.push({ id: `L${i + 1}`, mark });
     }
   }
-  return { records, outside, tableRows, oddMarks };
+  return {
+    found: level > 0,
+    records,
+    outside,
+    tableRows,
+    oddMarks,
+    openFence: fence === null ? 0 : fenceLine,
+  };
+}
+
+/** @param {string[]} ids the first five, and how many more there are */
+function firstFive(ids) {
+  const more = ids.length > 5 ? ` and ${ids.length - 5} more` : "";
+  return `${ids.slice(0, 5).join(", ")}${more}`;
 }
 
 /**
@@ -215,13 +241,9 @@ function ledgerRecords(raw) {
 function outsideGap(label, outside) {
   const open = outside.filter((line) => /[ ~]/.test(line.mark));
   const named = open.length > 0 ? open : outside;
-  const shown = named
-    .slice(0, 5)
-    .map((line) => line.id)
-    .join(", ");
-  const more = named.length > 5 ? ` and ${named.length - 5} more` : "";
+  const shown = firstFive(named.map((line) => line.id));
   const count = open.length > 0 ? `, ${open.length} of them open or deferred` : "";
-  return `${label}: ${outside.length} item line(s) outside the \`## Ledger\` section were not read${count} (${shown}${more}); move them into the ledger section`;
+  return `${label}: ${outside.length} item line(s) outside the \`## Ledger\` section were not read${count} (${shown}); move them into the ledger section`;
 }
 
 /**
@@ -282,13 +304,13 @@ function check(receipt, directory) {
       }
       continue;
     }
+    const markdown = source.file.endsWith(".md");
+    if (source.plan !== undefined && (markdown || source.plan !== true)) {
+      errors.push(`${label}.plan: expected true, and only on a JSON source that is a plan`);
+    }
     let data;
-    if (source.file.endsWith(".md")) {
+    if (markdown) {
       data = ledgerRecords(raw);
-      if (!data) {
-        errors.push(`${label}: no \`## Ledger\` section in the plan`);
-        continue;
-      }
     } else {
       try {
         data = JSON.parse(raw);
@@ -301,9 +323,14 @@ function check(receipt, directory) {
       errors.push(`${label}: snapshot must be an object`);
       continue;
     }
-    if (source.file.endsWith(".md")) {
+    const isPlan = markdown || source.plan === true;
+    if (isPlan) {
       planRead = true;
-      if (data.records.length === 0) {
+    }
+    if (markdown) {
+      if (!data.found) {
+        errors.push(`${label}: no \`## Ledger\` section in the plan`);
+      } else if (data.records.length === 0) {
         errors.push(`${label}: the \`## Ledger\` section has no item lines`);
       }
       if (data.outside.length > 0) {
@@ -314,24 +341,34 @@ function check(receipt, directory) {
           `${label}: ${data.tableRows} table row(s) in the plan were not read; write each open or deferred one as an item line in the ledger`,
         );
       }
-      if (data.oddMarks > 0) {
+      if (data.oddMarks.length > 0) {
         gaps.push(
-          `${label}: ${data.oddMarks} checklist line(s) with a mark other than space, x, ~ or - were not read; use one of those marks`,
+          `${label}: ${data.oddMarks.length} checklist line(s) were not read (${firstFive(data.oddMarks)}); write each as \`- [ ] text\`, with one space, x, ~ or - as the mark and a space after the bracket`,
+        );
+      }
+      if (data.openFence > 0) {
+        gaps.push(
+          `${label}: the code fence opened at L${data.openFence} never closes, so nothing after it was read; close it`,
         );
       }
       unreadPlanLines +=
-        data.oddMarks +
+        data.oddMarks.length +
         data.tableRows +
         data.outside.filter((/** @type {OutsideLine} */ line) => /[ ~]/.test(line.mark)).length;
     }
     const rows = unique(entries(data.records, `${label}.records`), `${label} record`);
+    if (isPlan && !markdown && rows.size === 0) {
+      errors.push(`${label}: the plan has no records`);
+    }
     if (Number.isSafeInteger(source.expectedRecords) && source.expectedRecords !== rows.size) {
       gaps.push(`${label}: expected ${source.expectedRecords} records, read ${rows.size}`);
     }
     for (const row of rows.values()) {
       requireText(row.text, `${label} record ${row.id}.text`);
       records.set(key(source.id, row.id), row);
-      if (source.file.endsWith(".md") && /[ ~]/.test(row.mark)) {
+      if (isPlan && !(typeof row.mark === "string" && /^[ x~-]$/i.test(row.mark))) {
+        errors.push(`${label} record ${row.id}.mark: expected " ", "x", "~" or "-" in a plan`);
+      } else if (isPlan && /[ ~]/.test(row.mark)) {
         openLines.add(key(source.id, row.id));
       }
       if (row.outcome !== undefined) {
@@ -400,7 +437,9 @@ function check(receipt, directory) {
     }
   }
   // Kept in the module as soon as it is known, so a later validation failure cannot discard it.
-  const mapped = [...openLines].filter((ref) => (accounting.get(ref) ?? []).length > 0).length;
+  const mapped = [...openLines].filter((ref) =>
+    (accounting.get(ref) ?? []).some((item) => items.has(item)),
+  ).length;
   const covered = `${mapped}/${openLines.size + unreadPlanLines}`;
   counts.covered = covered;
 
@@ -522,10 +561,14 @@ function check(receipt, directory) {
       evidence(commit.evidence, label);
     }
   }
-  if (!planRead) {
+  if (planRead) {
+    if (typeof receipt.plan === "string" && receipt.plan.startsWith("none:")) {
+      errors.push('plan: says "none", but a plan is a source; leave it out');
+    }
+  } else {
     if (receipt.plan === undefined) {
       gaps.push(
-        'no plan ledger was read (covered 0/0 is not coverage): name the plan as a `.md` source, or set `plan` to "none: <reason>"',
+        'no plan ledger was read (covered 0/0 is not coverage): name the plan as a `.md` source or a JSON source with `"plan": true`, or set `plan` to "none: <reason>"',
       );
     } else if (typeof receipt.plan !== "string" || !/^none:\s*\S/.test(receipt.plan)) {
       errors.push('plan: expected "none: <reason>" when no plan file is a source');

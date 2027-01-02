@@ -383,6 +383,7 @@ const previousPlan = [
  */
 function withPlan(change = () => {}, plan = previousPlan) {
   const paths = setup((receipt) => {
+    delete receipt.plan;
     receipt.sources.push({
       id: "previous",
       file: "previous-plan.md",
@@ -457,8 +458,10 @@ test("one item that absorbs several open predecessor lines must say why they are
 });
 
 test("a Markdown source without a ledger is an error", () => {
-  const result = run(withPlan(() => {}, "Owner: x\nStatus: paused\n").file);
+  const result = run(withPlan(() => {}, "# Plan\n- [ ] one\n- [ ] two\n").file);
   expect(result.report.errors).toContain("source previous: no `## Ledger` section in the plan");
+  expect(result.report.covered).toBe("0/2");
+  expect(result.report.gaps.join("\n")).not.toContain("no plan ledger was read");
 });
 
 test("item lines outside the ledger section are counted as a gap, not read silently", () => {
@@ -541,6 +544,7 @@ test("lines outside the ledger count against covered, as in the 16 of 101 case",
     ...outside,
   ].join("\n");
   const paths = setup((receipt) => {
+    delete receipt.plan;
     receipt.coverage = "partial";
     receipt.sources.push({
       id: "previous",
@@ -642,20 +646,138 @@ test("checklist lines in other bullet styles are read as items, not dropped", ()
   }
 });
 
-test("a checklist line with another mark is an unread line, never a clean result", () => {
-  const result = run(
-    withPlan(
-      (r) => {
-        r.coverage = "partial";
-      },
-      planWith(["- [?] forgotten", "- [] also forgotten"]),
-    ).file,
-  );
+// A plan whose extra lines are not read must say so; the same plan may not claim complete coverage.
+/** @param {string[]} lines @param {string} covered @param {string} gap */
+function expectUnread(lines, covered, gap) {
+  const partial = withPlan((r) => {
+    r.coverage = "partial";
+  }, planWith(lines));
+  const result = run(partial.file);
+  expect(result.report.errors).toEqual([]);
   expect(result.code).toBe(2);
-  expect(result.report.covered).toBe("2/3");
-  expect(result.report.gaps).toEqual([
-    expect.stringContaining("1 checklist line(s) with a mark other than space, x, ~ or -"),
+  expect(result.report.covered).toBe(covered);
+  expect(result.report.gaps).toEqual([expect.stringContaining(gap)]);
+}
+
+test("a checklist line written any other way is an unread line, never a clean result", () => {
+  for (const line of [
+    "- [?] forgotten",
+    "- [] forgotten",
+    "- [  ] forgotten",
+    "- [x ] forgotten",
+    "- [ ]forgotten",
+    "- [~]forgotten",
+    "-[ ] forgotten",
+    "- [wip] forgotten",
+    "- [in progress] forgotten",
+    "- [⏸️] forgotten",
+    "> - [] forgotten",
+    "1. [] forgotten",
+    "- [1] forgotten",
+  ]) {
+    expectUnread([line], "2/3", "1 checklist line(s) were not read (L9)");
+  }
+  expectUnread(["- [?] one", "- [] two"], "2/4", "2 checklist line(s) were not read (L9, L10)");
+});
+
+test("links, dated entries and citations are not checklist lines", () => {
+  const plan = `${planWith([
+    "- [the docs](https://example.test/a)",
+    "- [x](https://example.test/x)",
+    "- [the docs][ref]",
+    "- [2025-01-01T10:00Z] a log entry",
+  ])}\n- [1] Paper\n1. [12] Another paper\n`;
+  expect(run(withPlan(() => {}, plan).file).report).toMatchObject({
+    status: "complete",
+    covered: "2/2",
+    gaps: [],
+  });
+});
+
+test("nothing in a fenced block is plan work, and a heading in one does not move the ledger", () => {
+  const fenced = [
+    "```sh",
+    "1. [ ] example",
+    "- [?] example",
+    "- [wip] example",
+    "# a comment",
+    "```",
+  ];
+  expect(run(withPlan(() => {}, planWith(fenced)).file).report).toMatchObject({
+    status: "complete",
+    covered: "2/2",
+    gaps: [],
+  });
+  // A line after that comment is still in the ledger, so it needs accounting.
+  const after = run(withPlan(() => {}, planWith([...fenced, "- [ ] forgotten"])).file);
+  expect(after.report.covered).toBe("2/3");
+  expect(after.report.errors).toContain('unaccounted record ["previous","L15"]');
+  // An example ledger in a fence is not the plan's ledger.
+  const lines = previousPlan.split("\n");
+  const example = [lines[0], "~~~", "## Ledger", "- [ ] example", "~~~", ...lines.slice(5)].join(
+    "\n",
+  );
+  expect(run(withPlan(() => {}, example).file).report.errors).toContain(
+    "source previous: no `## Ledger` section in the plan",
+  );
+});
+
+test("a fence that never closes is a gap, since it hides the rest of the plan", () => {
+  expectUnread(["```", "- [ ] forgotten"], "2/2", "the code fence opened at L9 never closes");
+});
+
+test("a plan kept as JSON counts as the plan, and its open records need an item", () => {
+  /** @param {any[]} marks @param {(receipt: any) => void} [change] */
+  const jsonPlan = (marks, change = () => {}) => {
+    const paths = withPlan((r) => {
+      const source = r.sources.at(-1);
+      source.file = "plan.json";
+      source.plan = true;
+      change(r);
+    });
+    const records = ["L5", "L6", "L7"].map((id, i) => ({ id, text: id, mark: marks[i] }));
+    writeFileSync(join(paths.directory, "plan.json"), JSON.stringify({ records }));
+    return run(paths.file).report;
+  };
+  expect(jsonPlan(["x", " ", "~"])).toMatchObject({
+    status: "complete",
+    covered: "2/2",
+    errors: [],
+  });
+  const context = jsonPlan(["x", " ", "~"], (r) => {
+    r.accounting[r.accounting.length - 1] = { source: "previous", record: "L7", context: "later" };
+    r.items.pop();
+  });
+  expect(context.covered).toBe("1/2");
+  expect(context.errors).toEqual([expect.stringContaining("needs an item")]);
+  expect(jsonPlan(["x", " ", undefined]).errors).toEqual([
+    expect.stringContaining("previous record L7.mark: expected"),
   ]);
+  const flagged = withPlan((r) => {
+    r.sources.at(-1).plan = true;
+  });
+  expect(run(flagged.file).report.errors).toEqual([
+    expect.stringContaining("only on a JSON source"),
+  ]);
+});
+
+test("a receipt with a plan source may not also say there is no plan", () => {
+  const { file } = withPlan((r) => {
+    r.plan = "none: no plan kept";
+  });
+  expect(run(file).report.errors).toEqual([
+    'plan: says "none", but a plan is a source; leave it out',
+  ]);
+});
+
+test("a line mapped only to an item that does not exist is not covered", () => {
+  const { file } = withPlan((r) => {
+    r.accounting.at(-1).items = ["ghost"];
+    r.items.pop();
+  });
+  const { report } = run(file);
+  expect(report.covered).toBe("1/2");
+  expect(report.errors).toContain("accounting previous/L7: unknown item ghost");
 });
 
 test("tables without leading pipes, and rows that follow a separator-like row, are counted", () => {

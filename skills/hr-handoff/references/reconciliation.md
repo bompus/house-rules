@@ -32,7 +32,8 @@ coverage until they move into the ledger section.
 The checker reports `covered N/M`: M counts every open or deferred item line in the
 plan files it was given, those outside the `## Ledger` section and table rows
 included, and N counts the ones mapped to an item. Checklist lines in `+` or
-numbered form are read like `- [ ]`; one with another mark counts as unread. A Markdown table anywhere in the
+numbered form are read like `- [ ]`; one written another way (`- [wip]`, `- []`, `- [ ]x`) counts as unread. Links, dates and, outside the
+ledger section, plain numbers in the brackets do not count, and neither does anything in a fenced code block. A Markdown table anywhere in the
 plan counts one unread line per body row, since a row cannot be told from an open item. Anything short of all of them
 is a gap or an error, and a ledger section with no item lines is an error. A
 receipt that names no plan file is partial and reports `covered 0/0`; a session
@@ -43,8 +44,9 @@ because later edits renumber the lines. Each open or deferred line must map to
 an item; a context-only reason such as "the rest, reopen only if asked" is
 rejected. When one item absorbs several open or deferred lines, give the item
 a `merges` field saying how one next action and one piece of completion evidence
-satisfy every line. A ledger kept as a table is not read; normalize it to JSON
-records instead.
+satisfy every line. A ledger kept as a table is not read; normalize it to a JSON
+source with `"plan": true` instead, and give each record the `mark` its row would have
+as an item line: `" "` open, `"~"` deferred, `"x"` done or `"-"` dropped.
 
 When a record settles an item's state, add an `outcome` with `item` and
 `state`, plus `at` as a UTC ISO timestamp. States are `done`, `open` and
