@@ -46,7 +46,8 @@ tag only confirms it.
      passed: name it to the user, who decides about it with the offer to publish.
 3. **Fix** what got worse: find the change that caused it by measuring builds in between. Only the user approves shipping
    a loss, also one that a security or correctness fix costs; give the reason with the question. A reason you write
-   yourself is not an approval. An approval covers only the version it names, and only the comparison it was given for.
+   yourself is not an approval. An approval covers only the version it names, the comparison it was given for, and a
+   loss no larger than the one approved.
 4. **Save** the runs in a file, with the release tag and the full commit they were measured with, and for each metric its
    name, kind, unit and whether lower or higher is better. Where a check guards the version tag, it reads this file and
    refuses a missing one, one from before the last change to what ships (the version number aside), a worse metric
