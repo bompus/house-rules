@@ -22,6 +22,17 @@ altogether before settling for less. Reaching 100x or 1000x is not a reason to
 stop: keep going until a stopping condition in Section 5 holds. These sizes
 direct the search and are never a result to claim: report measured gains.
 
+Before building, sketch at least three different designs, such as: store the
+finished answer, remove a layer or step, or move the work to a faster runtime or
+all cores. Estimate each, and when experiments are authorized, prototype the best
+two.
+
+Never leave the biggest idea as a remark. Before stopping, prototype the largest
+design you would list under "what is left", or rule it out with a measurement; an
+estimate alone does not. If it wins but has a cost, such as slower writes or a
+build per platform, show both results and let the user choose. When experiments
+are not authorized, name the one that would decide it instead.
+
 **Design ceiling-first, on the first pass.** Treat hardware and algorithmic
 ceiling discipline as a design-time gate before writing v1, not a post-hoc
 audit: the audit stays as a backstop, not the plan. On a new parser, hot loop,
