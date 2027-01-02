@@ -677,6 +677,7 @@ test("a checklist line written any other way is an unread line, never a clean re
     "- [0/3] forgotten",
     "- [1.2] forgotten",
     "- [2025-01-01 pending] forgotten",
+    "- [done except the upload] forgotten",
   ]) {
     expectUnread([line], "2/3", "1 checklist line(s) were not read (L9)");
   }

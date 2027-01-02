@@ -178,6 +178,7 @@ test("outside the ledger an open box is a lost item and another mark is a note",
       "- [0/3] i",
       "- [2026-11-19 pending] j",
       "- [done, #5] f",
+      "- [Completed 2026-11-19] k",
       "- [won't do] g",
       "- [not done] h",
     ],
@@ -191,6 +192,49 @@ test("outside the ledger an open box is a lost item and another mark is a note",
     ["- [2026-11-19 pending] j", false],
     ["- [not done] h", false],
   ]);
+});
+
+test("every mark is open, closed or unread, however it is written", () => {
+  // `[done]` is unread, not closed: in the ledger a finished line needs `[x]` and its evidence.
+  const expected = {
+    open: ["- []", "- [ ]", "- [  ]", "* [ ]", "- [~]", "- [ ~ ]", "- [~ ]"],
+    closed: ["- [x]", "- [X ]", "- [ x ]", "- [-]", "- [ - ]"],
+    unread: [
+      "-[ ]",
+      "+ [ ]",
+      "1. [ ]",
+      "- [parked]",
+      "- [pending]",
+      "- [done except the upload]",
+      "- [done]",
+      "- [Completed 2026-11-09]",
+      "- [won't do]",
+      "- [2026-11-09 pending]",
+      "- [0/3]",
+      "- [1.2]",
+    ],
+    neither: [
+      "- [2026-11-09]",
+      "- [2026-11-09 14:05 MST]",
+      "- [2026-11-09T14:05:09.120Z]",
+      "- [14:05]",
+      "- [notes](https://example.test/a)",
+    ],
+  };
+  for (const [kind, starts] of Object.entries(expected)) {
+    for (const start of starts) {
+      const { items, unread } = planOf([`${start} compare the files`]);
+      const mark = items[0]?.mark;
+      const read = unread.length
+        ? "unread"
+        : mark === undefined
+          ? "neither"
+          : mark === " " || mark === "~"
+            ? "open"
+            : "closed";
+      expect([start, read]).toEqual([start, kind]);
+    }
+  }
 });
 
 test("the plan snapshot lists the unread lines", () => {
