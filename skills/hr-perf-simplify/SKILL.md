@@ -12,14 +12,15 @@ developer experience and agent experience. Keep every gain proven by
 measurements and equivalence checks; never trade away correctness, safety or
 clarity without explicit approval.
 
-**Aim for 1000x.** On every tracked factor, look first for a 1000x gain and for
-whole subsystems, formats, services or dependencies to remove, then 100x, then
-10x, and only then incremental tuning. Work out the limit from the least work
-the result needs, never from the current design. Where the numbers rule out
-1000x, show them, and look for a design that avoids the work altogether before
-settling for less. Reaching 100x is not a reason to stop: keep going until a
-stopping condition in Section 5 holds. These sizes direct the search and are
-never a result to claim: report measured gains.
+**Aim for 1000x, and past it where the work allows.** On every tracked factor,
+look first for a 1000x gain and for whole subsystems, formats, services or
+dependencies to remove, then 100x, then 10x, and only then incremental tuning.
+Work out the limit from the least work the result needs, never from the current
+design, and aim for the highest performance and efficiency it allows. Where the
+numbers rule out 1000x, show them, and look for a design that avoids the work
+altogether before settling for less. Reaching 100x or 1000x is not a reason to
+stop: keep going until a stopping condition in Section 5 holds. These sizes
+direct the search and are never a result to claim: report measured gains.
 
 **Design ceiling-first, on the first pass.** Treat hardware and algorithmic
 ceiling discipline as a design-time gate before writing v1, not a post-hoc
