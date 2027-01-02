@@ -1,6 +1,7 @@
-// Checks four guidance-text rules: prose-block length ceilings across shipped skills (to catch
+// Checks five guidance-text rules: prose-block length ceilings across shipped skills (to catch
 // stacked additions that should be rewritten in place), dated wording outside explicit logs,
-// changelog phrasing in rules and skills, and performance figures in microseconds.
+// changelog phrasing in rules and skills, performance figures in microseconds, and the search goal that
+// delegated reviewers share with hr-code-review.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -271,4 +272,12 @@ test("docs, rules and skills give no performance figure in microseconds", () => 
     ),
   );
   assert.deepEqual(found, [], "use a rate per second, ms or seconds (§ Writing)");
+});
+
+test("delegated reviewers get the same search goal as hr-code-review itself", () => {
+  const read = (/** @type {string} */ path) =>
+    readFileSync(join(root, "skills/hr-code-review", path), "utf8");
+  const goal = read("SKILL.md").match(/^\*\*Aim to find every defect[\s\S]*?(?=\n\n)/m)?.[0];
+  assert.ok(goal, "SKILL.md opens with the search goal");
+  assert.ok(read("references/evidence.md").includes(goal), "evidence.md carries the same goal");
 });

@@ -4,6 +4,16 @@ Apply this method to the pinned review scope, locally or in a read-only review.
 The repository owns required checks, gates and waivers. This method gives no
 permission to run commands, edit files or widen the scope.
 
+**Aim to find every defect in the change, not a few.** Assume it holds at least one
+serious bug that its author and its tests missed. Before judging, list every way
+this change can fail: each changed line, branch and boundary; each caller and
+reader of what changed; the same fault in sibling code; and the states it meets in
+use, such as empty, repeated, stale, partial, concurrent, restarted or old data.
+Work through the whole list. Having found some defects is not a reason to stop.
+Report each one you can trace from a real input or state to a wrong result, with
+the lines. This goal directs the search and is never a reason to pad the report:
+leave out what you cannot trace, and say so when nothing is left.
+
 ## Read the scope and its evidence
 
 Start from the requested intent, the final diff, the changed paths and the
