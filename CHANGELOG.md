@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- After an upgrade, agents propose each new feature worth adopting as a trial: where it would go, what to measure, and which result would adopt it. They start one only when you pick it.
+
 ## 0.39.0 - 2027-01-02
 
 ### Changed

@@ -440,8 +440,10 @@ Say which cases you leave out. Add no features.
   between (the upstream source when they are thin), apply their migration steps
   and config changes, and report: what affects this setup, fixes for bugs already hit, useful
   additions, changes the user must make, and new features, rules or options
-  worth adopting or researching. Scale the report to the change: a patch bump
-  with no behavior change can be one line.
+  worth adopting or researching. Propose each of those as a trial: where it would go,
+  what to measure against what, and which result would adopt it. Give a short reason for
+  each relevant one you leave out, and start a trial only when the user picks it. Scale
+  the report to the change: a patch bump with no behavior change can be one line.
 - To see what is behind without changing anything, run the repository's own
   dependency check, else the package manager's: `bun outdated`, `npm outdated`,
   `pnpm outdated` or `cargo update --dry-run --verbose` (it writes a
