@@ -1,6 +1,6 @@
 ---
 name: hr-rust
-description: Checklist of Rust build profiles, lints, PGO, memory/RSS control, on-disk encoding, porting traps, zero-dep JS/TS FFI bindings, and Bun's Rust patterns, crates and tools. Use when writing, configuring, testing or tuning Rust (profiles, lints, CI, Miri, latency, RAM, native/WASM size, codecs, parsers, allocators, porting or FFI).
+description: Checklist of Rust build profiles, lints, PGO, memory control, on-disk encoding, porting traps, JS/TS FFI bindings and Bun's Rust patterns. Use when writing, configuring, testing or tuning Rust (profiles, lints, CI, Miri, latency, RAM, native/WASM size, codecs, parsers, allocators, porting or FFI).
 ---
 
 # Rust builds and performance

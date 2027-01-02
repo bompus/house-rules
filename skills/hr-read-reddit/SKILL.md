@@ -1,6 +1,6 @@
 ---
 name: hr-read-reddit
-description: Read Reddit posts and comments from Reddit's public feeds (output can omit comments) and search subreddits, with links kept inline; a thread read falls back to a public archive, then to a browser or cached copy. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents. Reddit announced it would end RSS support on November 13, 2026, so feeds can fail; search falls back to web search.
+description: Read Reddit posts and comments and search subreddits, with links kept inline, from public feeds with archive, browser and web-search fallbacks. Use whenever a task needs Reddit content or needs to collect links posted on Reddit; generic web fetch and reddit.com JSON are blocked for agents.
 ---
 
 # Read Reddit

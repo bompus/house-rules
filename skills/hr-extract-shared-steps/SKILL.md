@@ -1,6 +1,6 @@
 ---
 name: hr-extract-shared-steps
-description: Pull steps that several workflows repeat (a provider call, a command, a message sent) into shared functions with explicit inputs and results; each workflow's decisions stay with its caller. Use when one operation appears in two or more callers, a fix reached one copy but not the others, or a new feature needs an existing flow's mechanics. Not for single-caller logic, naming or interface design.
+description: Pull steps that several workflows repeat (a provider call, a command, a message sent) into shared functions; each workflow's decisions stay with its caller. Use when one operation appears in two or more callers, a fix reached one copy but not the others, or a new feature needs an existing flow's mechanics. Not for single-caller logic, naming or interface design.
 ---
 
 # Extract shared steps

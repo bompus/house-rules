@@ -1,6 +1,6 @@
 ---
 name: hr-lessons-sweep
-description: "Triage captured lesson candidates, re-check staged lessons against current evidence, find unrecorded durable takeaways in project trackers and handoffs, and reflect at session wrap-up to route new learnings. Use when asked to sweep lessons or review unacted lesson recommendations, or at wrap-up for anything worth capturing. General task and backlog reconciliation belongs to hr-what-next."
+description: "Triage captured lesson candidates, re-check staged lessons, find unrecorded takeaways in trackers and handoffs, and route new learnings at session wrap-up. Use when asked to sweep lessons or review unacted lesson recommendations, or at wrap-up for anything worth capturing. General task and backlog reconciliation belongs to hr-what-next."
 argument-hint: "[candidates | staged | project | corrections | reflect]; omit for the first three"
 ---
 

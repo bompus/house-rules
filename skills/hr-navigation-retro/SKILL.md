@@ -1,6 +1,6 @@
 ---
 name: hr-navigation-retro
-description: "Audit agent navigation using selected tool-call transcripts: rank misses, widened searches, re-reads and stale-doc remarks, verify findings against current repositories, and propose findability fixes. Use when asked to run a navigation retro or to re-measure navigation fixes on named transcripts; general project retrospectives and ordinary conversation are outside this scope."
+description: "Audit agent navigation in selected tool-call transcripts (misses, widened searches, re-reads, stale-doc remarks) and propose findability fixes. Use when asked to run a navigation retro or to re-measure navigation fixes on named transcripts. Not for general project retrospectives or ordinary conversation."
 argument-hint: "<transcript ...> --repo-root NAME=ROOT"
 ---
 

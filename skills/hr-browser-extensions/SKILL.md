@@ -1,6 +1,6 @@
 ---
 name: hr-browser-extensions
-description: "Checklist and recipes for Chrome and Edge Manifest V3 extensions: vanilla vs WXT/Vite+ architecture, manifest-version auto-reload and CDP reload, MV3 service workers, popup zero-jank UI, native messaging, testing and bundling traps. Use when creating, updating, debugging, reloading or testing a browser extension."
+description: "Checklist and recipes for Chrome and Edge Manifest V3 extensions: vanilla vs WXT/Vite+, auto-reload and CDP reload, service workers, popup UI, native messaging, testing and bundling traps. Use when creating, updating, debugging, reloading or testing a browser extension."
 ---
 
 # Browser extensions (Manifest V3)
