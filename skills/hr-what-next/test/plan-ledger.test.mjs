@@ -141,6 +141,7 @@ test("a ledger line with any other brackets is unread, unless it is a link, a da
     "- [2026-11-09 pending] p",
     "- [2026-11-09pending] q",
     "- [12:30 wip] r",
+    "- [12:30 not] r",
     "- [~5] s",
   ];
   const plain = [
@@ -151,6 +152,8 @@ test("a ledger line with any other brackets is unread, unless it is a link, a da
     "- [2026/11/19] k",
     "- [ 2026-11-19 00:39:10.5 -07:00 ] k",
     "- [2026-11-19 3:15 PM MST] k",
+    "- [2026-11-19 3:15 pm] k",
+    "- [9:30 a.m.] k",
     "- [~09:30] k",
     "- [x]l",
     "1. [x] m",

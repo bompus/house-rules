@@ -49,7 +49,7 @@ const BRACKET = /^(\s*)(?:[-*+]|\d+[.)])\s*\[([^[\]]*)\](?![([])/;
 // Nothing but a date, a time or both in the brackets is a log entry. Anything more, as in `[2026-11-09 pending]` or
 // `[0/3]`, is a mark.
 const DATED =
-  /^(?=~?\d)(?:\d{4}([-/.])\d\d\1\d\d(?:[T ]+|$))?(?:~?\d{1,2}:\d\d(?::\d\d(?:\.\d+)?)?(?: ?[AP]M)?(?: ?(?:Z|UTC|[A-Z]{1,2}[SD]?T|[+-]\d\d:?\d\d))?)?$/;
+  /^(?=~?\d)(?:\d{4}([-/.])\d\d\1\d\d(?:[T ]+|$))?(?:~?\d{1,2}:\d\d(?::\d\d(?:\.\d+)?)?(?: ?[AaPp]\.?[Mm]\.?)?(?: ?(?:[Zz]|UTC|utc|[A-Z]{1,2}[SD]?T|[+-]\d\d:?\d\d))?)?$/;
 // Numbers outside the ledger are a citation, such as `[1]`, `[1.2]` or `[3, 5-7]`. In the ledger they still count.
 const NUMBER = /^\d+(?:[-., ]+\d+)*$/;
 // A word that says the line is finished. Outside the ledger it hides no work; in the ledger it still needs a real mark.
