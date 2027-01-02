@@ -85,7 +85,8 @@ function recomposeCommand(configPath) {
   if (!usesInstaller(configPath)) {
     return `${cliCommand()} --config ${quote(configPath)} --out ${quote(join(configDir, "rules.md"))}`;
   }
-  // The installer reads these variables, so a copy or config outside the defaults must name them.
+  // The installer reads these variables, so a copy or config outside the defaults must name them. So must one
+  // in the defaults when the variable is already set, or the installer would follow that value instead.
   const home = homedir();
   const data =
     process.env.XDG_DATA_HOME ?? (windows ? process.env.LOCALAPPDATA : join(home, ".local/share"));
@@ -93,9 +94,10 @@ function recomposeCommand(configPath) {
   const env = /** @type {[string, string, string][]} */ ([
     ["HOUSE_RULES_DIR", checkout, join(data ?? "", "house-rules")],
     ["HOUSE_RULES_CONFIG_DIR", configDir, join(config, "house-rules")],
-  ]).filter(([, actual, normal]) => resolve(actual) !== resolve(normal));
+  ]).filter(([name, actual, normal]) => process.env[name] || resolve(actual) !== resolve(normal));
+  // Windows refuses to run a script file under its default execution policy.
   return windows
-    ? `${env.map(([name, value]) => `$env:${name}=${quote(value)}; `).join("")}& ${quote(installer)}`
+    ? `${env.map(([name, value]) => `$env:${name}=${quote(value)}; `).join("")}powershell -ExecutionPolicy Bypass -File ${quote(installer)}`
     : `${env.map(([name, value]) => `${name}=${quote(value)} `).join("")}sh ${quote(installer)}`;
 }
 
@@ -300,9 +302,9 @@ export async function setupCommand(argv) {
     }
     if (!visible.length) {
       print(`No matches for ${JSON.stringify(query)}. Use clear search or show all.`);
-    }
-    if (selectedOnly && nothingSelected) {
-      print("Nothing is selected yet, so every choice is listed. Use toggle N to select.");
+    } else if (selectedOnly && nothingSelected) {
+      const listed = query ? "every matching choice" : "every choice";
+      print(`Nothing is selected yet, so ${listed} is listed. Use toggle N to select.`);
     } else if (selectedOnly) {
       print("Showing current selections. Search for relevant additions or use show all.");
     }

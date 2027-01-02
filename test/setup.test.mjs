@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, rmSync, readFileSync, statSync, writeFileSync, symlinkSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  rmSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+  symlinkSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -38,8 +46,9 @@ function fixture(t, config) {
  * @param {import("node:test").TestContext} t
  * @param {string} path
  * @param {string[]} [runtimeArgs]
+ * @param {Record<string, string>} [extraEnv]
  */
-function terminal(t, path, runtimeArgs = []) {
+function terminal(t, path, runtimeArgs = [], extraEnv = {}) {
   const child = spawn(
     "script",
     [
@@ -53,7 +62,14 @@ function terminal(t, path, runtimeArgs = []) {
     ],
     {
       cwd: root,
-      env: { ...process.env, NO_COLOR: "1", TERM: "dumb" },
+      env: {
+        ...process.env,
+        HOUSE_RULES_DIR: undefined,
+        HOUSE_RULES_CONFIG_DIR: undefined,
+        NO_COLOR: "1",
+        TERM: "dumb",
+        ...extraEnv,
+      },
       stdio: "pipe",
     },
   );
@@ -318,6 +334,53 @@ test(
     assert.doesNotMatch(result.output, /^house-rules --config/m);
   },
 );
+
+test(
+  "the apply command names a directory the environment already sets, and runs on Windows",
+  interactive,
+  async (t) => {
+    const { dir } = fixture(t);
+    // The default directories, as the installer finds them when nothing else is set.
+    const configHome = join(dir, "config");
+    const path = join(configHome, "house-rules", "house-rules.json");
+    mkdirSync(dirname(path), { recursive: true });
+    const preload = join(dir, "windows.mjs");
+    writeFileSync(preload, 'Object.defineProperty(process, "platform", { value: "win32" });');
+    /** @param {Record<string, string>} env @param {string[]} [runtimeArgs] */
+    const applied = async (env, runtimeArgs) => {
+      writeFileSync(path, JSON.stringify({ skills: { include: ["hr-what-next"] } }));
+      const session = terminal(t, path, runtimeArgs, { XDG_CONFIG_HOME: configHome, ...env });
+      await session.wait();
+      await session.command("toggle shared-host-load");
+      await session.command("next");
+      await session.command("next");
+      return (await session.finish("save")).output;
+    };
+    assert.doesNotMatch(await applied({}), /HOUSE_RULES_CONFIG_DIR/);
+    const named = `HOUSE_RULES_CONFIG_DIR=${shellQuote(dirname(path))}`;
+    const inherited = await applied({ HOUSE_RULES_CONFIG_DIR: join(dir, "other") });
+    assert(inherited.includes(named), inherited);
+    const windows = await applied({}, ["--import", preload]);
+    const command = `powershell -ExecutionPolicy Bypass -File ${shellQuote(join(root, "install.ps1"))}`;
+    assert(windows.includes(command), windows);
+  },
+);
+
+test("a search with no match does not also say every choice is listed", interactive, async (t) => {
+  const { path } = fixture(t);
+  const session = terminal(t, path);
+  await session.wait();
+  await session.command("search zzz");
+  const before = session.output.length;
+  await session.command("show selected");
+  const shown = session.output.slice(before);
+  assert.match(shown, /No matches for "zzz"/);
+  assert.doesNotMatch(shown, /is listed/);
+  await session.command("search shared-host-load");
+  await session.command("show selected");
+  assert.match(session.output, /so every matching choice is listed/);
+  await session.finish("cancel");
+});
 
 test("a config file with another name is applied by the direct command", interactive, async (t) => {
   const { dir } = fixture(t);

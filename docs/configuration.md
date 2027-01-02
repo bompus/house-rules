@@ -59,7 +59,7 @@ bun compose.mjs config status --config <config-path>
 bun compose.mjs config validate --config <config-path>
 ```
 
-`setup` initially shows current selections. Search for relevant additions or
+`setup` initially shows current selections, or every choice while nothing is selected. Search for relevant additions or
 use `show all` to browse the complete catalog. Review and saving do not require
 a catalog-wide decision.
 

@@ -34,9 +34,10 @@ const KEYS = [...OPS, "description", "requires", "reference", "core"];
 const normalize = (/** @type {string} */ text) =>
   text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
-// A YAML value may be wrapped in one pair of matching quotes; the text inside is the value.
+// A YAML value may be wrapped in one pair of matching quotes; the text inside is the value. A value that only
+// starts and ends with quoted words (`"Done" means "shipped"`) is not wrapped and stays as written.
 const unquote = (/** @type {string} */ value) =>
-  value.length > 1 && /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value;
+  /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')$/.test(value) ? value.slice(1, -1) : value;
 
 /**
  * Minimal frontmatter: `key: value` lines between `---` fences.

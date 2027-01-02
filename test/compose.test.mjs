@@ -226,6 +226,18 @@ test("a quoted frontmatter value loses its surrounding quotes only", () => {
   assert.equal(meta.plain, 'it\'s "fine"');
   assert.equal(meta.lone, '"');
 });
+
+test("a value that starts and ends with separately quoted words keeps every quote", () => {
+  const { meta } = parseFragment(
+    `---\nafter: "Done" means "shipped"\nbefore: 'a' or 'b'\ndescription: "Say \\"go\\"."\nother: 'it''s'\n---\nBody\n`,
+    "quoted",
+  );
+  assert.equal(meta.after, '"Done" means "shipped"');
+  assert.equal(meta.before, "'a' or 'b'");
+  // One wrapped value with an escaped quote inside is still unwrapped.
+  assert.equal(meta.description, 'Say \\"go\\".');
+  assert.equal(meta.other, "it''s");
+});
 test("Windows line endings and headings inside code fences do not change the result", () => {
   const crlf = parseFragment("---\r\nafter: Landing\r\n---\r\n## Mine\r\n\r\nText.\r\n", "crlf");
   assert.equal(crlf.meta.after, "Landing");
