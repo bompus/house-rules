@@ -722,6 +722,36 @@ test("nothing in a fenced block is plan work, and a heading in one does not move
   );
 });
 
+test("a fence inside a list item ends where its fence or its item ends, and hides nothing after it", () => {
+  const plan = (/** @type {string[]} */ lines) =>
+    run(withPlan(() => {}, planWith(lines)).file).report;
+  const task = "- [ ] deploy";
+  for (const example of [
+    ["- ```md", "  - [ ] example", "  ```"],
+    ["- ```md", "  - [ ] example"],
+    ["1. ~~~", "   - [?] example", "   ~~~"],
+    ["- - ```", "    - [wip] example", "    ```"],
+    ["- text", "", "  ```", "  - [ ] example", "", "  ```"],
+    ["-\t```", "\t- [ ] example", "\t```"],
+    ["> - ```", ">   - [ ] example", ">   ```"],
+    ["- text", "  - more", "    ```", "    - [ ] example", "    ```"],
+  ]) {
+    expect({ example, ...plan(example) }).toMatchObject({ covered: "2/2", errors: [], gaps: [] });
+    // A task between two examples, and one after them, still need accounting.
+    const between = plan([...example, task, ...example, task]);
+    const first = 9 + example.length;
+    expect({ example, covered: between.covered }).toEqual({ example, covered: "2/4" });
+    expect(between.errors).toContain(`unaccounted record ["previous","L${first}"]`);
+    expect(between.errors).toContain(
+      `unaccounted record ["previous","L${first + 1 + example.length}"]`,
+    );
+  }
+  // A quote that starts left of the item's text ends the item, and its fence.
+  expect(plan(["- ```md", ">   text", task]).covered).toBe("2/3");
+  // Four spaces past the item's text is indented code, not a fence, so it cannot hide what follows.
+  expect(plan(["- text", "", "      ```", task]).covered).toBe("2/3");
+});
+
 test("a fence that never closes is a gap, since it hides the rest of the plan", () => {
   expectUnread(["```", "- [ ] forgotten"], "2/2", "the code fence opened at L9 never closes");
 });

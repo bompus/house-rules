@@ -115,7 +115,8 @@ function unique(entries, label) {
 // body rows of a Markdown table anywhere in the file (its header row and first separator row excluded). A
 // table runs until a blank line, a heading or a list item, and a row may omit its pipes. Fenced code is an
 // example, so nothing in it counts; a fence closes only with the same character, at least as long, and no text
-// after it. One that never closes would hide the rest of the plan, so it is a gap.
+// after it, or where the list item or block quote that holds it ends. One that never closes would hide the rest
+// of the plan, so it is a gap.
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+\[(.)\](?:\s+(.*))?$/u;
 // Any bracket that opens a list item, except a link (`- [text](url)`, `- [text][ref]`).
 const BRACKET = /^\s*(?:[-*+]|\d+[.)])\s*\[([^[\]]*)\](?![([])/;
@@ -131,6 +132,44 @@ const QUOTE = /^(?:\s{0,3}>[ \t]?)+/;
 const unquote = (line) => line.replace(QUOTE, "");
 /** @param {string | undefined} line */
 const isSeparator = (line) => line !== undefined && line.includes("|") && SEPARATOR.test(line);
+/** The line without its first `count` `>` prefixes. @param {string} line @param {number} count */
+const unquoteTo = (line, count) => line.replace(new RegExp(`^(?:\\s{0,3}>[ \\t]?){${count}}`), "");
+const LIST_MARKER = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?= |$)/;
+/** Tabs as the spaces they stand for, to the next multiple of four. @param {string} line */
+function expandTabs(line) {
+  let out = "";
+  for (const part of line.split(/(\t)/)) {
+    out += part === "\t" ? " ".repeat(4 - (out.length % 4)) : part;
+  }
+  return out;
+}
+/**
+ * Reads the list items a line sits in. `columns` holds the column where each open item's text starts; the line
+ * closes the items it is not indented under and opens the ones it starts. Returns the line's text inside them.
+ * @param {string} line
+ * @param {number[]} columns
+ */
+function insideLists(line, columns) {
+  const indent = line.search(/\S/);
+  if (indent < 0) {
+    return "";
+  }
+  while ((columns.at(-1) ?? 0) > indent) {
+    columns.pop();
+  }
+  let at = columns.at(-1) ?? 0;
+  for (;;) {
+    const marker = LIST_MARKER.exec(line.slice(at));
+    if (!marker) {
+      return line.slice(at);
+    }
+    const end = at + marker[0].length;
+    const spaces = line.slice(end).search(/\S/);
+    // Five or more spaces after the marker are one space and indented code.
+    at = end + (spaces >= 1 && spaces <= 4 ? spaces : 1);
+    columns.push(at);
+  }
+}
 /** @param {string} raw */
 function ledgerRecords(raw) {
   const lines = raw.split(/\r?\n/);
@@ -145,7 +184,12 @@ function ledgerRecords(raw) {
   let fence = null;
   // How many block quotes deep the open fence began; a line with fewer `>` ends it with the quote.
   let fenceDepth = 0;
+  // Where the text of the list item that holds the open fence starts; a line indented less ends it with the item.
+  let fenceColumn = 0;
   let fenceLine = 0;
+  // The open list items, for each block quote depth.
+  /** @type {number[][]} */
+  const lists = [];
   let tableRows = 0;
   /** @type {string[]} */
   const oddMarks = [];
@@ -154,21 +198,37 @@ function ledgerRecords(raw) {
     const line = /** @type {string} */ (lines[i]);
     const text = unquote(line);
     const depth = (line.slice(0, line.length - text.length).match(/>/g) ?? []).length;
-    if (fence !== null && depth < fenceDepth) {
-      fence = null;
+    if (fence !== null) {
+      // Inside a fence, a deeper `>` and a list marker are example text.
+      const held = expandTabs(unquoteTo(line, Math.min(depth, fenceDepth)));
+      const indent = held.search(/\S/);
+      if (depth < fenceDepth || (indent >= 0 && indent < fenceColumn)) {
+        fence = null;
+      }
     }
-    let marker = FENCE.exec(text);
+    /** @type {RegExpExecArray | null} */
+    let marker;
+    if (fence === null) {
+      // A quote that starts left of an outer list item's text ends that item.
+      lists.length = Math.min(lists.length, depth + 1);
+      for (let outer = 0; outer < depth; outer++) {
+        insideLists(expandTabs(unquoteTo(line, outer)), (lists[outer] ??= []));
+      }
+      marker = FENCE.exec(insideLists(expandTabs(text), (lists[depth] ??= [])));
+    } else {
+      marker = depth === fenceDepth ? FENCE.exec(expandTabs(text).slice(fenceColumn)) : null;
+    }
     if (marker?.[1]?.startsWith("`") && marker[2]?.includes("`")) {
       marker = null;
     }
     if (fence === null && marker) {
       fence = /** @type {string} */ (marker[1]);
       fenceDepth = depth;
+      fenceColumn = lists[depth]?.at(-1) ?? 0;
       fenceLine = i + 1;
       inTable = false;
     } else if (
       fence !== null &&
-      depth === fenceDepth &&
       marker &&
       /** @type {string} */ (marker[1])[0] === fence[0] &&
       /** @type {string} */ (marker[1]).length >= fence.length &&
