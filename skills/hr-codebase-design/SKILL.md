@@ -4,7 +4,7 @@ description: "Design or improve a module interface using deep-module vocabulary 
 license: MIT
 metadata:
   upstream: https://github.com/mattpocock/skills
-  upstream_ref: a496f5513d4a4cf889bc48e189e579f4b0bdf6aa
+  upstream_ref: 31cbe8df0ed5952069e307cc69775f5483538306
   upstream_path: skills/engineering/codebase-design/
   house_rules_patches: "Portable provenance; hr- skill names"
 ---

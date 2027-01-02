@@ -106,7 +106,8 @@ Source: https://github.com/mattpocock/skills (compared at revision `d81f3a1`)
 - `skills/hr-tdd/`: adapted from `skills/engineering/tdd/` at revision
   `f3fc5632f401156837ee3872f14fe33ccf1024ea`. The bundle carries its MIT notice.
 - `skills/hr-codebase-design/`: adapted from `skills/engineering/codebase-design/`
-  at revision `a496f5513d4a4cf889bc48e189e579f4b0bdf6aa`.
+  at revision `31cbe8df0ed5952069e307cc69775f5483538306`; `DESIGN-IT-TWICE.md` is from
+  revision `a496f5513d4a4cf889bc48e189e579f4b0bdf6aa`, before its removal upstream.
 - `skills/hr-domain-modeling/`: adapted from `skills/engineering/domain-modeling/`
   at revision `688f28b1fffc493a91d0d92f4a41ec1a8a853194`.
 - `skills/hr-grilling/`: adapted from `skills/productivity/grilling/` at revision

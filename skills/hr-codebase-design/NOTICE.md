@@ -4,9 +4,10 @@ This notice accompanies the hr-codebase-design bundle when copied on its own.
 
 ## mattpocock/skills
 
-Source: https://github.com/mattpocock/skills/tree/a496f5513d4a4cf889bc48e189e579f4b0bdf6aa/skills/engineering/codebase-design
+Source: https://github.com/mattpocock/skills/tree/31cbe8df0ed5952069e307cc69775f5483538306/skills/engineering/codebase-design
 
-Adapted from `skills/engineering/codebase-design/` at revision `a496f5513d4a4cf889bc48e189e579f4b0bdf6aa`.
+Adapted from `skills/engineering/codebase-design/` at revision `31cbe8df0ed5952069e307cc69775f5483538306`.
+`DESIGN-IT-TWICE.md` is adapted from revision `a496f5513d4a4cf889bc48e189e579f4b0bdf6aa`; the later revision no longer has that page.
 
 Copyright (c) 2026 Matt Pocock
 
