@@ -47,12 +47,14 @@ import {
 } from "./check-open-work.mjs";
 import {
   calendarDate,
+  continuesItem,
   droppedByUserUnasked,
   LEDGER_KIB,
   LEDGER_LINE,
   parsePlan,
   planSnapshot,
   readBox,
+  unreadBox,
 } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
@@ -69,11 +71,16 @@ const STAMP = /\((?:closed|dropped) (\d{4}-\d{2}-\d{2}) \d{2}:\d{2}(?: [+-]\d{2}
 /** @param {Date} date */
 const localDay = (date) => date.toLocaleDateString("sv");
 
-/** The indexes of the lines that belong to the item at `at`: up to the next item, heading or unindented text.
+/** The indexes of the lines that belong to the item at `at`: up to the next item, unreadable mark, heading or unindented text.
  * @param {string[]} lines @param {number} at */
 function blockEnd(lines, at) {
   let end = at + 1;
-  while (end < lines.length && !readBox(lines[end] ?? "") && /^(?:\s|$)/.test(lines[end] ?? "")) {
+  while (
+    end < lines.length &&
+    !readBox(lines[end] ?? "") &&
+    !unreadBox(lines[end] ?? "", true) &&
+    /^(?:\s|$)/.test(lines[end] ?? "")
+  ) {
     end++;
   }
   return end;
@@ -198,7 +205,7 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
     // parsePlan joins an indented line below a heading or note to the item above it; such an item stays whole.
     const joined = lines
       .slice(start + 1, end)
-      .filter((line) => /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line))
+      .filter(continuesItem)
       .map((line) => ` ${line.trim()}`);
     const whole = (readBox(lines[start] ?? "")?.text ?? "") + joined.join("");
     const indent = readBox(lines[start] ?? "")?.indent ?? 0;

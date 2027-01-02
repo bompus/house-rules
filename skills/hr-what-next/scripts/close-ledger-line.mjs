@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parsePlan, withMark } from "./plan-ledger.mjs";
+import { continuesItem, parsePlan, withMark } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /**
@@ -218,11 +218,7 @@ export function closeLine(text, options) {
   }
   // The item's last physical line: the indented continuation lines parsePlan joined onto it.
   let last = item.line - 1;
-  while (
-    last + 1 < lines.length &&
-    /^\s{2,}\S/.test(lines[last + 1] ?? "") &&
-    !/^\s*[-*]\s/.test(lines[last + 1] ?? "")
-  ) {
+  while (continuesItem(lines[last + 1] ?? "")) {
     last++;
   }
   lines[item.line - 1] = withMark(lines[item.line - 1] ?? "", mark);

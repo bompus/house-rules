@@ -183,3 +183,16 @@ test("the plan snapshot lists the unread lines", () => {
     unread: [{ line: 5, text: "- [wip] c" }],
   });
 });
+
+test("an indented line whose mark cannot be read, and the text wrapped under it, stay out of the item above", () => {
+  const { items, unread } = planOf([
+    "- [ ] parent",
+    "  wrapped",
+    "  1. [ ] child",
+    "     under the child",
+    "- [ ] next",
+    "  1. [x] step",
+  ]);
+  expect(items.map(({ text }) => text)).toEqual(["parent wrapped", "next 1. [x] step"]);
+  expect(unread.map(({ line }) => line)).toEqual([6]);
+});

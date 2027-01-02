@@ -56,7 +56,7 @@ const FINISHED = /^(?:done|completed?|closed|dropped|cancell?ed|won['’]?t[ -]d
  * other lines, and for one marked done or dropped, which hides no work.
  * @param {string} line @param {boolean} inLedger
  */
-function unreadBox(line, inLedger) {
+export function unreadBox(line, inLedger) {
   const match = BRACKET.exec(line);
   const label = (match?.[2] ?? "").trim();
   if (
@@ -70,6 +70,12 @@ function unreadBox(line, inLedger) {
   }
   return { indent: (match[1] ?? "").length, open: label === "" || label === "~" };
 }
+/**
+ * Whether an indented ledger line continues the item above it. A line whose mark cannot be read is its own line.
+ * @param {string} line
+ */
+export const continuesItem = (line) =>
+  /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line) && !unreadBox(line, true);
 /** @type {Partial<Record<Mark, [field: string, meaning: string]>>} */
 const REQUIRED = {
   "~": ["trigger", "a trigger"],
@@ -276,17 +282,20 @@ export function parsePlan(text) {
   const items = [];
   /** @type {UnreadLine[]} */
   const unread = [];
+  // The item that an indented line continues; none after a line whose mark cannot be read.
+  /** @type {LedgerItem | undefined} */
+  let last;
   for (let i = start + 1; start >= 0 && i < end; i++) {
     const line = lines[i] ?? "";
     const box = readBox(line);
     const odd = unreadBox(line, true);
-    const last = items.at(-1);
-    if (odd) {
-      unread.push({ line: i + 1, indent: odd.indent, text: line.trim() });
-    }
     if (box) {
-      items.push({ line: i + 1, mark: box.mark, text: box.text });
-    } else if (last && /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line)) {
+      last = { line: i + 1, mark: box.mark, text: box.text };
+      items.push(last);
+    } else if (odd) {
+      last = undefined;
+      unread.push({ line: i + 1, indent: odd.indent, text: line.trim() });
+    } else if (last && continuesItem(line)) {
       last.text += ` ${line.trim()}`;
     }
   }

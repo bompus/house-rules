@@ -309,3 +309,10 @@ test("closing replaces only the brackets that start the line, with or without sp
   expect(refused.stderr).toContain("L8 has a mark that cannot be read");
   expect(lines(plan)[7]).toBe("- [wip] e");
 });
+
+test("the closing note goes on the item, not on an indented line below it whose mark cannot be read", () => {
+  const plan = setup(["- [ ] parent", "  wrapped", "  1. [ ] child"]);
+  expect(close(plan, "--line", "6", "--evidence", "f").status).toBe(0);
+  expect(lines(plan)[6]).toStartWith("  wrapped … evidence: f (");
+  expect(lines(plan)[7]).toBe("  1. [ ] child");
+});

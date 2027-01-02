@@ -372,3 +372,17 @@ test("a closed item stays while a line nested under it cannot be read, and one w
   }
   expect(history).toBe(`- [x ] e evidence: f ${old} <!-- L9 -->\n`);
 });
+
+test("a closed item moves without the lines beside it whose mark cannot be read", () => {
+  for (const sibling of ["  - [wip] b", "  1. [ ] b", "  -[ ] b"]) {
+    const child = `  - [x] a evidence: ok ${old}`;
+    const { text, history } = split(["- [ ] parent", child, sibling, "    wrapped"]);
+    expect(history).toBe(`${child} <!-- L6 -->\n`);
+    expect(text.split("\n").slice(6, 8)).toEqual([sibling, "    wrapped"]);
+  }
+});
+
+test("a closed item stays while a numbered open box is nested under it", () => {
+  const ledger = ["- [ ] open", `- [x] a evidence: b ${old}`, "  1. [ ] c"];
+  expect(split(ledger).history).toBe("");
+});
