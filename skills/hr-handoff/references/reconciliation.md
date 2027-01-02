@@ -9,8 +9,8 @@ replace reading their content or reviewing context-only classifications.
 Review the current transcript and the preceding handoff's source transcript
 when available. Include linked plans, child ledgers, pending decisions, owned
 Git work and what the host binds to the outgoing thread (scheduled tasks, PR
-watches, mail or messaging registration and subscriptions), as listed in the skill's
-thread-move step. Use the host's existing export and session-search tools.
+watches, mail or messaging registration and subscriptions), as listed in
+[moving-threads.md](moving-threads.md). Use the host's existing export and session-search tools.
 Preserve source IDs and text rather than exporting only the items you already
 remembered.
 

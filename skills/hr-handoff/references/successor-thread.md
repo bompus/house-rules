@@ -92,7 +92,7 @@ placement, bindings and links, so none of this applies to it.
   is open. With several, it asks which one, as § Offers requires. A thread that
   holds no offer, such as a standing worker thread, writes the list as "none"; an
   empty list is not left out.
-- The inventory and read-backs from the skill's thread-move step. The
+- The inventory and read-backs from [moving-threads.md](moving-threads.md). The
   receiving thread re-points to itself each item the host lets it bind:
   thread records the host keeps, scheduled tasks, pull request watches and the messaging name
   the work was known by. For an item it cannot bind, the handoff keeps the

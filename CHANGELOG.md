@@ -8,6 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - Agents build a feature for the whole kind of case, not only the example in the request: they list what the request leaves unsaid, cover it, test it and time it at the largest expected size. In blind tests this left 27% fewer hidden cases failing.
 - `hr-perf-simplify` makes the work itself fast before it stores answers, and reports what a cache costs in writes, memory, stale answers and the first call.
+- `hr-handoff` is well under half as long. Its seven-part outline stays in the skill, and the steps for low quota, pending waits, a full check and a move to another thread open only when they apply. In blind tests, sessions resumed from its handoffs answered more questions correctly.
 - Agents give a large download a minimum speed, so one that slows to a crawl reconnects and resumes by itself.
 - `hr-code-review` aims for every defect in a change: it first lists all the ways the change can fail, then works through the whole list. In blind tests on 15 merged pull requests it found 52 instead of 46 of 74 known defects.
 
