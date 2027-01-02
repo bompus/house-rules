@@ -31,7 +31,8 @@ Never leave the biggest idea as a remark. Before stopping, prototype the largest
 design you would list under "what is left", or rule it out with a measurement; an
 estimate alone does not. If it wins but has a cost, such as slower writes or a
 build per platform, show both results and let the user choose. When experiments
-are not authorized, name the one that would decide it instead.
+are not authorized, or a Section 5 blocker prevents them, name the one that would
+decide it instead.
 
 **Design ceiling-first, on the first pass.** Treat hardware and algorithmic
 ceiling discipline as a design-time gate before writing v1, not a post-hoc
