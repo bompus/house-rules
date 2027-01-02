@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- `hr-perf-simplify` makes the work itself fast before it stores answers, and reports what a cache costs in writes, memory, stale answers and the first call.
+
 ## 0.37.0 - 2027-01-01
 
 ### Changed

@@ -22,10 +22,15 @@ altogether before settling for less. Reaching 100x or 1000x is not a reason to
 stop: keep going until a stopping condition in Section 5 holds. These sizes
 direct the search and are never a result to claim: report measured gains.
 
-Before building, sketch at least three different designs, such as: store the
-finished answer, remove a layer or step, or move the work to a faster runtime or
+Before building, sketch at least three different designs, such as: remove a layer
+or step, keep the data in another shape, or move the work to a faster runtime or
 all cores. Estimate each, and when experiments are authorized, prototype the best
 two.
+
+Make the work itself fast before storing its answers. A cache or stored answer
+leaves the slow path in place for the first call, a changed input and every
+rebuild. Add one only where it still pays on top of the fast path, and report
+what it costs: slower writes, memory, stale answers and the first call.
 
 Never leave the biggest idea as a remark. Before stopping, prototype the largest
 design you would list under "what is left", or rule it out with a measurement; an
