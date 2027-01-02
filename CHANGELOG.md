@@ -2,7 +2,7 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.38.0 - 2027-01-01
 
 ### Changed
 
