@@ -15,11 +15,11 @@ clarity without explicit approval.
 **Aim for 1000x.** On every tracked factor, look first for a 1000x gain and for
 whole subsystems, formats, services or dependencies to remove, then 100x, then
 10x, and only then incremental tuning. Work out the limit from the least work
-the result needs, never from the current design. Settle for less than 1000x only
-after showing the numbers that rule it out and trying a design that avoids the
-work altogether. Reaching 100x is not a reason to stop while a larger gap
-remains. These sizes direct the search and are never a result to claim: report
-measured gains.
+the result needs, never from the current design. Where the numbers rule out
+1000x, show them, and look for a design that avoids the work altogether before
+settling for less. Reaching 100x is not a reason to stop: keep going until a
+stopping condition in Section 5 holds. These sizes direct the search and are
+never a result to claim: report measured gains.
 
 **Design ceiling-first, on the first pass.** Treat hardware and algorithmic
 ceiling discipline as a design-time gate before writing v1, not a post-hoc
@@ -304,9 +304,10 @@ into Section 4.
 and delegation are authorized, give about three fresh agents the same starting
 code, goal and checks, each in its own copy, without showing them each other's
 work, an existing fix or the gain you expect. Compare them on checks they did not
-see, then build one change from the best ideas. Do this also for a path that
-already had a large win: start from the code before that win and compare with
-today's. Skip it for ordinary paths, because it takes about three times the work.
+see, combine the best ideas in a scratch copy, and carry only measured winners
+into Section 4. Do this also for a path that already had a large win: start from
+the code before that win and compare with today's. Skip it for ordinary paths,
+because it takes about three times the work.
 
 Done when every tracked factor appears in the ceiling table with every column
 filled, every proposed change is classified as zero-tradeoff or
