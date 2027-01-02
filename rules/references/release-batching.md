@@ -34,18 +34,19 @@ tag only confirms it.
    least 5 times for each version, and a build once. For a minor or major release, measure the version that began the
    last minor line too (1.4.0 when the last release is 1.4.3), because small losses add up.
 
-2. **Judge** each metric by its median. The limits are 3% for time and memory, 10% for builds and 0.5% for sizes and
-   counts, unless the project sets its own. Any loss from a value of zero is over the limit.
-   - **Worse:** the loss is over the limit, and the runs are clearly apart: at least three quarters of the new runs are
-     worse than at least three quarters of the old ones. Sizes and counts do not vary, so the limit alone decides.
-   - **Over the limit, but not apart:** measure again with at least 10 runs of each version.
+2. **Judge** each metric by pairs of runs. The versions take turns, so run 1 of both belongs together, then run 2, and so
+   on. The change is the median of the changes within the pairs. The limits are 3% for time and memory, 10% for builds
+   and 0.5% for sizes and counts, unless the project sets its own. Any loss from a value of zero is over the limit.
+   - **Worse:** the loss is over the limit, and the new version is worse in at least two thirds of the pairs. Sizes
+     and counts do not vary, so the limit alone decides.
+   - **Over the limit, but worse in fewer pairs than that:** measure again with at least 10 runs of each version.
    - **A build over the limit:** build each version twice more.
    - **After measuring again,** judge all the runs of each version afresh. Within the limit, the metric passes. Over it,
-     it is worse when the runs are apart and unclear when they still overlap. Never report an unclear metric as passed:
-     name it to the user, who decides about it with the offer to publish.
+     it is worse, or unclear when fewer than two thirds of the pairs are worse. Never report an unclear metric as
+     passed: name it to the user, who decides about it with the offer to publish.
 3. **Fix** what got worse: find the change that caused it by measuring builds in between. Only the user approves shipping
    a loss, also one that a security or correctness fix costs; give the reason with the question. A reason you write
-   yourself is not an approval. An approved loss stays approved until the metric gets worse again.
+   yourself is not an approval. An approval covers only the version it names, and only the comparison it was given for.
 4. **Save** the runs in a file, with the release tag and the full commit they were measured with, and for each metric its
    name, kind, unit and whether lower or higher is better. Where a check guards the version tag, it reads this file and
    refuses a missing one, one from before the last change to what ships (the version number aside), a worse metric
