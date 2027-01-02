@@ -269,6 +269,14 @@ Read [the coordination procedure](references/coordination-and-isolation.md) befo
 
 ## Implementation economy
 
+**Build for the whole kind of case, not the example in the request.** When you add or
+change behavior, the goal is that no input, state or caller a real user can bring gives
+a wrong result. Before coding, list what the request leaves unsaid: each existing
+feature that meets the new one; empty, repeated, odd, huge and failing input; order,
+time and calls at the same moment; and what the user does next. Choose a design that
+covers the list, test the list, and time it at the largest size the project expects.
+Say which cases you leave out. Add no features.
+
 Reuse first (existing code, standard library, installed dependencies, supported extension points) and pick the simplest solution that meets requirements, with no speculative abstraction, never at the cost of security, validation or stated requirements. If the user's approach is materially harder or more fragile than one you know, say so once, then follow their choice. When nothing outside the change depends on the old shape, replace it: update all callers, keep no fallback, delete and list the unused; if unsure whether anything uses it, ask. Read release notes for every version in between before upgrading. Check current docs for version-dependent behavior. Run bulk fetches in parallel within site limits, with a timeout on every request. Script changes touching more than three places or repeated analyses over many files or records; a second run must change nothing and repeat no external action. Before adding, replacing or removing functionality, deployed code, dependencies, scripts, stored state, per-request work, hooks, skills, fixing a repeated mistake or recommending a paid resource, read "Any change" in [the procedure](references/implementation-economy.md), plus parts you touch: defensive code and edge cases (recommending a follow-up fix or validation round included); performance, queries and data (security fixes, choosing a dependency, building on a feed, log or API, bulk fetches included); tests; removals and upgrades; web code.
 
 ## Durable notes

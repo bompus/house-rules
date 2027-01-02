@@ -4,6 +4,14 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
 
 ### Any change
 
+**Build for the whole kind of case, not the example in the request.** When you add or
+change behavior, the goal is that no input, state or caller a real user can bring gives
+a wrong result. Before coding, list what the request leaves unsaid: each existing
+feature that meets the new one; empty, repeated, odd, huge and failing input; order,
+time and calls at the same moment; and what the user does next. Choose a design that
+covers the list, test the list, and time it at the largest size the project expects.
+Say which cases you leave out. Add no features.
+
 - Reuse first: existing code, the standard library and installed dependencies,
   and supported extension points over forks or rewrites. Before adding a
   script, timer, service, hook or skill, search the repository and what is
