@@ -95,9 +95,9 @@ function recomposeCommand(configPath) {
     ["HOUSE_RULES_DIR", checkout, join(data ?? "", "house-rules")],
     ["HOUSE_RULES_CONFIG_DIR", configDir, join(config, "house-rules")],
   ]).filter(([name, actual, normal]) => process.env[name] || resolve(actual) !== resolve(normal));
-  // Windows refuses to run a script file under its default execution policy.
+  // Windows refuses to run a script file under its default execution policy, and a profile could set the variables again.
   return windows
-    ? `${env.map(([name, value]) => `$env:${name}=${quote(value)}; `).join("")}powershell -ExecutionPolicy Bypass -File ${quote(installer)}`
+    ? `${env.map(([name, value]) => `$env:${name}=${quote(value)}; `).join("")}powershell -NoProfile -ExecutionPolicy Bypass -File ${quote(installer)}`
     : `${env.map(([name, value]) => `${name}=${quote(value)} `).join("")}sh ${quote(installer)}`;
 }
 

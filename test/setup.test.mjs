@@ -361,7 +361,7 @@ test(
     const inherited = await applied({ HOUSE_RULES_CONFIG_DIR: join(dir, "other") });
     assert(inherited.includes(named), inherited);
     const windows = await applied({}, ["--import", preload]);
-    const command = `powershell -ExecutionPolicy Bypass -File ${shellQuote(join(root, "install.ps1"))}`;
+    const command = `powershell -NoProfile -ExecutionPolicy Bypass -File ${shellQuote(join(root, "install.ps1"))}`;
     assert(windows.includes(command), windows);
   },
 );
