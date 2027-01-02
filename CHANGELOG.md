@@ -9,6 +9,11 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - With `release-batching`, agents measure time, memory, sizes and build time against the last release before every version bump, patch releases too. They show you the table, and nothing ships worse without your approval.
 - `hr-rust` gives the settings that Bun's Mordant needs before its lints for lost errors report anything.
 
+### Fixed
+
+- The open-work and handoff checks report a plan line whose mark only starts like a date or a number, such as `[0/3]` or `[2026-11-09 pending]`, which they used to skip.
+- The ledger clean-up in `hr-what-next` no longer closes an item that waits on a line whose mark it cannot read.
+
 ## 0.38.0 - 2027-01-01
 
 ### Changed

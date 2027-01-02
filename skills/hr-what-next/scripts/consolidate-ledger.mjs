@@ -11,7 +11,8 @@
 //     snapshot and GitHub, then writes <outdir>/closure-candidates.json. A DONE row is `ok` only when every
 //     `owner/repo#n` it names is merged or closed and it names at least one merged or closed pull request or
 //     issue or a ledger line already marked done (`L<n>`). A SUPERSEDED row is `ok` when it names another ledger
-//     line that exists. The other flags: BAD (a named pull request or issue is still open or not found),
+//     line that exists. The other flags: BAD (a named pull request, issue or ledger line is still open
+//     or not found, or that line has a mark that cannot be read),
 //     UNCHECKED (a DONE row, or its line, names a pull request or issue without its repository, such as
 //     `tool#2` or `PR #42`, unless the same number is named with one),
 //     NOREF (nothing checkable is named), EXCLUDED (the line is in the --exclude file of weaker evidence),
@@ -241,6 +242,8 @@ async function verify(outdir, { exclude, offline }) {
   const snapshotBytes = readFileSync(snapshot);
   const parsed = parsePlan(snapshotBytes.toString("utf8"));
   const items = new Map(parsed.items.map((item) => [item.line, item]));
+  // A ledger line whose mark cannot be read may hold open work.
+  const unread = new Set(parsed.unread.map(({ line }) => line));
   // A closed line without its `evidence:` or `by:` field proves nothing, so it is not completion evidence.
   const unsupported = new Set(
     parsed.errors.map((error) => Number(error.match(/^L(\d+):/)?.[1])).filter(Boolean),
@@ -399,7 +402,7 @@ async function verify(outdir, { exclude, offline }) {
       // Only a line marked done is completion evidence; a dropped line was given up, not finished.
       const closedLines = named.filter((n) => items.get(n)?.mark === "x" && closedWithProof(n));
       // Every ledger line the row or the item itself names must be finished: one that is still open, dropped,
-      // marked done without its proof, or (when the row names it) missing leaves part of the scope unfinished or
+      // marked done without its proof, with a mark that cannot be read, or (when the row names it) missing leaves part of the scope unfinished or
       // unchecked. The lines the closure rests on are the ones apply checks again.
       const rowRefs = [
         ...new Set([
@@ -409,7 +412,8 @@ async function verify(outdir, { exclude, offline }) {
       ];
       const itemRefs = lineRefs(items.get(candidate.line)?.text ?? "", candidate.line);
       const mentioned = [...new Set([...rowRefs, ...itemRefs])].filter((n) => items.has(n));
-      const missing = rowRefs.filter((n) => !items.has(n));
+      const unreadable = [...new Set([...rowRefs, ...itemRefs])].filter((n) => unread.has(n));
+      const missing = rowRefs.filter((n) => !items.has(n) && !unread.has(n));
       const unfinishedLines = mentioned.filter((n) => {
         const mark = items.get(n)?.mark;
         // A dropped line was given up, so it does not finish the scope it covered.
@@ -418,12 +422,18 @@ async function verify(outdir, { exclude, offline }) {
       for (const n of mentioned) {
         touched.add(n);
       }
-      candidate.checks.push(...missing.map((n) => `L${n}=missing`));
+      candidate.checks.push(
+        ...unreadable.map((n) => `L${n}=mark cannot be read`),
+        ...missing.map((n) => `L${n}=missing`),
+      );
       if (unchecked.length) {
         candidate.checks.push(...[...new Set(unchecked)].map((ref) => `${ref}=no repository`));
       }
       candidate.flag =
-        settled.length < pulls.length || unfinishedLines.length || missing.length
+        settled.length < pulls.length ||
+        unfinishedLines.length ||
+        unreadable.length ||
+        missing.length
           ? "BAD"
           : unchecked.length
             ? "UNCHECKED"

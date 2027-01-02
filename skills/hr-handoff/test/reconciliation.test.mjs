@@ -674,6 +674,9 @@ test("a checklist line written any other way is an unread line, never a clean re
     "> - [] forgotten",
     "1. [] forgotten",
     "- [1] forgotten",
+    "- [0/3] forgotten",
+    "- [1.2] forgotten",
+    "- [2025-01-01 pending] forgotten",
   ]) {
     expectUnread([line], "2/3", "1 checklist line(s) were not read (L9)");
   }
@@ -686,7 +689,9 @@ test("links, dated entries and citations are not checklist lines", () => {
     "- [x](https://example.test/x)",
     "- [the docs][ref]",
     "- [2025-01-01T10:00Z] a log entry",
-  ])}\n- [1] Paper\n1. [12] Another paper\n`;
+    "- [2025-01-01] a log entry",
+    "- [ 2025-01-01 3:15 PM MST ] a log entry",
+  ])}\n- [1] Paper\n- [1.2, 3-5] Paper\n1. [12] Another paper\n`;
   expect(run(withPlan(() => {}, plan).file).report).toMatchObject({
     status: "complete",
     covered: "2/2",

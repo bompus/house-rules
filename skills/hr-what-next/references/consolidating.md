@@ -78,7 +78,7 @@ itself superseded by a line that fails the check holds the first row back too;
 fix the later row and verify again.
 
 Everything else is held back with a flag: `BAD` (a named pull request, issue or
-ledger line is open or not found), `UNCHECKED` (a DONE row, or its line, names a
+ledger line is open or not found, or the line has a mark that cannot be read), `UNCHECKED` (a DONE row, or its line, names a
 pull request or issue without its repository, such as `tool#2` or `PR #42`, which
 cannot be checked unless the same number is also named with one), `NOREF`
 (nothing checkable is named), `EXCLUDED`, `CONFLICT` (two rows disagree),

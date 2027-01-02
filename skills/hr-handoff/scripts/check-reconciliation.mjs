@@ -120,9 +120,12 @@ function unique(entries, label) {
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+\[(.)\](?:\s+(.*))?$/u;
 // Any bracket that opens a list item, except a link (`- [text](url)`, `- [text][ref]`).
 const BRACKET = /^\s*(?:[-*+]|\d+[.)])\s*\[([^[\]]*)\](?![([])/;
-// A date or a number in the brackets is a log entry or a citation. A plain number in the ledger still counts.
-const DATED = /^\s*\d+[-/:.]/;
-const NUMBER = /^\s*\d+\s*$/;
+// Nothing but a date, a time or both in the brackets is a log entry. Anything more, as in `[2026-11-09 pending]` or
+// `[0/3]`, is a mark.
+const DATED =
+  /^(?=~?\d)(?:\d{4}([-/.])\d\d\1\d\d(?:[T ]+|$))?(?:~?\d{1,2}:\d\d(?::\d\d(?:\.\d+)?)?(?: ?[AP]M)?(?: ?(?:Z|UTC|[A-Z]{1,2}[SD]?T|[+-]\d\d:?\d\d))?)?$/;
+// Numbers outside the ledger are a citation, such as `[1]`, `[1.2]` or `[3, 5-7]`. In the ledger they still count.
+const NUMBER = /^\d+(?:[-., ]+\d+)*$/;
 const SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 // Up to three spaces of indent; the text after a backtick fence cannot contain a backtick.
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -265,7 +268,7 @@ function ledgerRecords(raw) {
       continue;
     }
     if (!match || !/^[ x~-]$/i.test(label)) {
-      if (!DATED.test(label) && (inside || !NUMBER.test(label))) {
+      if (!DATED.test(label.trim()) && (inside || !NUMBER.test(label.trim()))) {
         oddMarks.push(`L${i + 1}`);
       }
       continue;

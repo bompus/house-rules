@@ -796,6 +796,22 @@ test("a DONE row is held back by an open ledger line in its note or a line that 
   ).toEqual(["L6 BAD L7:done", "L9 BAD L7:done,L99=missing"]);
 });
 
+test("a DONE row is held back by a line whose mark cannot be read, named by the item or by the row", () => {
+  const { outdir } = smallConsolidation(
+    [
+      "- [ ] a finish after L8",
+      "- [x] b evidence: built",
+      "- [wip] c deploy",
+      "- [ ] d build and deploy",
+    ],
+    ["L6\tDONE\tbuilt on L7\t", "L9\tDONE\tbuilt on L7\tdeployed on L8"],
+  );
+  expect(consolidate(process.env, "verify", outdir, "--offline").status).toBe(0);
+  expect(
+    candidates(outdir).map((row) => `L${row.line} ${row.flag} ${row.checks.join(",")}`),
+  ).toEqual(["L6 BAD L7:done,L8=mark cannot be read", "L9 BAD L7:done,L8=mark cannot be read"]);
+});
+
 test("a DONE row is held back by the item's own open reference, an unproven done line or a missing note reference", () => {
   const { outdir } = smallConsolidation(
     [
