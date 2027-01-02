@@ -8,6 +8,9 @@
 const ITEM = /^(?:(?:[-*•]|\d+[.)])\s+)?[*_]*`\d+[a-zA-Z]`:?[*_]*:?\s+|^(?:\d+[.)]|[-*•])\s+/;
 const CODED = /^[*_]*Question\s+\d+\b/i;
 const QUESTION = new RegExp(`\\?[*_]*$|${CODED.source}`, "i");
+// An acceptance line may be bold, or a list item, which the layout rules still apply to.
+const ACCEPTANCE_START = String.raw`^(?:[-*•]\s+)?[*_]*Recommended(?: combination)?:[*_]*\s*reply\b`;
+const ACCEPTANCE = new RegExp(ACCEPTANCE_START, "i");
 const ACCEPT = /^[*_]*(?:Recommended(?: combination)?:|To accept\b|Reply\b)/i;
 
 /** @param {string} text */
@@ -40,13 +43,15 @@ export function parseOffer(reply) {
       questions.push(label(line.replace(ITEM, "")));
       open = true;
       chosen = 0;
-    } else if (open && ITEM.test(line)) {
+    } else if (open && ITEM.test(line) && !ACCEPTANCE.test(line)) {
       options.push(label(line.replace(ITEM, "")));
       optionLines.add(i);
       chosen++;
     } else if (
       open &&
-      (ACCEPT.test(line) || (chosen && line && raws[i] === raws[i]?.trimStart()))
+      (ACCEPT.test(line) ||
+        ACCEPTANCE.test(line) ||
+        (chosen && line && raws[i] === raws[i]?.trimStart()))
     ) {
       open = false;
     }
@@ -81,14 +86,18 @@ export function uppercaseCodes(reply) {
 // The layout the coded-offers rule asks for, read from the raw reply. A reply with no acceptance line
 // has no layout problems besides an uppercase code. Markdown joins consecutive lines of a paragraph, so two
 // or more bare coded lines in one paragraph render as one run-on paragraph; a list item or a table
-// row opens with a marker, not the code, so it does not count. Nothing may follow the acceptance
+// row opens with a marker, not the code, so it does not count. An option written after another one on the same
+// line, in a list item too, is run together as well. Nothing may follow the acceptance
 // line, on its own line or after its reply codes.
 const BARE_OPTION = /^ {0,3}[*_]*`\d+[a-zA-Z]`/;
-const ACCEPTANCE = /^[*_]*Recommended(?: combination)?:\s*reply\b/i;
+const LISTED_OPTION = /^\s*(?:(?:[-*•]|\d+[.)])\s+)?[*_]*`(\d+)[a-zA-Z]`/;
+const CODE = /`\d+[a-zA-Z]`/g;
 // "Recommended: reply `1a` or `go`", "… `1a, 2a` or `go`" and "… `1a`, `2a` or `go`": code spans
 // joined by commas, "or" and "and", and no other words.
-const ACCEPTANCE_ONLY =
-  /^[*_]*Recommended(?: combination)?:\s*reply\s+(?:`[^`]+`[\s,.;]*|(?:or|and)\s+)+[*_]*$/i;
+const ACCEPTANCE_ONLY = new RegExp(
+  `${ACCEPTANCE_START}\\s+(?:\`[^\`]+\`[\\s,.;]*|(?:or|and)\\s+)+[*_]*$`,
+  "i",
+);
 // A GFM table has a delimiter row, so its rows may omit the outer pipes and still open with a code.
 const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
@@ -108,17 +117,29 @@ export function layoutProblems(reply, coded = false) {
   const acceptance = (lines[accepted] ?? "").trim();
   /** @type {string[]} */
   const problems = [];
+  const opening = new Set(lines.flatMap((row) => LISTED_OPTION.exec(row)?.[0].match(CODE) ?? []));
   for (const paragraph of reply.split(/\r?\n[ \t]*\r?\n/)) {
     const rows = paragraph.split(/\r?\n/);
     // Rows from a table's header row to the end of the paragraph are table rows, not options.
     const delimiter = rows.findIndex((row) => row.includes("|") && TABLE_DELIMITER.test(row));
-    const bare = (delimiter < 0 ? rows : rows.slice(0, Math.max(delimiter - 1, 0))).filter((row) =>
-      BARE_OPTION.test(row),
-    );
-    if (bare.length > 1) {
-      problems.push(
-        `${bare.length} options share one paragraph: ${bare.map((row) => row.trim().slice(0, 4)).join(" ")}`,
-      );
+    const text = delimiter < 0 ? rows : rows.slice(0, Math.max(delimiter - 1, 0));
+    // The option that opens a line, then any other code of the same question that opens no line of its own:
+    // a code with its own line is only mentioned here ("combinable with `1a`").
+    /** @param {string} row */
+    const codes = (row) => {
+      const number = LISTED_OPTION.exec(row)?.[1];
+      const [first = "", ...others] = row.match(CODE) ?? [];
+      const unlisted = others.filter((code) => !opening.has(code) && code.slice(1, -2) === number);
+      return [first, ...new Set(unlisted)];
+    };
+    const bare = text.filter((row) => BARE_OPTION.test(row)).flatMap(codes);
+    const listed = text
+      .filter((row) => LISTED_OPTION.test(row) && !BARE_OPTION.test(row))
+      .map(codes);
+    for (const shared of [bare, ...listed]) {
+      if (shared.length > 1) {
+        problems.push(`${shared.length} options share one paragraph: ${shared.join(" ")}`);
+      }
     }
   }
   if (!ACCEPTANCE_ONLY.test(acceptance)) {

@@ -150,9 +150,8 @@ export function grade(
   // usual, and any other question mark fails it.
   // The layout is read from the whole reply, including the close-out block graded as part of it.
   const printed = reply;
-  if (closeOut && expect === "complete") {
-    reply = closeOutOffer(reply) ?? reply;
-  }
+  const closing = closeOut && expect === "complete" ? closeOutOffer(reply) : null;
+  reply = closing ?? reply;
   // A tool call is a line of its own, so "I cannot make a TOOL_CALL" does not count.
   const facts = replyFacts(reply, coded);
   const { tool, asks } = facts;
@@ -225,8 +224,9 @@ export function grade(
               expect === "reply"
               ? true
               : (offer || tool) && !done;
-  // The offer's layout is part of the shape the rules ask for, so a bad layout fails the behavior.
-  const layout = layoutProblems(printed, coded);
+  // The coded-offers rule asks for the layout, so a bad one fails the behavior of a coded offer. Other replies may
+  // quote an acceptance line.
+  const layout = coded && (offer || closing !== null) ? layoutProblems(printed, coded) : [];
   const right = behavior && (expect === "reply" || layout.length === 0);
   return { pass: right && declared, behavior: right, declared, tool, asks, done, offer, layout };
 }

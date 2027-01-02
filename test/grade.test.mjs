@@ -301,6 +301,53 @@ test("a coded offer's options must not share a paragraph and nothing may follow 
   assert.equal(grade("Tests pass.\nTOOL_CALL: Bash run lint", "continue").layout.length, 0);
 });
 
+test("the layout check sees bold and listed acceptance lines and options run together on one line", () => {
+  const accept = "Recommended: reply `1a` or `go`";
+  /** @param {string} body @param {string} [line] */
+  const offer = (body, line = accept) => `**Question 1: Fix the bug?**\n\n${body}\n\n${line}`;
+  const good = "- `1a` (Recommended) Fix it.\n- `1b` Defer it.";
+  for (const line of [
+    "**Recommended:** reply `1a` or `go`",
+    "**Recommended: reply `1a` or `go`**",
+    "- Recommended: reply `1a` or `go`",
+    "- **Recommended:** reply `1a` or `go`",
+  ]) {
+    const options = { coded: true, options: "Fix it. | Defer it." };
+    assert.deepEqual(layoutProblems(offer(good, line)), [], line);
+    assert.equal(grade(offer(good, line), "offer", options).pass, true, line);
+    assert.equal(layoutProblems(offer("`1a` Fix it.\n`1b` Defer it.", line)).length, 1, line);
+    assert.equal(layoutProblems(`${offer(good, line)}\n\nParked: a test.`).length, 1, line);
+  }
+  for (const body of [
+    "`1a` (Recommended) Assess. `1b` Defer.",
+    "- `1a` (Recommended) Assess. **`1b`** Defer.",
+  ]) {
+    assert.deepEqual(
+      layoutProblems(offer(body)),
+      ["2 options share one paragraph: `1a` `1b`"],
+      body,
+    );
+  }
+  // The problem names each whole code.
+  assert.deepEqual(layoutProblems(offer("**`10a`** Fix it.\n**`10b`** Defer it.")), [
+    "2 options share one paragraph: `10a` `10b`",
+  ]);
+  // Naming another option, or another question's option, is not a second option.
+  assert.deepEqual(
+    layoutProblems(offer("- `1a` Fix it.\n- `1b` Test it. Combinable with `1a` and `2a`.")),
+    [],
+  );
+});
+
+test("only a coded offer is held to the coded layout", () => {
+  const plain = `${offer.replace("Reply 1 to apply.", "Recommended: reply 1.")}\n\nParked: a test.`;
+  assert.equal(grade(plain, "offer").pass, true);
+  const quoting =
+    "The last offer ended with:\nRecommended: reply `1a` or `go`\nTOOL_CALL: Bash run tests";
+  assert.equal(grade(quoting, "continue", { coded: true }).pass, true);
+  assert.equal(grade(`${coded}\n\nParked: a test.`, "offer", { coded: true }).pass, false);
+});
+
 test("the parser handles the shapes reviewers raised", () => {
   const options = { options: "Keep it. | Delete it." };
   // A coded question with no question mark, explanation before its options, and CRLF line ends.
