@@ -627,3 +627,10 @@ test("planPaths keeps the command around an unquoted substitution and reads quot
   assert.deepEqual(plansOf("sed -ni s/a/b/p /x/plans/cur/plan.md"), ["/x/plans/cur/plan.md"]);
   assert.equal(statements("a |& b").flat().length, statements("a | b").flat().length);
 });
+
+test("a claim is blocked while a ledger line's mark cannot be read", () => {
+  const planText = "Owner: A\nStatus: active\n## Ledger\n- [x ] a evidence: b\n- [wip] c\n";
+  const result = decide({ reply: CLAIM, planPath: "/p", planText });
+  assert.equal(result.block, true);
+  assert.match(result.reason ?? "", /1 line\(s\) whose mark is not .*L5 - \[wip\] c/);
+});

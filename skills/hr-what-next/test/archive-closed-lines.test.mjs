@@ -358,3 +358,17 @@ test.skipIf(!Bun.which("flock"))("a caller holding the plan lock can close and a
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain("1 closed item(s) moved");
 });
+
+test("a closed item stays while a line nested under it cannot be read, and one with spaces in its mark moves", () => {
+  const kept = [`- [x] a evidence: b ${old}`, "  - [wip] c", "  1. [ ] d"];
+  const { text, history } = split([
+    "- [ ] open",
+    ...kept,
+    `- [x ] e evidence: f ${old}`,
+    "- [wip] g",
+  ]);
+  for (const line of [...kept, "- [wip] g"]) {
+    expect(text.split("\n")).toContain(line);
+  }
+  expect(history).toBe(`- [x ] e evidence: f ${old} <!-- L9 -->\n`);
+});

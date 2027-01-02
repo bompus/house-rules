@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 /** @typedef {{ conditions: DoneCondition[] } | { error: string }} DoneWhen */
 /** @typedef {{ line: number, mark: Mark, text: string, doneWhen?: DoneWhen }} LedgerItem */
 /** @typedef {{ line: number, text: string, box: boolean }} NarrativeLine */
+/** @typedef {{ line: number, indent: number, text: string }} UnreadLine */
 /**
  * @typedef {object} Plan
  * @property {string | undefined} status
@@ -14,6 +15,7 @@ import { createHash } from "node:crypto";
  * @property {string | undefined} purpose
  * @property {string | undefined} project
  * @property {LedgerItem[]} items
+ * @property {UnreadLine[]} unread ledger lines whose brackets are not one of the four marks
  * @property {string[]} errors
  * @property {NarrativeLine[]} narrative
  */
@@ -24,6 +26,50 @@ export const LEDGER_KIB = 256;
 export const LEDGER_LINE = /(?<![\w#/.-])L(\d{1,6})\b/g;
 /** @type {Record<Mark, string>} */
 export const MARKS = { " ": "open", "~": "deferred", x: "done", "-": "dropped" };
+// A mark may have spaces around it, and empty brackets are an open box: `[x ]` is done, `[]` is open.
+const BOX = /^(\s*)[-*]\s+\[\s*([x~-]?)\s*\]\s+(.*)$/i;
+/**
+ * The ledger item a line starts, or null.
+ * @param {string} line
+ */
+export function readBox(line) {
+  const match = BOX.exec(line);
+  return (
+    match && {
+      indent: (match[1] ?? "").length,
+      mark: /** @type {Mark} */ ((match[2] || " ").toLowerCase()),
+      text: match[3] ?? "",
+    }
+  );
+}
+/** The line with another mark in the brackets that start it. @param {string} line @param {Mark} mark */
+export const withMark = (line, mark) => line.replace(/^(\s*[-*]\s+)\[[^\]]*\]/, `$1[${mark}]`);
+// Any bracket that opens a list item, except a link (`- [text](url)`, `- [text][ref]`).
+const BRACKET = /^(\s*)(?:[-*+]|\d+[.)])\s*\[([^[\]]*)\](?![([])/;
+// A date or a number in the brackets is a log entry or a citation. A plain number in the ledger still counts.
+const DATED = /^\d+[-/:.]/;
+const NUMBER = /^\d+$/;
+// A word that says the line is finished. Outside the ledger it hides no work; in the ledger it still needs a real mark.
+const FINISHED = /^(?:done|completed?|closed|dropped|cancell?ed|won['’]?t[ -]do)\b/i;
+/**
+ * The brackets of a list line that is not an item readBox reads, such as `- [wip] x`, `1. [ ] x` or `- [ ]x`. Null for
+ * other lines, and for one marked done or dropped, which hides no work.
+ * @param {string} line @param {boolean} inLedger
+ */
+function unreadBox(line, inLedger) {
+  const match = BRACKET.exec(line);
+  const label = (match?.[2] ?? "").trim();
+  if (
+    !match ||
+    readBox(line) ||
+    /^[x-]$/i.test(label) ||
+    DATED.test(label) ||
+    (!inLedger && (NUMBER.test(label) || FINISHED.test(label)))
+  ) {
+    return null;
+  }
+  return { indent: (match[1] ?? "").length, open: label === "" || label === "~" };
+}
 /** @type {Partial<Record<Mark, [field: string, meaning: string]>>} */
 const REQUIRED = {
   "~": ["trigger", "a trigger"],
@@ -228,13 +274,18 @@ export function parsePlan(text) {
   }
   /** @type {LedgerItem[]} */
   const items = [];
+  /** @type {UnreadLine[]} */
+  const unread = [];
   for (let i = start + 1; start >= 0 && i < end; i++) {
     const line = lines[i] ?? "";
-    const match = line.match(/^\s*[-*]\s+\[([ x~-])\]\s+(.*)$/i);
+    const box = readBox(line);
+    const odd = unreadBox(line, true);
     const last = items.at(-1);
-    if (match) {
-      const mark = /** @type {Mark} */ ((match[1] ?? "").toLowerCase());
-      items.push({ line: i + 1, mark, text: match[2] ?? "" });
+    if (odd) {
+      unread.push({ line: i + 1, indent: odd.indent, text: line.trim() });
+    }
+    if (box) {
+      items.push({ line: i + 1, mark: box.mark, text: box.text });
     } else if (last && /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line)) {
       last.text += ` ${line.trim()}`;
     }
@@ -266,20 +317,17 @@ export function parsePlan(text) {
       return;
     }
     const inLedger = start >= 0 && i > start && i < end;
-    if (
-      !fenced &&
-      !inLedger &&
-      i > 0 &&
-      (NARRATIVE.test(line) || PROSE_MARKER.test(line) || /^\s*[-*]\s+\[[ ~]\]/.test(line))
-    ) {
-      narrative.push({
-        line: i + 1,
-        text: line.trim(),
-        box: /^\s*[-*]\s+\[[ ~]\]/.test(line),
-      });
+    if (fenced || inLedger || i === 0) {
+      return;
+    }
+    const mark = readBox(line)?.mark;
+    const odd = unreadBox(line, false);
+    const box = mark === " " || mark === "~" || odd?.open === true;
+    if (box || odd || NARRATIVE.test(line) || PROSE_MARKER.test(line)) {
+      narrative.push({ line: i + 1, text: line.trim(), box });
     }
   });
-  return { status, owner, purpose, project, items, errors, narrative };
+  return { status, owner, purpose, project, items, unread, errors, narrative };
 }
 
 /** @param {string} text */
@@ -299,6 +347,7 @@ export function planSnapshot(planText) {
         ...item,
         recheck: recheckField(item.text).written,
       })),
+    unread: plan.unread.map(({ line, text }) => ({ line, text })),
   };
 }
 

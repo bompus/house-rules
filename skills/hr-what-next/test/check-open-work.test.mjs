@@ -1385,3 +1385,27 @@ test.skipIf(process.platform === "win32")("runs when started through a symlink",
   expect(run.status).toBe(2);
   expect(JSON.parse(run.stdout).open).toHaveLength(1);
 });
+
+test("a ledger line whose mark cannot be read is a finding, so the result is not nothing open", () => {
+  const { plan } = setup({
+    status: "completed",
+    ledger: ["- [x ] a: shipped - evidence: x", "- [wip] b", "1. [ ] c"],
+    extra: "## Notes\n- [parked] d\n",
+  });
+  const { code, report } = check(plan, "--archive");
+  expect(code).toBe(2);
+  expect(report.errors).toEqual([]);
+  expect(report.open).toEqual([]);
+  expect(report.findings).toEqual([
+    expect.stringContaining("has a mark that cannot be read: - [wip] b"),
+    expect.stringContaining("has a mark that cannot be read: 1. [ ] c"),
+  ]);
+  expect(report.warnings).toEqual([expect.stringContaining("outside the ledger: - [parked] d")]);
+  expect(existsSync(plan)).toBe(true);
+});
+
+test("a close-out is not due while a ledger line cannot be read", () => {
+  const deferred = "- [~] a: later trigger: a release";
+  expect(check(setup({ ledger: [deferred] }).plan).report.closeOutDue).toBe(true);
+  expect(check(setup({ ledger: [deferred, "- [wip] b"] }).plan).report.closeOutDue).toBe(false);
+});

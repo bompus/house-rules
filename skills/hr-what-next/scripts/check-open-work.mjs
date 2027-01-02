@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Lists open work before claiming "nothing remains" or archiving a plan. See ../SKILL.md and plan-files.
 // Exit 0: nothing open; 1: invalid input; 2: open work remains or archiving refused. An open or deferred box
-// outside the `## Ledger` section is a finding, so it also exits 2.
+// outside the `## Ledger` section is a finding, so it also exits 2. So is a ledger line whose mark cannot be read, such
+// as `- [wip]` or `1. [ ]`: it may be open work. Outside the ledger, a line such as `- [wip]` warns.
 // "awaiting your yes/no" lists the deferred items whose trigger is only the user's own action
 // ("user selects", "user's decision", "user asks for the backlog"): they were deferred, not decided,
 // so the user still owes a yes, a no or a trigger other than their own. The match is a heuristic on the
@@ -745,6 +746,7 @@ async function run(options) {
   // A pause the user chose stands: it is not asked again.
   report.closeOutDue =
     open.length > 0 &&
+    !plan.unread.length &&
     open.every((item) => item.mark === "~") &&
     !TERMINAL_STATUS.test(plan.status ?? "") &&
     !(PAUSED_STATUS.test(plan.status ?? "") && pauseRecorded);
@@ -790,6 +792,11 @@ async function run(options) {
       "no `Purpose:` line in the first 40 lines (the session's purpose, one sentence)",
     );
   }
+  const unread = plan.unread.map(
+    (line) =>
+      `L${line.line} has a mark that cannot be read: ${clip(line.text, 70)} (write it as \`- [ ]\`, \`- [~]\`, \`- [x]\` or \`- [-]\`)`,
+  );
+  capped(report.findings, unread, "ledger line(s) with a mark that cannot be read");
   // An open or deferred box outside the ledger is a lost item, so each is a finding and the result is not
   // "nothing open". Prose labels such as "Deferred:" are warnings, listed up to five, with a count of the
   // rest. Lines stay in file order.

@@ -17,7 +17,7 @@
 import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parsePlan } from "./plan-ledger.mjs";
+import { parsePlan, withMark } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
 /**
@@ -164,7 +164,7 @@ export function closeLine(text, options) {
   }
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
-  const { items } = parsePlan(text);
+  const { items, unread } = parsePlan(text);
   const mark = options.drop ? "-" : "x";
   const label = options.drop ? "by" : "evidence";
   const note = options.drop
@@ -177,7 +177,11 @@ export function closeLine(text, options) {
   if (options.line) {
     item = items.find((candidate) => candidate.line === Number(options.line));
     if (!item) {
-      throw new Error(`L${options.line} is not a ledger item`);
+      throw new Error(
+        unread.some((candidate) => candidate.line === Number(options.line))
+          ? `L${options.line} has a mark that cannot be read; write it as \`- [ ] ...\` first`
+          : `L${options.line} is not a ledger item`,
+      );
     }
   } else {
     const match = /** @type {string} */ (options.match);
@@ -221,7 +225,7 @@ export function closeLine(text, options) {
   ) {
     last++;
   }
-  lines[item.line - 1] = (lines[item.line - 1] ?? "").replace(/\[[ ~]\]/, `[${mark}]`);
+  lines[item.line - 1] = withMark(lines[item.line - 1] ?? "", mark);
   const stamp = `${options.drop ? "dropped" : "closed"} ${options.time ?? localTime()}`;
   lines[last] = `${(lines[last] ?? "").trimEnd()} … ${label}: ${note} (${stamp})`;
   return {

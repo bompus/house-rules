@@ -297,3 +297,15 @@ test("--expect closes the line only while it still reads as the caller saw it", 
   expect(same.status).toBe(0);
   expect(lines(plan)[5]).toContain("- [x] a:  wait for the release … evidence: shipped");
 });
+
+test("closing replaces only the brackets that start the line, with or without spaces in them", () => {
+  const plan = setup(["- [] a [ ] b", "- [ ~ ] c trigger: d", "- [wip] e"]);
+  expect(close(plan, "--line", "6", "--evidence", "f").status).toBe(0);
+  expect(close(plan, "--match", "c trigger", "--evidence", "g").status).toBe(0);
+  expect(lines(plan)[5]).toStartWith("- [x] a [ ] b … evidence: f (");
+  expect(lines(plan)[6]).toStartWith("- [x] c trigger: d … evidence: g (");
+  const refused = close(plan, "--line", "8", "--evidence", "h");
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain("L8 has a mark that cannot be read");
+  expect(lines(plan)[7]).toBe("- [wip] e");
+});

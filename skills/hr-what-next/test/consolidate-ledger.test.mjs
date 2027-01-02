@@ -92,11 +92,13 @@ test("chunk writes a snapshot and splits the open and deferred lines by count an
     "  wrapped on a second line",
     "- [-] five by: Alice",
     "- [ ] six",
+    "- [wip] seven",
   ]);
   const outdir = join(root, "out");
   const run = consolidate(process.env, "chunk", plan, outdir, "--lines", "2");
   expect(run.status).toBe(0);
   expect(run.stdout).toContain("4 open or deferred line(s) in 2 chunk(s)");
+  expect(run.stdout).toContain("not in any chunk, because the mark cannot be read: L13");
   expect(readFileSync(join(outdir, "plan.snapshot.md"), "utf8")).toBe(readFileSync(plan, "utf8"));
   expect(lines(join(outdir, "chunk-01.txt"))).toEqual([
     "L6\t- [ ] one",

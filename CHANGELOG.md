@@ -20,6 +20,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - The handoff check counts checklist lines written as `- []`, `- [wip]` or `- [ ]x`, which it used to skip while it reported complete coverage.
 - The handoff check ignores examples in code blocks and numbered citations, and it accepts a plan kept as JSON.
 - The command `setup` prints after a save runs on Windows under the default script policy, and it always applies the configuration you just saved.
+- The open-work check reads `[x ]` as done and `[]` as open, and it reports a plan line with another mark, such as `[wip]`, which it used to skip.
 - A personal rule can target a section whose heading starts and ends with quoted words.
 
 ## 0.37.0 - 2027-01-01

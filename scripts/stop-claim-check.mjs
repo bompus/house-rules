@@ -819,18 +819,21 @@ export function decide({ reply, planPath, planText }) {
   if (snapshot.errors.length) {
     return { block: false, note: `${planPath} does not parse: ${snapshot.errors[0]}` };
   }
-  if (snapshot.openItems.length === 0) {
+  if (snapshot.openItems.length === 0 && snapshot.unread.length === 0) {
     return { block: false };
   }
-  const first = snapshot.openItems
+  const first = [...snapshot.openItems, ...snapshot.unread]
     .slice(0, 3)
     .map((item) => `L${item.line} ${item.text.replace(/\s+/g, " ").slice(0, 80)}`)
     .join("; ");
+  const unread = snapshot.unread.length
+    ? ` and ${snapshot.unread.length} line(s) whose mark is not [ ], [~], [x] or [-]`
+    : "";
   return {
     block: true,
     reason:
       `Your reply says nothing is left or the session is complete, but the plan ${planPath} still has ` +
-      `${snapshot.openItems.length} open or deferred item(s) (${first}). Reconcile the plan, then say what ` +
+      `${snapshot.openItems.length} open or deferred item(s)${unread} (${first}). Reconcile the plan, then say what ` +
       "is unfinished and what each item waits on. Do not claim completion until the open-work check is empty.",
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { planSnapshot, recheckField } from "../scripts/plan-ledger.mjs";
+import { parsePlan, planSnapshot, recheckField } from "../scripts/plan-ledger.mjs";
 
 test("the re-check field is the first one outside a code span, by whole name, with its value as typed", () => {
   const dates = (/** @type {string} */ text) => recheckField(text);
@@ -92,4 +92,94 @@ test("the plan snapshot records the same re-check field the hook and the checker
   ].join("\n");
   const recheck = planSnapshot(plan).openItems.map((item) => item.recheck);
   expect(recheck).toEqual(["2020-01-01", "2099-01-01"]);
+});
+
+/** @param {string[]} ledger @param {string[]} [after] */
+const planOf = (ledger, after = []) =>
+  parsePlan(
+    ["Owner: A", "Status: active", "## Ledger", ...ledger, "", "## Notes", ...after].join("\n"),
+  );
+
+test("a mark with spaces around it is that mark, and empty brackets are an open box", () => {
+  const { items, unread, errors } = planOf([
+    "- [x ] a evidence: #1",
+    "- [ X] b evidence: #2",
+    "- [] c",
+    "- [  ] d",
+    "* [ ~ ] e trigger: f",
+    "- [- ] g by: h",
+  ]);
+  expect(items.map(({ mark, text }) => mark + text)).toEqual([
+    "xa evidence: #1",
+    "xb evidence: #2",
+    " c",
+    " d",
+    "~e trigger: f",
+    "-g by: h",
+  ]);
+  expect(unread).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a ledger line with any other brackets is unread, unless it is a link, a dated entry or marked closed", () => {
+  const odd = [
+    "- [wip] a",
+    "- [done] l",
+    "- [parked] b",
+    "- [?] c",
+    "- [⏸️] d",
+    "- [ ]e",
+    "-[ ] f",
+    "+ [ ] g",
+    "1. [ ] h",
+    "  2) [~] i",
+    "- [7] j",
+    "- [ ]",
+  ];
+  const plain = [
+    "- [text](https://example.com)",
+    "- [text][ref]",
+    "- [2026-11-19T00:39Z] k",
+    "- [x]l",
+    "1. [x] m",
+    "- note [wip]",
+    "- n",
+  ];
+  const { items, unread } = planOf(["- [ ] real", ...odd, ...plain]);
+  expect(items).toHaveLength(1);
+  expect(unread.map(({ line, text }) => [line, text])).toEqual(
+    odd.map((line, index) => [5 + index, line.trim()]),
+  );
+});
+
+test("outside the ledger an open box is a lost item and another mark is a note", () => {
+  const { narrative, unread } = planOf(
+    ["- [ ] real"],
+    [
+      "- [] a",
+      "1. [ ] b",
+      "- [x ] c",
+      "- [wip] d",
+      "- [1] Paper",
+      "- [2026-11-19] e",
+      "- [done, #5] f",
+      "- [won't do] g",
+      "- [not done] h",
+    ],
+  );
+  expect(unread).toEqual([]);
+  expect(narrative.map(({ text, box }) => [text, box])).toEqual([
+    ["- [] a", true],
+    ["1. [ ] b", true],
+    ["- [wip] d", false],
+    ["- [not done] h", false],
+  ]);
+});
+
+test("the plan snapshot lists the unread lines", () => {
+  const plan = "Owner: A\nStatus: active\n## Ledger\n- [x] a evidence: b\n- [wip] c\n";
+  expect(planSnapshot(plan)).toMatchObject({
+    openItems: [],
+    unread: [{ line: 5, text: "- [wip] c" }],
+  });
 });

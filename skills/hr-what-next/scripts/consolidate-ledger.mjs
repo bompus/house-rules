@@ -132,7 +132,8 @@ function chunk(planPath, outdir, { lines, bytes, force }) {
     rmSync(join(outdir, name));
   }
   copyFileSync(planPath, snapshot);
-  const rows = openItems(readFileSync(snapshot, "utf8")).map(chunkRow);
+  const planText = readFileSync(snapshot, "utf8");
+  const rows = openItems(planText).map(chunkRow);
   /** @type {string[][]} */
   const chunks = [];
   let current = /** @type {string[]} */ ([]);
@@ -154,7 +155,11 @@ function chunk(planPath, outdir, { lines, bytes, force }) {
     const name = `chunk-${String(index + 1).padStart(2, "0")}.txt`;
     writeFileSync(join(outdir, name), `${rowsOfChunk.join("\n")}\n`);
   });
-  return `${rows.length} open or deferred line(s) in ${chunks.length} chunk(s); snapshot ${snapshot}`;
+  const { unread } = parsePlan(planText);
+  const left = unread.length
+    ? `; not in any chunk, because the mark cannot be read: ${unread.map(({ line }) => `L${line}`).join(", ")}`
+    : "";
+  return `${rows.length} open or deferred line(s) in ${chunks.length} chunk(s); snapshot ${snapshot}${left}`;
 }
 
 /**

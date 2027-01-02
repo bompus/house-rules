@@ -4,7 +4,7 @@
 // close-ledger-line.mjs runs this after each close. It does nothing while the plan is --min-bytes (256 KiB) or smaller.
 // A done or dropped item moves when the stamp close-ledger-line.mjs wrote at its end is more than 7 days old. An item
 // without that stamp stays, because its closing date is unknown; --all-closed moves those too, whatever their date.
-// These always stay: open and deferred items, a closed item with an open or deferred item nested under it, and a closed
+// These always stay: open and deferred items, a closed item with an open, deferred or unreadable line nested under it, and a closed
 // item that decides what check-open-work.mjs says about the rest of the plan (nextNeeded): an answer to an open item's
 // offer, what happened to the other options of an answered offer that stays, or the choice that keeps a paused plan
 // paused. So does the last closed item when no other item would be left, because a ledger without items is invalid.
@@ -52,6 +52,7 @@ import {
   LEDGER_LINE,
   parsePlan,
   planSnapshot,
+  readBox,
 } from "./plan-ledger.mjs";
 
 /** @typedef {import("./plan-ledger.mjs").LedgerItem} LedgerItem */
@@ -60,7 +61,6 @@ import {
 const KEEP_DAYS = 7;
 const usage =
   "usage: archive-closed-lines.mjs <plan.md> [--all-closed] [--include-checked] [--min-bytes <n>] [--dry-run]";
-const BOX = /^(\s*)[-*]\s+\[([ x~-])\]\s/i;
 const POINTER = /^- (?:\[~\] )?LEDGER-HISTORY-ARCHIVED:/;
 // Only the stamp close-ledger-line.mjs writes, at the very end of the item. A date anywhere else may belong to
 // something the item mentions, such as a pull request.
@@ -73,7 +73,7 @@ const localDay = (date) => date.toLocaleDateString("sv");
  * @param {string[]} lines @param {number} at */
 function blockEnd(lines, at) {
   let end = at + 1;
-  while (end < lines.length && !BOX.test(lines[end] ?? "") && /^(?:\s|$)/.test(lines[end] ?? "")) {
+  while (end < lines.length && !readBox(lines[end] ?? "") && /^(?:\s|$)/.test(lines[end] ?? "")) {
     end++;
   }
   return end;
@@ -200,15 +200,22 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
       .slice(start + 1, end)
       .filter((line) => /^\s{2,}\S/.test(line) && !/^\s*[-*]\s/.test(line))
       .map((line) => ` ${line.trim()}`);
-    const whole = (lines[start] ?? "").replace(BOX, "").trimStart() + joined.join("");
-    const indent = BOX.exec(lines[start] ?? "")?.[1]?.length ?? 0;
+    const whole = (readBox(lines[start] ?? "")?.text ?? "") + joined.join("");
+    const indent = readBox(lines[start] ?? "")?.indent ?? 0;
+    // The item and everything nested under it end at the next item that is not indented further.
+    let next = Infinity;
     let holdsOpen = false;
     for (const child of items.slice(index + 1)) {
-      if ((BOX.exec(lines[child.line - 1] ?? "")?.[1]?.length ?? 0) <= indent) {
+      if ((readBox(lines[child.line - 1] ?? "")?.indent ?? 0) <= indent) {
+        next = child.line;
         break;
       }
       holdsOpen ||= child.mark === " " || child.mark === "~";
     }
+    // A line whose mark cannot be read may be open work, so it does not leave with the item above it.
+    holdsOpen ||= parsed.unread.some(
+      (line) => line.line > item.line && line.line < next && line.indent > indent,
+    );
     if (
       holdsOpen ||
       whole !== item.text ||
@@ -273,6 +280,10 @@ export function archiveText(text, { today, allClosed, includeChecked = false, hi
     );
   if (open(result) !== open(text)) {
     throw new Error("moving the closed lines would change an open or deferred item");
+  }
+  const marks = JSON.stringify(parsed.unread.map(({ line }) => line));
+  if (JSON.stringify(planSnapshot(result).unread.map(({ line }) => line)) !== marks) {
+    throw new Error("moving the closed lines would move a line whose mark cannot be read");
   }
   const gone = new Set(includeChecked ? moved.map(({ line }) => `L${line}`) : []);
   const expected = parsed.errors.filter((error) => !gone.has(error.split(":")[0] ?? ""));
