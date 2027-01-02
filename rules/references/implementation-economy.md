@@ -339,12 +339,22 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   command without the retry options in a loop with a fixed number of attempts
   and a pause between them. Leave out `--compressed`: before 8.24.0 a resumed
   compressed download can end cut short with exit status 0.
+  - Use one connection by default, also for a large file. Use parallel
+    connections for one file only when a reconnected single connection stays
+    far below the line's speed.
+  - For Hugging Face, use `hf download` for a whole repository, several files by
+    pattern, a pinned revision or a gated model. For one large file, this
+    command is about as fast and resumes; do not count on a stopped `hf download` to
+    resume.
   - When a running download has no floor, stop it by its recorded PID, wait for
     it to exit, then resume the same file with this command. Never let two
     processes write one file.
-  - Before renaming the file, check its size and published hash, or its
-    format's header when no hash is published. A resumed file can mix two
-    versions when the server replaced it meanwhile.
+  - Before renaming the file, check its size and published hash. A resumed file
+    can mix two versions when the server replaced it meanwhile, and the size
+    and header can still look right. When no hash is published, check that the
+    `ETag` or `Last-Modified` header is the same before the first attempt and
+    after the last, and run the format's full integrity test when it has one
+    (`gzip -t`, `zstd -t`, `unzip -t`), else check its header.
   - Start a second full copy only when the server does not support resuming,
     and after checking the free disk space.
 
