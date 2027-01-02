@@ -12,12 +12,14 @@ developer experience and agent experience. Keep every gain proven by
 measurements and equivalence checks; never trade away correctness, safety or
 clarity without explicit approval.
 
-**Aim for orders of magnitude.** On every tracked factor, look first for a 100x
-or larger gain and for whole subsystems, formats, services or dependencies to
-remove, then 10x, and only then incremental tuning. Ask what the least possible
-work for this result is and which design would do only that. These sizes direct
-the search and are never a result to claim: report measured gains, and when the
-math rules out 100x, pursue the largest gain it allows.
+**Aim for 1000x.** On every tracked factor, look first for a 1000x gain and for
+whole subsystems, formats, services or dependencies to remove, then 100x, then
+10x, and only then incremental tuning. Work out the limit from the least work
+the result needs, never from the current design. Settle for less than 1000x only
+after showing the numbers that rule it out and trying a design that avoids the
+work altogether. Reaching 100x is not a reason to stop while a larger gap
+remains. These sizes direct the search and are never a result to claim: report
+measured gains.
 
 **Design ceiling-first, on the first pass.** Treat hardware and algorithmic
 ceiling discipline as a design-time gate before writing v1, not a post-hoc
@@ -298,6 +300,14 @@ workload. Run either only when authorized to run experiments, in a scratch copy;
 otherwise describe the experiment in the report. Carry only measured winners
 into Section 4.
 
+**Get independent attempts for the hot paths that matter most.** When experiments
+and delegation are authorized, give about three fresh agents the same starting
+code, goal and checks, each in its own copy, without showing them each other's
+work, an existing fix or the gain you expect. Compare them on checks they did not
+see, then build one change from the best ideas. Do this also for a path that
+already had a large win: start from the code before that win and compare with
+today's. Skip it for ordinary paths, because it takes about three times the work.
+
 Done when every tracked factor appears in the ceiling table with every column
 filled, every proposed change is classified as zero-tradeoff or
 tradeoff-bearing with concrete evidence, and every redesign states its cost,
@@ -344,7 +354,10 @@ Skip this section in report-only runs. When implementation is authorized:
    it reports one. Include inputs that end exactly at, one below and one above each buffer,
    page and batch limit. Vary options and data shape, measure every shape at two
    data sizes, and widen the set of shapes before calling a wave clean: one change
-   held or improved all 29 timed shapes and made an untimed one 45% slower. A
+   held or improved all 29 timed shapes and made an untimed one 45% slower. After
+   a win, check its neighbours: the same operation after updates and deletes, its
+   first and last page, with a filter, and every other place in that code with the
+   same cause. A
    better figure counts only when it answers the same question, with the same
    ranking, completeness and durability; check that for a competitor's figure too.
    Keep the tests, golden outputs and benchmark inputs that judge a change fixed
