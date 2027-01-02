@@ -6,31 +6,26 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 ### Changed
 
-- Code that can repeat a charge or another one-time action reuses one request ID and treats an unclear reply as unknown, and a write that depends on a condition carries it and checks how many rows changed.
-- Agents run affected CI checks locally before each push where possible, batch fixes and flag checks that need a remote runner.
-- Multi-agent guidance prohibits persistent recursive filesystem-polling `monitor` watches to wait on another T3 thread: confirm a wake is arranged first (`delegate_task` completion, a coordinator relay, or the owning thread briefed to `t3_thread_send` this thread), arrange one when none is, and only otherwise use a narrow non-recursive watch on the specific completion marker or manifest or a bounded recheck. External-process monitors stay scoped to the completion marker, manifest or filtered event line rather than recursive scratch directories.
+- An action that must happen only once, such as a charge, reuses one request ID, and an unclear reply counts as unknown, not failed. A write that depends on a condition carries the condition and checks how many rows changed.
+- Agents run the affected CI checks locally before each push where possible, batch fixes and report what only remote CI can check.
+- When stuck, agents search saved records first, and they save a reusable fix as soon as they find it.
+- To wait for another T3 Code thread, agents arrange a wake-up message instead of watching a whole folder tree.
 - `hr-diagnosing-bugs` aims each fix at every way the code can cause that kind of failure, not only the reported case, and reports any case that still fails.
-- `hr-perf-simplify` compares at least three designs before building. Where experiments are authorized and possible, it prototypes the best two, and it builds or measures the largest remaining idea before stopping instead of only mentioning it.
-- `hr-perf-simplify` looks first for a 1000x gain and goes past it where the work allows, asks for independent attempts on the most important hot paths, and checks the neighbours of each win: after updates and deletes, first and last page, with a filter, and the same cause elsewhere.
-- `hr-perf-simplify` picks each block's codec by measured encoded size under existing codecs, sizes blocks on disk and access cost together, triggers maintenance on live ratio with capped maintenance I/O, separates large values from handles, and publishes hash-chained redundant generations.
-- `hr-perf-simplify` skips blocks with per-block zonemaps and sparse marks, loads partitioned bloom filters on demand, and pins readers to generations during background merges.
-- `hr-perf-simplify` caps parallel waves by in-flight bytes, checks feasibility before pinning lazy state and proves cheap paths are cheapest before optimizing them, keeps instruction, latency, memory and disk metrics separate, tests durable-state crash safety by deterministic simulation with fault injection, runs the exact CI invocation locally, and audits workflow triggers and stress-harness portability.
-- `hr-perf-simplify` states the deployment constraint an imported pattern violates (embedded, memory-mapped, WASM or zero-dependency) when rejecting it, not only the verdict.
-- `hr-rust` packs hot-path structs (`OnceCell<Box<T>>` over `Option<T>` plus a separate length) when smaller on the measured instruction gate, and keeps invariant-linked fields private behind accessors and mutators so derived flags cannot desync from their constraints.
-- `hr-perf-simplify` also shares verified findings live, queue-mode, with peer threads working the same domain at their terminal measured state (figures, exact repro, and what did not work), beside its automatic propagation into shared skills; `hr-rust`'s propagation note carries the same live-sharing path.
-- `hr-perf-simplify` frames before/after visuals against the previously released version as well as the pre-change tree, diffs bench results release-over-release into a per-release delta summary shown to the owner, names variance waivers and regressed-row ceilings instead of passing silently, and makes baseline-versus-release rows part of the first metric-affecting change when no release or harness exists yet.
-- `hr-perf-simplify` shows absolute values with units (before -> after), the delta, and the delta % in every metric visual—never a percentage alone—for every metric family reported, including the per-release delta summary.
-- `hr-test-audit` turns a fixed bug into a generated-input property test when the failure class fits (the project framework stays the project's), and hunts implicit invariants the code relies on with counterexample attempts.
-- `hr-audit-choices` ledger entries name the principle that shaped each choice and the alternative it ruled out, where a real principle did the shaping.
-- `hr-perf-simplify` peer shares name their recipients in the header and go one direct queue send per recipient (never assuming hub fan-out), recipients ack briefly (possibly riding their next terminal `done:` naming the batch), senders track an open item with a `recheck:` date in their own ledger and re-send once after the recipient's terminal boundary or that date, and the coordinator records the batch, recipients and acks on its coordinating ledger line; the relay reference carries the same peer-share exception to the no-reply `informs` rule.
-- `hr-better-accessibility`, `hr-better-layout` and `hr-better-typography` updated to upstream `jakubkrehel/skills` `46f3c57`: an invalid field keeps its error color while focused, repeated actions in their own table column need no border, and text width starts at `55ch`.
+- `hr-perf-simplify` looks for a 1000x gain first. It compares at least three designs, and where experiments are allowed it prototypes the biggest remaining idea before it stops.
+- `hr-perf-simplify` checks the cases around each win: after updates and deletes, the first and last page, with a filter, and other code with the same cause.
+- `hr-perf-simplify` reports every metric with both values, the difference and the percentage, compared with the last released version too.
+- `hr-perf-simplify` has more patterns for storage formats, background maintenance, parallel work and crash tests.
+- `hr-perf-simplify` shares measured findings with other active threads that work on the same kind of problem.
+- `hr-benchmarking` counts instructions by default for CPU-bound native and library code, and says where that does not help.
+- `hr-rust` packs often-used structs when that measures smaller, and keeps fields that depend on each other private.
+- `hr-test-audit` turns a fixed bug into a test over generated inputs where that fits, and looks for unstated assumptions.
 - `hr-tdd` and `hr-test-audit` ask that a mock behave only in ways the real dependency can.
-- `hr-benchmarking` makes counting instructions the default for CPU-bound native and library code, says where not to use it and what to record beside it at each release.
-- When stuck, agents search saved records before anything else, and they save a reusable fix as soon as they find it instead of at closeout.
+- `hr-audit-choices` names the principle behind a choice and the alternative it ruled out.
+- `hr-better-accessibility`, `hr-better-layout` and `hr-better-typography` follow newer upstream advice: an invalid field keeps its error color while focused, repeated actions in their own table column need no border, and text width starts at `55ch`.
 
 ### Fixed
 
-- **Security:** `hr-pr-followup` `merge-pr.sh --explain` no longer installs dependencies or runs the `package.json` check of a pull request from a fork or with open review feedback.
+- **Security:** `hr-pr-followup`'s `merge-pr.sh --explain` no longer installs dependencies or runs the check of a pull request from a fork or with open review feedback.
 - The `hr-pr-followup` landing check keeps counting an answer to findings in a review's summary after later pushes, and a refusal prints the comment to post.
 - `hr-agent-guidance-audit`'s link check reads headings, anchors and links written as HTML, whatever their quotes and attributes.
 

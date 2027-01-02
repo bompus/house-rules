@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const npm = process.env.npm_execpath;
 assert(npm, "Run this check with npm run check:package");
+// `bun run` names Bun here, which is no script for Node.
+const [npmFile, npmScript] = /\.[cm]?js$/.test(npm) ? [process.execPath, [npm]] : ["npm", []];
 const scratch = mkdtempSync(
   join(process.env.HOUSE_RULES_TEST_TMP ?? tmpdir(), "house-rules-package-"),
 );
@@ -30,8 +32,8 @@ const run = (file, args, cwd = root) => execFileSync(file, args, { cwd, encoding
 try {
   /** @type {[{ filename: string, version: string, integrity: string, files: { path: string }[] }]} */
   const [packed] = JSON.parse(
-    run(process.execPath, [
-      npm,
+    run(npmFile, [
+      ...npmScript,
       "pack",
       "--json",
       "--ignore-scripts",
@@ -72,8 +74,8 @@ try {
     );
   }
   const prefix = join(scratch, "installed");
-  run(process.execPath, [
-    npm,
+  run(npmFile, [
+    ...npmScript,
     "install",
     "--prefix",
     prefix,
