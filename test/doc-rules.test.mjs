@@ -1,4 +1,4 @@
-// Checks five guidance-text rules: prose-block length ceilings across shipped skills (to catch
+// Checks five guidance-text rules: prose-block length ceilings across rules and skills (to catch
 // stacked additions that should be rewritten in place), dated wording outside explicit logs,
 // changelog phrasing in rules and skills, performance figures in microseconds, and the search goal that
 // delegated reviewers share with hr-code-review.
@@ -16,6 +16,10 @@ const BLOCK_CEILING = 900;
 // Existing longer blocks grandfathered per file. Split any new long block rather than adding one here.
 /** @type {Record<string, number>} */
 const FILE_CEILINGS = {
+  "rules/core.md": 1460,
+  "rules/modifiers/coded-offers.md": 1090,
+  "rules/modifiers/effort-estimates.md": 910,
+  "rules/references/multi-agent.md": 950,
   "skills/hr-code-review/SKILL.md": 1650,
   "skills/hr-diagnosing-bugs/SKILL.md": 910,
   "skills/hr-benchmarking/references/tools.md": 1450,
@@ -179,8 +183,9 @@ test("the date rule skips code spans, link targets and fences", () => {
   );
 });
 
-test("no skill text has a prose block over the ceiling beyond the known ones", () => {
-  const over = markdownFiles(join(root, "skills")).flatMap((file) => {
+test("no rule or skill has a prose block over the ceiling beyond the known ones", () => {
+  const files = ["rules", "skills"].flatMap((dir) => markdownFiles(join(root, dir)));
+  const over = files.flatMap((file) => {
     const name = repoPath(file);
     const limit = FILE_CEILINGS[name] ?? BLOCK_CEILING;
     return longBlocks(readFileSync(file, "utf8"), limit).map(
