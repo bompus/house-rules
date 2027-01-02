@@ -18,8 +18,13 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const npm = process.env.npm_execpath;
 assert(npm, "Run this check with npm run check:package");
-// `bun run` names Bun here, which is no script for Node.
-const [npmFile, npmScript] = /\.[cm]?js$/.test(npm) ? [process.execPath, [npm]] : ["npm", []];
+// `bun run` names Bun here, which is no script for Node. Windows cannot start npm.cmd without a
+// shell, so there use the script that Node installs beside itself.
+const npmCli = /\.[cm]?js$/i.test(npm)
+  ? npm
+  : process.platform === "win32" &&
+    join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+const [npmFile, npmScript] = npmCli ? [process.execPath, [npmCli]] : ["npm", []];
 const scratch = mkdtempSync(
   join(process.env.HOUSE_RULES_TEST_TMP ?? tmpdir(), "house-rules-package-"),
 );
