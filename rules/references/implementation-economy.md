@@ -390,7 +390,7 @@ Say which cases you leave out. Add no features.
   affected role × caller/screen path (including framework capability quirks)
   rather than relying solely on synthetic unit tests of the new check.
 
-### Removals and upgrades
+### Removals, versions and upgrades
 
 - Replace rather than wrap. When nothing outside the change depends on the
   old shape (no released interface, stored data or outside caller), update
@@ -410,6 +410,23 @@ Say which cases you leave out. Add no features.
   state cannot be verified. For a file that a web server serves, also search at
   least two weeks of access logs and the known embeds and webhooks: other sites
   can call it without a trace in the repository.
+- For anything new (dependency, tool, driver, runtime), look up the newest stable
+  version, never from memory, and use it unless a named conflict blocks it. Look in the
+  registry or on the project's release page, for each part of a new setup. A version from
+  memory or from a guide's example can be years old.
+  - Parts that must fit together, such as a language, a library and a driver: read
+    what each one supports before installing.
+  - When something does not work with the newest version, go back one version at a
+    time, and only for the part that is blocked. Record what blocked it (its name, its
+    version and the error or the documented limit) and what would reopen the choice.
+  - Stay within the project's minimum release age for packages and a runtime it pins
+    for a recorded reason. Take a pre-release only when the user or the project wants
+    pre-releases.
+  - Comparisons and frozen evaluations keep the versions they name.
+- A newer version is no reason by itself to change what is already in use. Upgrade an
+  existing project as work of its own, with its tests, and a live server only through
+  its deploy rules. The user chooses the time of a driver or system update that needs a
+  restart.
 - Check current official documentation when behavior depends on a version, and
   stay compatible with the versions in use; no blind upgrades. Before landing,
   applying or installing an upgrade of a dependency, toolchain, app, provider
