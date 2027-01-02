@@ -7,6 +7,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 ### Changed
 
 - `hr-perf-simplify` makes the work itself fast before it stores answers, and reports what a cache costs in writes, memory, stale answers and the first call.
+- Agents give a large download a minimum speed, so one that slows to a crawl reconnects and resumes by itself.
 
 ## 0.37.0 - 2027-01-01
 

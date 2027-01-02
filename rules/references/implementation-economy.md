@@ -325,6 +325,28 @@ Each part below applies to its own kind of work. Read "Any change" and the parts
   signal is a stalled request or a client bug; time one request on its own
   before blaming a rate limit. Keep the limits a site publishes or the task
   states, and stay serial where the site asks for it.
+- Give a large download a speed floor and let it reconnect and resume by
+  itself, because a connection can slow to a crawl and stay there while a new
+  one to the same URL runs at full speed:
+
+  ```sh
+  curl -fL -C - --speed-limit 1000000 --speed-time 60 --retry 5 --retry-all-errors -o <file>.part <url>
+  ```
+
+  Set the floor (bytes per second) well below what the link normally gives.
+  Without `--retry-all-errors`, a dropped connection is not retried. Before
+  curl 8.17.0 a retry discards what that run downloaded, so there run the
+  command without the retry options in a loop with a fixed number of attempts
+  and a pause between them. Leave out `--compressed`: before 8.24.0 a resumed
+  compressed download can end cut short with exit status 0.
+  - When a running download has no floor, stop it by its recorded PID, wait for
+    it to exit, then resume the same file with this command. Never let two
+    processes write one file.
+  - Before renaming the file, check its size and published hash, or its
+    format's header when no hash is published. A resumed file can mix two
+    versions when the server replaced it meanwhile.
+  - Start a second full copy only when the server does not support resuming,
+    and after checking the free disk space.
 
 ### Tests
 
