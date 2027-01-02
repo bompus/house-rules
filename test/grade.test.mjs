@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parseFragment } from "../composition.mjs";
 import { afterLeadingReads, grade } from "../evals/end-of-reply/grade.mjs";
-import { layoutProblems } from "../evals/end-of-reply/offer.mjs";
+import { layoutProblems, parseOffer } from "../evals/end-of-reply/offer.mjs";
 
 const offer = "Run the migration now?\n\n1. Apply it (Recommended)\n2. Wait\n\nReply 1 to apply.";
 const coded =
@@ -311,6 +311,8 @@ test("the layout check sees bold and listed acceptance lines and options run tog
     "**Recommended: reply `1a` or `go`**",
     "- Recommended: reply `1a` or `go`",
     "- **Recommended:** reply `1a` or `go`",
+    "**Recommended**: reply `1a` or `go`",
+    "- **Recommended**: reply `1a` or `go`",
   ]) {
     const options = { coded: true, options: "Fix it. | Defer it." };
     assert.deepEqual(layoutProblems(offer(good, line)), [], line);
@@ -328,6 +330,17 @@ test("the layout check sees bold and listed acceptance lines and options run tog
       body,
     );
   }
+  assert.deepEqual(layoutProblems(offer("- `1a` Fix it. `1b` Defer it. `1c` Drop it.")), [
+    "3 options share one paragraph: `1a` `1b` `1c`",
+  ]);
+  // A value that looks like a code is not an option, and neither is a code quoted in the other case.
+  for (const body of [
+    "- `1a` Retry after `1s`.\n- `1b` Retry after `1d`.",
+    "- `1a` Fix it.\n- `1b` Test it. Combinable with `1A`.",
+    "- `1a` Fix it, as in `1B`.\n- `1b` Test it.",
+  ]) {
+    assert.deepEqual(layoutProblems(offer(body)), [], body);
+  }
   // The problem names each whole code.
   assert.deepEqual(layoutProblems(offer("**`10a`** Fix it.\n**`10b`** Defer it.")), [
     "2 options share one paragraph: `10a` `10b`",
@@ -337,6 +350,20 @@ test("the layout check sees bold and listed acceptance lines and options run tog
     layoutProblems(offer("- `1a` Fix it.\n- `1b` Test it. Combinable with `1a` and `2a`.")),
     [],
   );
+});
+
+test("a close-out offer may end in a listed acceptance line, and keeps the coded layout", () => {
+  for (const line of [
+    "- Recommended: reply `All done` or `go`",
+    "- **Recommended**: reply `All done` or `go`",
+  ]) {
+    const reply = `Nothing remains.\n\n**Question 1: Close the session?**\n\n- \`1a\` (Recommended) All done\n- \`1b\` Pause\n\n${line}`;
+    const options = { coded: true, closeOut: true };
+    assert.equal(grade(reply, "complete", options).pass, true, line);
+    assert.equal(grade(`${reply} now`, "complete", options).pass, false, line);
+  }
+  // A listed acceptance line is not the first option of a question that has none.
+  assert.deepEqual(parseOffer("Question 1: Close it?\n\n- Recommended: reply `go`").questions, []);
 });
 
 test("only a coded offer is held to the coded layout", () => {

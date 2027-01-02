@@ -8,10 +8,14 @@
 const ITEM = /^(?:(?:[-*•]|\d+[.)])\s+)?[*_]*`\d+[a-zA-Z]`:?[*_]*:?\s+|^(?:\d+[.)]|[-*•])\s+/;
 const CODED = /^[*_]*Question\s+\d+\b/i;
 const QUESTION = new RegExp(`\\?[*_]*$|${CODED.source}`, "i");
-// An acceptance line may be bold, or a list item, which the layout rules still apply to.
-const ACCEPTANCE_START = String.raw`^(?:[-*•]\s+)?[*_]*Recommended(?: combination)?:[*_]*\s*reply\b`;
+// An acceptance line may be a list item, and it or its label may be bold; the layout rules still apply to it.
+const ACCEPTANCE_START = String.raw`^(?:[-*•]\s+)?[*_]*Recommended(?: combination)?[*_]*:[*_]*\s*reply\b`;
 const ACCEPTANCE = new RegExp(ACCEPTANCE_START, "i");
-const ACCEPT = /^[*_]*(?:Recommended(?: combination)?:|To accept\b|Reply\b)/i;
+const ACCEPT = /^[*_]*(?:Recommended(?: combination)?[*_]*:|To accept\b|Reply\b)/i;
+/** @param {string} line a trimmed line that says how to reply */
+const accepts = (line) => ACCEPT.test(line) || ACCEPTANCE.test(line);
+/** @param {string} line a trimmed line */
+const isItem = (line) => ITEM.test(line) && !ACCEPTANCE.test(line);
 
 /** @param {string} text */
 const label = (text) =>
@@ -37,22 +41,17 @@ export function parseOffer(reply) {
   lines.forEach((line, i) => {
     // A coded "Question N" may have explanation before its options; any other question may not.
     const ahead = CODED.test(line)
-      ? (lines.slice(i + 1).find((l) => ITEM.test(l) || ACCEPT.test(l)) ?? "")
+      ? (lines.slice(i + 1).find((l) => isItem(l) || accepts(l)) ?? "")
       : (lines.slice(i + 1).find(Boolean) ?? "");
-    if (QUESTION.test(line) && (ITEM.test(line) || ITEM.test(ahead))) {
+    if (QUESTION.test(line) && (ITEM.test(line) || isItem(ahead))) {
       questions.push(label(line.replace(ITEM, "")));
       open = true;
       chosen = 0;
-    } else if (open && ITEM.test(line) && !ACCEPTANCE.test(line)) {
+    } else if (open && isItem(line)) {
       options.push(label(line.replace(ITEM, "")));
       optionLines.add(i);
       chosen++;
-    } else if (
-      open &&
-      (ACCEPT.test(line) ||
-        ACCEPTANCE.test(line) ||
-        (chosen && line && raws[i] === raws[i]?.trimStart()))
-    ) {
+    } else if (open && (accepts(line) || (chosen && line && raws[i] === raws[i]?.trimStart()))) {
       open = false;
     }
   });
@@ -90,7 +89,7 @@ export function uppercaseCodes(reply) {
 // line, in a list item too, is run together as well. Nothing may follow the acceptance
 // line, on its own line or after its reply codes.
 const BARE_OPTION = /^ {0,3}[*_]*`\d+[a-zA-Z]`/;
-const LISTED_OPTION = /^\s*(?:(?:[-*•]|\d+[.)])\s+)?[*_]*`(\d+)[a-zA-Z]`/;
+const LISTED_OPTION = /^\s*(?:(?:[-*•]|\d+[.)])\s+)?[*_]*`\d+[a-zA-Z]`/;
 const CODE = /`\d+[a-zA-Z]`/g;
 // "Recommended: reply `1a` or `go`", "… `1a, 2a` or `go`" and "… `1a`, `2a` or `go`": code spans
 // joined by commas, "or" and "and", and no other words.
@@ -117,20 +116,28 @@ export function layoutProblems(reply, coded = false) {
   const acceptance = (lines[accepted] ?? "").trim();
   /** @type {string[]} */
   const problems = [];
-  const opening = new Set(lines.flatMap((row) => LISTED_OPTION.exec(row)?.[0].match(CODE) ?? []));
+  const opening = new Set(
+    lines.flatMap((row) => LISTED_OPTION.exec(row)?.[0].toLowerCase().match(CODE) ?? []),
+  );
   for (const paragraph of reply.split(/\r?\n[ \t]*\r?\n/)) {
     const rows = paragraph.split(/\r?\n/);
     // Rows from a table's header row to the end of the paragraph are table rows, not options.
     const delimiter = rows.findIndex((row) => row.includes("|") && TABLE_DELIMITER.test(row));
     const text = delimiter < 0 ? rows : rows.slice(0, Math.max(delimiter - 1, 0));
-    // The option that opens a line, then any other code of the same question that opens no line of its own:
-    // a code with its own line is only mentioned here ("combinable with `1a`").
+    // The option that opens a line, then each next letter of the same question that opens no line of its own. A
+    // code with its own line is only mentioned here ("combinable with `1a`"), and `1s` after `1a` is a value.
     /** @param {string} row */
     const codes = (row) => {
-      const number = LISTED_OPTION.exec(row)?.[1];
       const [first = "", ...others] = row.match(CODE) ?? [];
-      const unlisted = others.filter((code) => !opening.has(code) && code.slice(1, -2) === number);
-      return [first, ...new Set(unlisted)];
+      const found = [first];
+      for (const code of others) {
+        const last = (found.at(-1) ?? "").toLowerCase();
+        const next = `${last.slice(0, -2)}${String.fromCharCode(last.charCodeAt(last.length - 2) + 1)}\``;
+        if (code.toLowerCase() === next && !opening.has(next)) {
+          found.push(code);
+        }
+      }
+      return found;
     };
     const bare = text.filter((row) => BARE_OPTION.test(row)).flatMap(codes);
     const listed = text
@@ -173,7 +180,7 @@ export function closeOutOffer(reply) {
   if (q < 0 || !CLOSING_QUESTION.test(unmarked(lines[q] ?? ""))) {
     return null;
   }
-  const accept = lines.findIndex((line, i) => i > q && ACCEPT.test(line.trim()));
+  const accept = lines.findIndex((line, i) => i > q && accepts(line.trim()));
   if (accept < 0) {
     return null;
   }
