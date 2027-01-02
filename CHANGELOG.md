@@ -2,6 +2,12 @@
 
 Notable changes to house-rules. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- With `release-batching`, agents measure time, memory, sizes and build time against the last release before every version bump, patch releases too. They show you the table, and nothing ships worse without your approval.
+
 ## 0.38.0 - 2027-01-01
 
 ### Changed

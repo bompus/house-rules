@@ -7,6 +7,7 @@ wrong or stale claim. Record there too what was checked and what changed.
 - **README:** the root README and package READMEs match the code that ships.
 - **Supporting docs:** every page the release affects is right, and new behavior has a page or section.
 - **Benchmarks:** published figures, charts and compared versions come from a run that still holds.
+- **Metrics against the last release**, patch releases too, in a project with a benchmark or tracked metrics: both versions were measured, the user saw the table, and nothing ships worse without the user's approval ([how](#metrics-against-the-last-release)).
 - **Dependencies and tooling:** each dependency, pinned runtime, CI workflow, container and build-tool update, open update pull request and audit finding is landed, or kept back with an explicit recorded reason.
 - **Documentation site:** its own text, examples and demos match, not only the pages it copies from the repository.
 - **Performance and simplification audit:** before every initial, minor or major release (skipping routine patch bug-fix releases unless performance, resource use or bundle or binary size regressed), a read-only `hr-perf-simplify` audit has run on the changes and codebase, with verified zero-tradeoff fixes landed before the release commit or an explicit user-approved deferral recorded in the task plan (and release notes where appropriate).
@@ -15,6 +16,52 @@ After the release commit lands and before the tag, confirm that the live documen
 site shows that commit's pages. When the site publishes only tagged versions, confirm it
 right after the tag instead. Skip an item the project does not have. The sections below
 say how to do each one.
+
+### Metrics against the last release
+
+Do this unasked and before the version-bump commit, so that a loss is found while it is still easy to fix. A check at the
+tag only confirms it.
+
+1. **Measure** the last release and the new version on one machine, taking turns, each built with its own locked
+   dependencies and tools:
+   - time of each operation that users run, not only the headline one: writes, deletes, opening, sorted and filtered reads;
+   - memory;
+   - size of each package, bundle, program and stored file;
+   - build time, clean and after a change to one file;
+   - every other metric the project tracks, such as instructions or requests.
+
+   One kind never stands in for another: a change can take fewer instructions and more time. Run time and memory at
+   least 5 times for each version, and a build once. For a minor or major release, measure the version that began the
+   last minor line too (1.4.0 when the last release is 1.4.3), because small losses add up.
+
+2. **Judge** each metric by its median. The limits are 3% for time and memory, 10% for builds and 0.5% for sizes and
+   counts, unless the project sets its own. Any loss from a value of zero is over the limit.
+   - **Worse:** the loss is over the limit, and the runs are clearly apart: at least three quarters of the new runs are
+     worse than at least three quarters of the old ones. Sizes and counts do not vary, so the limit alone decides.
+   - **Over the limit, but not apart:** measure again with at least 10 runs of each version. If they still overlap,
+     report the metric as unclear, by name. It never counts as passed.
+   - **A build over the limit:** build each version twice more. It is worse when the runs are then apart, and unclear
+     when they overlap.
+3. **Fix** what got worse: find the change that caused it by measuring builds in between. Only the user approves shipping
+   a loss, also one that a security or correctness fix costs; give the reason with the question. A reason you write
+   yourself is not an approval. An approved loss stays approved until the metric gets worse again.
+4. **Save** the runs in a file, with the release tag and the full commit they were measured with, and for each metric its
+   name, kind, unit and whether lower or higher is better. Where a check guards the version tag, it reads this file and
+   refuses a missing one, one from before the last change to what ships (the version number aside), and a worse metric
+   without an approval.
+5. **Show** the user a table and a chart with the offer to publish: time first, both values with units, the change, and
+   each worse or unclear metric by name. Propose metrics for new features and for operations that nothing measures yet.
+
+Cases that differ:
+
+- **The shipped build did not change** (only docs, tests or tooling did): prove it, for example by comparing the built
+  files, say so and reuse the saved values. In every other case, measure.
+- **Another machine, measuring tool or test data than last time:** measure both versions again. Never compare with the old
+  numbers.
+- **First release:** there is nothing to compare. Save the values for the next one.
+- **New or removed metric:** list it as new or removed, with no verdict. Measure a new one on the last release too where
+  that version can run it. Removing a metric needs a reason.
+- **A kind the project cannot measure:** record the reason in the file.
 
 When preparing or publishing a release, follow the repository's versioning,
 changelog, release-channel, authorization and verification requirements.
@@ -75,8 +122,9 @@ Before cutting the release commit, re-run existing benchmarks (and any
 comparison or correctness screens) whenever an updated dependency, compiler,
 runtime, linker, benchmark-affecting tool, benchmark harness or compared
 competitor dependency could affect published metrics, and land the refreshed
-evidence first. Strictly CI, lint or formatter-only bumps that cannot affect
-runtime or benchmark behavior do not require a benchmark rerun. Where a rerun
+evidence first. An update that leaves the shipped build, the benchmark and the compared
+products unchanged needs no rerun, with the proof that
+[Metrics against the last release](#metrics-against-the-last-release) asks for. Where a rerun
 needs separate authorization, record the stale metrics as an unresolved accuracy
 blocker rather than publishing them unchecked.
 
