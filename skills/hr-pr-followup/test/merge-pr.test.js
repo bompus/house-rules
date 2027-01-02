@@ -76,7 +76,7 @@ function stub(bin, name, body) {
  * @param {{ dependents?: string, threads?: object[], repo?: string, staleDefault?: boolean,
  *   fromTask?: boolean, queued?: boolean, history?: number, check?: string | null,
  *   packageJson?: string | null, pnpmInstallExit?: number, files?: Record<string, string>,
- *   racingFetch?: boolean, baseCurrent?: boolean, errexitOff?: boolean, advanceHead?: boolean,
+ *   racingFetch?: boolean | "base", draft?: boolean, baseCurrent?: boolean, errexitOff?: boolean, advanceHead?: boolean,
  *   sharing?: string[], sharingFails?: boolean, upstream?: boolean, originUrl?: string,
  *   botReviews?: number, alias?: boolean, silentReviewFailure?: boolean,
  *   checks?: object[] | null, helperBunfig?: boolean, bunCalls?: boolean, checkerArgs?: boolean, afterWait?: string | null, workName?: string,
@@ -103,7 +103,8 @@ function fixture({
   pnpmInstallExit = 0,
   // More files to commit in the head, by name.
   files = {},
-  // Another fetch in the checkout rewrites FETCH_HEAD right after this script fetches the head.
+  // Another fetch in the checkout rewrites FETCH_HEAD right after this script fetches the head, or
+  // ("base") right after it fetches the base, then with an unrelated commit.
   racingFetch = false,
   // Leaves main at the head's parent, as a repository that lands by fast-forward push needs.
   baseCurrent = false,
@@ -146,6 +147,8 @@ function fixture({
   judgedOther = null,
   // The first read of the pull request has no base commit.
   noBaseOid = false,
+  // The pull request is an open draft from the start. Drafts read as OPEN unless isDraft is asked for.
+  draft = false,
   // Whether the pull request comes from a fork (isCrossRepository).
   fork = false,
 } = {}) {
@@ -205,6 +208,9 @@ exec bash -c "$(printf '%s' "\${@: -1}" | sed -e "s#^git-#git #" -e "s#'[^']*'#'
     sh(writer, "git", "push", "origin", "main");
   }
   const squash = sh(writer, "git", "rev-parse", "HEAD");
+  /** @param {boolean} isDraft */
+  const openState = (isDraft) =>
+    isDraft ? '$(case "$*" in *.isDraft*) echo DRAFT;; *) echo OPEN;; esac)' : "OPEN";
   const log = join(root, "gh.log");
   const bin = join(root, "bin");
   sh(root, "mkdir", bin);
@@ -215,12 +221,12 @@ exec bash -c "$(printf '%s' "\${@: -1}" | sed -e "s#^git-#git #" -e "s#'[^']*'#'
 case "$*" in
   *baseRefOid*) echo 'Unknown JSON field: "baseRefOid"' >&2; exit 1;; # gh 2.46 has no such field
   *mergeCommit*) echo "${queued ? "" : squash}";;
-  "pr view"*"--json headRefOid,baseRefName,state"*) ${beforeMerge === "unreadable" ? "exit 1" : `printf '${beforeMerge === "moved" ? "0".repeat(40) : oid}\\t${beforeMerge === "retarget" ? "release" : "main"}\\t${beforeMerge === "closed" ? "CLOSED" : "OPEN"}\\n'`};;
+  "pr view"*"--json headRefOid,baseRefName,state"*) ${beforeMerge === "unreadable" ? "exit 1" : `printf '${beforeMerge === "moved" ? "0".repeat(40) : oid}\\t${beforeMerge === "retarget" ? "release" : "main"}\\t%s\\n' "${beforeMerge === "closed" ? "CLOSED" : openState(beforeMerge === "draft")}"`};;
   "api repos"*".base.sha"*) n=$(cat "${root}/baseoid.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/baseoid.count"
     if [ "$n" -ge 1 ]; then printf '${beforeMerge === "advanced" ? "0".repeat(40) : squash}\\n'; else printf '${noBaseOid ? "" : squash}\\n'; fi;;
   "pr view"*) n=$(cat "${root}/prview.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prview.count"
-    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t${afterWait === "closed" ? "CLOSED" : "OPEN"}\\t${fork}\\n'
-    else printf 'feature\\t${oid}\\tmain\\tOPEN\\t${fork}\\n'; fi;;
+    if [ "$n" -ge 1 ]; then printf 'feature\\t${afterWait === "moved" ? "0".repeat(40) : oid}\\t${afterWait === "retarget" ? "release" : "main"}\\t%s\\t${fork}\\n' "${afterWait === "closed" ? "CLOSED" : openState(draft || afterWait === "draft")}"
+    else printf 'feature\\t${oid}\\tmain\\t%s\\t${fork}\\n' "${openState(draft)}"; fi;;
   "pr list"*) n=$(cat "${root}/prlist.count" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/prlist.count"
     if [ "$n" -ge 1 ] && [ "${afterWait}" = dependent ]; then printf '9\\n'; else printf '%s' "${dependents}"; fi;;
   "repo view"*) echo "${upstream ? "upstream/app" : repo}";;
@@ -289,13 +295,17 @@ exit $code
   }
   if (racingFetch) {
     const git = Bun.which("git");
-    const base = sh(work, "git", "rev-parse", "main~1");
+    const other =
+      racingFetch === "base"
+        ? sh(work, "git", "commit-tree", "-m", "unrelated", "main^{tree}")
+        : sh(work, "git", "rev-parse", "main~1");
+    const fetched = racingFetch === "base" ? "fetch*refs/heads/main" : "refs/pull/";
     const fetchHead = `"$("${git}" rev-parse --git-dir)/FETCH_HEAD"`;
     stub(
       bin,
       "git",
       `"${git}" "$@"; code=$?
-case "$*" in *refs/pull/*) printf '%s\\t\\tbranch main of other\\n' "${base}" > ${fetchHead};; esac
+case "$*" in *${fetched}*) printf '%s\\t\\tbranch main of other\\n' "${other}" > ${fetchHead};; esac
 exit $code
 `,
     );
@@ -530,6 +540,33 @@ test("refuses while another open PR targets the head", () => {
   expect(r.err).toContain("open PRs target feature: 8");
   expect(readFileSync(log, "utf8")).not.toContain("pr merge");
   expect(sh(remote, "git", "branch", "--list", "feature")).toContain("feature");
+});
+
+test("refuses a draft before any check, merge or push", () => {
+  for (const repo of ["owner/app", "owner/ff-app"]) {
+    const { remote, log, run } = fixture({ repo, baseCurrent: true, draft: true });
+    const before = sh(remote, "git", "rev-parse", "main");
+    const r = run();
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("PR 7 is DRAFT, not OPEN");
+    expect(readFileSync(log, "utf8")).not.toContain("pr merge");
+    expect(sh(remote, "git", "rev-parse", "main")).toBe(before);
+    expect(sh(remote, "git", "branch", "--list", "feature")).toContain("feature");
+  }
+});
+
+test("a review check that cannot read the pull request is not reported as open feedback", () => {
+  const { bin, log, run } = fixture();
+  stub(
+    bin,
+    "bun",
+    `for a in "$@"; do case "$a" in *check-pr-review.ts) exit 2;; esac; done\nexec "${Bun.which("bun")}" "$@"\n`,
+  );
+  const r = run();
+  expect(r.code).toBe(1);
+  expect(r.err).toContain("could not be read (check-pr-review.ts exited 2)");
+  expect(r.err).not.toContain("feedback is open");
+  expect(readFileSync(log, "utf8")).not.toContain("pr merge");
 });
 
 test("refuses while review feedback is open", () => {
@@ -1246,6 +1283,18 @@ test("another fetch rewriting FETCH_HEAD does not read as a moved head", () => {
   expect(sh(work, "git", "for-each-ref", "refs/hr-merge-check")).toBe("");
 });
 
+test("another fetch rewriting FETCH_HEAD does not read as a base that moved", () => {
+  const { work, oid, run } = fixture({
+    repo: "owner/ff-app",
+    baseCurrent: true,
+    racingFetch: "base",
+  });
+  const r = run();
+  expect(r.err).toBe("");
+  expect(r.out).toContain(`landed: PR 7 as ${oid}`);
+  expect(sh(work, "git", "for-each-ref", "refs/hr-merge-check")).toBe("");
+});
+
 // The check is static analysis. A repository's install scripts can be production setup, so the
 // install before it must not run them.
 test("the install before the check runs no package lifecycle scripts", () => {
@@ -1450,6 +1499,7 @@ for (const [moved, why] of [
   ["retarget", "PR was retargeted"],
   ["advanced", "base branch advanced"],
   ["closed", "PR was closed"],
+  ["draft", "PR became a draft"],
   ["unreadable", "read fails"],
 ]) {
   test(`${why} after the checks: a GitHub merge is refused`, () => {
@@ -1457,7 +1507,7 @@ for (const [moved, why] of [
     const r = run();
     expect(r.code).toBe(1);
     expect(r.err).toMatch(
-      /changed after it was reviewed|is CLOSED just before|could not read PR 7 again/,
+      /changed after it was reviewed|is (?:CLOSED|DRAFT) just before|could not read PR 7 again/,
     );
     expect(readFileSync(log, "utf8")).not.toContain("pr merge");
   });
@@ -1471,7 +1521,7 @@ for (const [moved, why] of [
     const r = run();
     expect(r.code).toBe(1);
     expect(r.err).toMatch(
-      /changed after it was reviewed|is CLOSED just before|could not read PR 7 again/,
+      /changed after it was reviewed|is (?:CLOSED|DRAFT) just before|could not read PR 7 again/,
     );
     expect(sh(remote, "git", "rev-parse", "main")).toBe(before);
     expect(sh(remote, "git", "branch", "--list", "feature")).toContain("feature");
@@ -1524,6 +1574,7 @@ test("--timeout takes decimal minutes in either order and a bare --timeout is a 
 /** @type {[string, string, string][]} */
 const changesDuringWait = [
   ["closed", "was closed", "is CLOSED after the wait"],
+  ["draft", "became a draft", "is DRAFT after the wait"],
   ["retarget", "was retargeted", "changed base or head during the wait"],
   ["moved", "had its head moved", "changed base or head during the wait"],
   ["dependent", "gained a dependent", "open PRs target feature after the wait: 9"],

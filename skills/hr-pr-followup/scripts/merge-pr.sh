@@ -5,7 +5,7 @@
 # current checkout to the base when the head is checked out here. This script never removes a
 # worktree or local branch: it lists the worktrees still on the head so their owners clean up.
 #
-# Refuses a PR that is not open, one with open review feedback (check-pr-review.ts: an unresolved
+# Refuses a PR that is not open or is a draft, one with open review feedback (check-pr-review.ts: an unresolved
 # thread, a review bot still running, unanswered findings in a bot's review body, any other check on
 # the head commit that is unfinished or did not pass), or one another
 # open PR targets (deleting the head would close that PR; retarget it first with
@@ -245,9 +245,11 @@ met() {
 # An older gh (Ubuntu 26.04 ships 2.46) rejects `gh pr view --json baseRefOid`, so the base commit
 # comes from the REST pull request, which every gh can read.
 base_oid() { gh api "repos/$REPO/pulls/$PR" --jq .base.sha; }
+# The PR's state, with an open draft read as DRAFT: GitHub refuses to merge a draft, but nothing stops a push of one.
+STATE_JQ='(if .state == "OPEN" and .isDraft then "DRAFT" else .state end)'
 IFS=$'\t' read -r HEAD OID BASE STATE FORK < <(gh pr view "$PR" --repo "$REPO" \
-  --json headRefName,headRefOid,baseRefName,state,isCrossRepository \
-  --jq '[.headRefName, .headRefOid, .baseRefName, .state, .isCrossRepository] | @tsv')
+  --json headRefName,headRefOid,baseRefName,state,isCrossRepository,isDraft \
+  --jq "[.headRefName, .headRefOid, .baseRefName, $STATE_JQ, .isCrossRepository] | @tsv")
 BASE_OID="$(base_oid)" || BASE_OID=""
 if ! [[ "$BASE_OID" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
   unmet "base commit read" "refused: could not read the base commit of PR $PR; PR $PR is not merged"
@@ -353,8 +355,8 @@ bun_isolated() {
 recheck_after_wait() {
   local head_again="" oid_again="" base_again="" state_again="" open_prs=""
   IFS=$'\t' read -r head_again oid_again base_again state_again _ < <(gh pr view "$PR" --repo "$REPO" \
-    --json headRefName,headRefOid,baseRefName,state,isCrossRepository \
-    --jq '[.headRefName, .headRefOid, .baseRefName, .state, .isCrossRepository] | @tsv') || true
+    --json headRefName,headRefOid,baseRefName,state,isCrossRepository,isDraft \
+    --jq "[.headRefName, .headRefOid, .baseRefName, $STATE_JQ, .isCrossRepository] | @tsv") || true
   if [ -z "$state_again" ]; then
     unmet "PR is still open on the same base and head after the wait" "refused: could not read PR $PR again after the wait; PR $PR is not merged"
     return 0
@@ -383,8 +385,8 @@ recheck_after_wait() {
 recheck_pin() {
   local oid_now="" base_now="" base_oid_now="" state_now=""
   IFS=$'\t' read -r oid_now base_now state_now < <(gh pr view "$PR" --repo "$REPO" \
-    --json headRefOid,baseRefName,state \
-    --jq '[.headRefOid, .baseRefName, .state] | @tsv') || true
+    --json headRefOid,baseRefName,state,isDraft \
+    --jq "[.headRefOid, .baseRefName, $STATE_JQ] | @tsv") || true
   base_oid_now="$(base_oid)" || base_oid_now=""
   if [ -z "$state_now" ] || [ -z "$base_oid_now" ]; then
     echo "refused: could not read PR $PR again just before landing; PR $PR is not landed" >&2
@@ -400,10 +402,15 @@ recheck_pin() {
   fi
 }
 if [ "$EXPLAIN" != 1 ]; then
-  REVIEW_OUT=""
-  if ! REVIEW_OUT="$(bun_isolated "$CHECKER" "$PR" --repo "$REPO" --expect-head "$OID" ${WAIT_ARGS[@]+"${WAIT_ARGS[@]}"})"; then
+  REVIEW_CODE=0
+  REVIEW_OUT="$(bun_isolated "$CHECKER" "$PR" --repo "$REPO" --expect-head "$OID" ${WAIT_ARGS[@]+"${WAIT_ARGS[@]}"})" || REVIEW_CODE=$?
+  if [ "$REVIEW_CODE" != 0 ]; then
     if [ -n "$REVIEW_OUT" ]; then echo "$REVIEW_OUT"; fi
-    echo "refused: review feedback is open (check-pr-review.ts); PR $PR is not merged" >&2
+    if [ "$REVIEW_CODE" = 1 ]; then
+      echo "refused: review feedback is open (check-pr-review.ts); PR $PR is not merged" >&2
+    else
+      echo "refused: the review feedback could not be read (check-pr-review.ts exited $REVIEW_CODE); PR $PR is not merged" >&2
+    fi
     exit 1
   fi
   if [ -n "$REVIEW_OUT" ]; then echo "$REVIEW_OUT"; fi
@@ -465,13 +472,15 @@ else
 fi
 
 # The repository's own check, at the reviewed head. refs/pull/<n>/head also covers a fork's head.
-# It is fetched into a ref of this run's own, since another fetch in the checkout rewrites FETCH_HEAD.
+# It and the base are fetched into refs of this run's own, since another fetch in the checkout rewrites FETCH_HEAD.
 CHECK_DIR=""
 CHECK_REF="refs/hr-merge-check/pr-$PR-$$"
+BASE_REF="refs/hr-merge-check/base-$PR-$$"
 remove_check_dir() {
   [ -z "$CHECK_DIR" ] || git worktree remove --force "$CHECK_DIR" 2>/dev/null || rm -rf "$CHECK_DIR"
   CHECK_DIR=""
   git update-ref -d "$CHECK_REF" 2>/dev/null || true
+  git update-ref -d "$BASE_REF" 2>/dev/null || true
 }
 trap remove_check_dir EXIT
 FETCHED_OK=0
@@ -637,9 +646,9 @@ KEPT_MESSAGE="kept: $REMOTE/$HEAD is the head of open PRs ($KEEP_HEAD), and dele
 
 if [[ "${PUSH_LANDED,,}" == *" ${REPO,,} "* ]]; then
   # The reviewed and checked commit itself becomes the base: a plain push, which refuses a non-fast-forward.
-  if ! git fetch --quiet --no-tags "$REMOTE" "refs/heads/$BASE"; then
+  if ! git fetch --quiet --no-tags "$REMOTE" "+refs/heads/$BASE:$BASE_REF"; then
     unmet "base is an ancestor of the head" "refused: could not fetch $REMOTE/$BASE; PR $PR is not landed"
-  elif ! git merge-base --is-ancestor FETCH_HEAD "$OID"; then
+  elif ! git merge-base --is-ancestor "$BASE_REF" "$OID"; then
     unmet "base is an ancestor of the head" "refused: $BASE is not an ancestor of ${OID:0:12}; rebase PR $PR onto $BASE and push it first"
   else
     met "base is an ancestor of the head" "a fast-forward to ${OID:0:12} is possible"

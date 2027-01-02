@@ -12,6 +12,11 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 - Agents give a large download a minimum speed, so one that slows to a crawl reconnects and resumes by itself.
 - `hr-code-review` aims for every defect in a change: it first lists all the ways the change can fail, then works through the whole list. In blind tests on 15 merged pull requests it found 52 instead of 46 of 74 known defects.
 
+### Fixed
+
+- `merge-pr.sh` refuses a draft pull request. Where a repository lands by fast-forward push, it used to land one.
+- `merge-pr.sh` no longer asks for a rebase when another fetch runs at the same time, and it says when it could not read the reviews instead of calling them open.
+
 ## 0.37.0 - 2027-01-01
 
 ### Changed
