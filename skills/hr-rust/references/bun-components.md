@@ -123,13 +123,17 @@ closed-workspace = true # only if nothing outside the workspace uses its crates
 let-go-errors = ["*Error", "!fmt::Error", "!SendError", "!AccessError"]
 system-errors = ["io::error::Error"]
 writing-fns = ["fs::write", "fs::rename", "fs::copy", "fs::hard_link", "fs::set_permissions", "File::sync_*", "File::set_len", "File::write*"]
-lookup-fns = ["open*", "read*", "metadata", "symlink_metadata", "try_exists", "!read_exact*", "!read_line"]
-best-effort-fns = ["io::Write::*", "fs::remove_*"]
+lookup-fns = ["open*", "read*", "metadata", "symlink_metadata", "try_exists", "!read_link"]
+best-effort-fns = ["fs::remove_*", "Vec::write*", "stdio::Stdout::*", "stdio::Stderr::*", "stdio::StdoutLock::*", "stdio::StderrLock::*"]
 ```
 
-- **Prove the settings first.** In a scratch crate, write `let _ = std::fs::write(path, bytes);` and a `while let Some(Ok(entry)) = entries.next()` loop. Both must be reported before you trust a run without findings.
+- **Prove the settings first.** Put these in a scratch crate, and use `file` and `entry`, because a value that nothing reads is not reported. Trust a run without findings only when each gets its own lint:
+  - `let _ = std::fs::write(path, bytes);`: `failed_write_let_go`. If it is `result_let_go`, `writing-fns` does not match.
+  - `let Ok(file) = std::fs::File::open(path) else { return None };`: `error_taken_as_absent`.
+  - `while let Some(Ok(entry)) = entries.next()` over `std::fs::read_dir`: `listing_ends_on_error`.
+- **`best-effort-fns` hides every call that it matches.** Take `fs::remove_*` out when a lock or marker file that stays behind is a bug. Never add `write::Write::*`: `write_all` and `writeln!` belong to the trait, so it hides failed writes to files too.
 - **Read a finding before you act on it.** Most are about style. `lock_order` tells locks apart by type and field, so it reports a deadlock between two separate instances of one type.
-- **`cargo mordant prove`** checks attributes on a function for every input. It needs `panic = "abort"`, which rules out a library that catches panics at its C or Node boundary.
+- **`cargo mordant prove`** checks attributes on a function for every input. It needs `#![feature(register_tool)]` in the crate, so a nightly, and `rust-src`, the z3 that `z3.txt` names and `panic = "abort"`. The last one rules out a library that catches panics at its C or Node boundary.
 
 ## Checking for newer ones
 
