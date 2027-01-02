@@ -347,6 +347,7 @@ Say which cases you leave out. Add no features.
   command without the retry options in a loop with a fixed number of attempts
   and a pause between them. Leave out `--compressed`: before 8.24.0 a resumed
   compressed download can end cut short with exit status 0.
+
   - Use one connection by default, also for a large file. Use parallel
     connections for one file only when a reconnected single connection stays
     far below the line's speed.
