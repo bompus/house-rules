@@ -664,8 +664,8 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // reapplying § End of every reply after completing an approved or selected option, and to 30,645
 // for searching saved records when stuck and saving a fix when found in § Durable notes, and to 31,205
 // for building for the whole kind of case in § Implementation economy, which left 27% fewer hidden cases
-// failing in blind tests.
-const FRESH_INSTALL_CEILING_BYTES = 31_205;
+// failing in blind tests, and to 31,300 for showing what a trial produced before its verdicts in § Reporting.
+const FRESH_INSTALL_CEILING_BYTES = 31_300;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);
