@@ -411,7 +411,8 @@ Say which cases you leave out. Add no features.
   least two weeks of access logs and the known embeds and webhooks: other sites
   can call it without a trace in the repository.
 - For anything new (dependency, tool, driver, runtime), look up the newest stable
-  version, never from memory, and use it unless a named conflict blocks it. Look in the
+  version and any newer pre-release, never from memory. Use stable, or the pre-release for
+  a named gain, unless a named conflict blocks it. Look in the
   registry or on the project's release page, for each part of a new setup. A version from
   memory or from a guide's example can be years old.
   - Parts that must fit together, such as a language, a library and a driver: read
@@ -419,9 +420,14 @@ Say which cases you leave out. Add no features.
   - When something does not work with the newest version, go back one version at a
     time, and only for the part that is blocked. Record what blocked it (its name, its
     version and the error or the documented limit) and what would reopen the choice.
-  - Stay within the project's minimum release age for packages and a runtime it pins
-    for a recorded reason. Take a pre-release only when the user or the project wants
-    pre-releases.
+  - Pre-releases (beta, release candidate): read what the newer one brings. Use it when
+    it has a feature, a fix or speed that this work benefits from. Pin the exact version,
+    record the gain and the move to stable once that is out, and say in the report that
+    you chose a pre-release. Where a fault would reach live servers, customer data or the
+    users of a published package, propose it to the user with the gain and the risk
+    instead.
+  - Stay within the project's minimum release age for packages, pre-releases included, and
+    a runtime it pins for a recorded reason.
   - Comparisons and frozen evaluations keep the versions they name.
 - A newer version is no reason by itself to change what is already in use. Upgrade an
   existing project as work of its own, with its tests, and a live server only through

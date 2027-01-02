@@ -677,8 +677,8 @@ test("scripted composition warns about missing benchmarking without adding it", 
 // for searching saved records when stuck and saving a fix when found in § Durable notes, and to 31,205
 // for building for the whole kind of case in § Implementation economy, which left 27% fewer hidden cases
 // failing in blind tests, and to 31,300 for showing what a trial produced before its verdicts in § Reporting,
-// and to 31,470 for looking up the newest stable version of anything new in § Implementation economy.
-const FRESH_INSTALL_CEILING_BYTES = 31_470;
+// and to 31,540 for looking up the newest stable version of anything new in § Implementation economy.
+const FRESH_INSTALL_CEILING_BYTES = 31_540;
 
 test("the fresh install's composed rules stay under the size ceiling", (t) => {
   const dir = scratch(t);

@@ -8,7 +8,7 @@ Notable changes to house-rules. Versions follow [semantic versioning](https://se
 
 - With `release-batching`, agents measure time, memory, sizes and build time against the last release before every version bump, patch releases too. They show you the table, and nothing ships worse without your approval.
 - `hr-rust` gives the settings that Bun's Mordant needs before its lints for lost errors report anything.
-- For anything new, such as a dependency, tool, driver or runtime, agents look up the newest stable version and use it. They go back a version only when something named does not work with it, and record why.
+- For anything new, such as a dependency, tool, driver or runtime, agents look up the newest version and use it. They take a beta or release candidate when it brings a gain they can name, and go back a version only when something named does not work with it.
 
 ### Fixed
 
