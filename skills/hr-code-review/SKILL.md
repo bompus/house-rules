@@ -3,6 +3,16 @@ name: hr-code-review
 description: Review a branch, PR, working-tree changes or changes since a revision for repository standards, spec conformance and what the change can break beyond its diff. Use when asked for a change review, what a change might break before merging, or to set up or change a review panel or for panel recommendations. Not for simplification-only or strictest maintainability audits.
 ---
 
+**Aim to find every defect in the change, not a few.** Assume it holds at least one
+serious bug that its author and its tests missed. Before judging, list every way
+this change can fail: each changed line, branch and boundary; each caller and
+reader of what changed; the same fault in sibling code; and the states it meets in
+use, such as empty, repeated, stale, partial, concurrent, restarted or old data.
+Work through the whole list. Having found some defects is not a reason to stop.
+Report each one you can trace from a real input or state to a wrong result, with
+the lines. This goal directs the search and is never a reason to pad the report:
+leave out what you cannot trace, and say so when nothing is left.
+
 Two-axis review of the changes the user requested: working-tree changes, a committed branch, or changes since a named revision.
 
 - **Standards**: does the code conform to this repo's documented coding standards?
