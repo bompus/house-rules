@@ -1,5 +1,5 @@
 ---
-description: Batch approved, compatible changes for releases and audit factual claims before releases or public announcements.
+description: Batch approved, compatible changes for releases, measure each release against the last one, and audit factual claims before releases or public announcements.
 after: Landing
 requires: hr-perf-simplify
 reference: ../references/release-batching.md
